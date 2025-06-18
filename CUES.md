@@ -1,5 +1,7 @@
 # Cues and External Actions
 
+**Note: This document uses Ruby syntax and examples. See the main README for language-specific implementation notes.**
+
 Cues represent external side-effecting operations that a Journey needs performed on its behalf. Unlike `needs` (which request resources to be provided) or `conditions` (which wait for external state to become true), cues trigger actions in the external system.
 
 Cues are fundamentally fire-and-forget in nature. A Journey neither knows nor should care about whether they were actually performed, and if so, whether they were performed in-process or asynchronously. However, if a Journey needs to wait on the completion of an action or get output from it, it may attach a `token` to the cue. It can then express a need for that tagged action's completion or output as a *need*, either immediately or at some later waypoint.

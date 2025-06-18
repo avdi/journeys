@@ -163,11 +163,11 @@ next_waypoint = journey.proceed(guidance)
 
 *This section is a stub and will be expanded in future iterations.*
 
-Patterns are objects that describe the shape, type, or constraints of data that a Journey expects. In Ruby, a Pattern MUST implement the `===` operator (case equality) to allow matching against provided values. The most common Pattern is a class (e.g., `Integer`, `String`, `UserData`), which naturally implements `===` for type checking, but Patterns can be more sophisticated objects that provide validation, transformation, or generation capabilities.
+Patterns are objects that describe the shape, type, or constraints of data that a Journey expects. In Ruby, a Pattern must implement the `===` operator (case equality) to allow matching against provided values. The most common Pattern is a class (e.g., `Integer`, `String`, `UserData`), which naturally implements `===` for type checking, but Patterns can be more sophisticated objects that provide validation, transformation, or generation capabilities.
 
 ### Pattern Matching
 
-When a resource is provided through guidance, the Journey implementation SHOULD validate it against the declared Pattern using Ruby's `===` operator:
+When a resource is provided through guidance, the Journey implementation validates it against the declared Pattern using Ruby's `===` operator:
 
 ```ruby
 # Pattern validation examples
@@ -259,6 +259,10 @@ Journeys can defer to sub-journeys (called "sojourns") in such a way that their 
 ### Saga Pattern
 
 The biggest difference from the Saga pattern is probably that Journeys are not at all concerned with rollback. Rollback management is not in scope.
+
+### Coroutines
+
+Journeys are comparable to coroutines, although they do not specify any specific parallelism model. Instead, a Guide serves as a "scheduler" and provides for swappable strategies.
 
 ## TBD: Considerations for Needs
 

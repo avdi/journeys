@@ -1,5 +1,7 @@
 # Conditions
 
+**Note: This document uses Ruby syntax and examples. See the main README for language-specific implementation notes.**
+
 Conditions represent external state that a Journey must wait for before proceeding. Unlike `needs` (which request resources to be provided) or `cues` (which trigger actions), conditions express logical predicates about the external world that must evaluate to true.
 
 Conditions are fundamentally about **waiting** - they represent blocking predicates that must be satisfied before a Journey can continue. This is distinct from `needs`, which are about **obtaining** - requesting specific resources or results to be provided.
