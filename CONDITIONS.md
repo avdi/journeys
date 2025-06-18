@@ -6,6 +6,8 @@ Conditions represent external state that a Journey must wait for before proceedi
 
 Conditions are fundamentally about **waiting** - they represent blocking predicates that must be satisfied before a Journey can continue. This is distinct from `needs`, which are about **obtaining** - requesting specific resources or results to be provided.
 
+A design constraint of conditions is that they must be easy to optimize.
+
 ## Key Distinction: Conditions vs Needs
 
 - **Conditions**: "Wait until X is true" (e.g., "wait until current time >= 9:00 AM", "wait until backup process completes")
