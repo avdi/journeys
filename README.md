@@ -72,10 +72,11 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 - **choices** for externalizing decisions. See [Choices and Decisions](#choices-and-decisions) for details.
 - **report**: information about what has been done for the `progress`  status.
 - **problem**: corresponding to `setback` or `failure`.
-- **sojourn**: 
+- **sojourn**:
   - **identifier**: A valid Journey Identifier, e.g. `email_fetch[joe@example.org,12345]`.
   - **journey**: a Journey object matching the identifier. Note that this attribute is considered "advisory": in most cases this is the object that will be used, but the Guide does have the opportunity to ignore it e.g. for testing purposes.
-- **notes**: loosely structured ephemeral info about the 
+- **command_result**: (optional) appears after proceeding with a command, containing the results of out-of-band command execution. See [Out-of-Band Commands](#out-of-band-commands) for details.
+- **notes**: loosely structured ephemeral info about the
 
 ## Guidance
 
@@ -85,7 +86,7 @@ Guidance is issued with e.g. `my_journey.proceed(my_next_guidance)`. It may cont
 - `satisfy`: a map of symbolic values and tokens referenced in `waypoint[:conditions]` that have been evaluated; mapped to their current values or status. E.g. `{ "$current_time" => <timestamp>, "backup_001" => { status: "complete", success: true } }`
 - `dispositions`: A list of cue dispositions, each containing the `token` (if provided when the cue was issued), `disposition` status (e.g. `success`, `skipped`, `started`, `failed`), and other relevant outcome information. Used to satisfy token-based needs declared by the Journey.
 - `decision`: the chosen option when responding to `waypoint[:choices]`. For explicit choice maps, provide the choice key. For pattern-based choices, provide a value matching the pattern.
-- `command`: a means to deliver side-channel instructions (vocabulary TBD) such as instructing a Journey to release resources in preparation for orderly shutdown.
+- `command`: a means to deliver out-of-band instructions to the Journey. Commands take precedence over other actions and ignore outstanding needs, conditions, etc. See [Out-of-Band Commands](#out-of-band-commands) for details.
 
 ## Conditions
 
@@ -175,6 +176,80 @@ guidance = { decision: "continue" }
 # Journey proceeds based on the decision
 next_waypoint = journey.proceed(guidance)
 ```
+
+## Out-of-Band Commands
+
+Out-of-band commands provide a mechanism for the Guide to issue special instructions to a Journey that operate outside the normal flow of needs, conditions, and cues. Commands are delivered through the `command` key in guidance and always take precedence over other actions that might be indicated by a proceed call.
+
+### Command Behavior
+
+When a command is issued:
+- It **takes precedence** over all other guidance (needs, conditions, cues, decisions, etc.)
+- It **ignores** any outstanding needs, conditions, or other blocking states
+- The Journey processes the command immediately and returns a waypoint with `command_result`
+
+### Command Structure
+
+Commands are issued in guidance:
+
+```ruby
+guidance = { command: "$snapshot" }
+waypoint = journey.proceed(guidance)
+```
+
+### Command Results
+
+After processing a command, the Journey returns a waypoint containing a `command_result` key. This result always includes:
+- The **command name** that initiated the result (as a key)
+- **Arbitrary additional keys** specific to the command's output
+
+```ruby
+# Example command result for $snapshot
+waypoint = {
+  status: :ready,  # or whatever the normal status would be
+  command_result: {
+    command_name: => "$snapshot",           # indicates this result is from $snapshot command
+    "snapshot" => { ... }          # the actual snapshot data
+  }
+}
+
+# Example command result for $cleanup
+waypoint = {
+  status: :ready,
+  command_result: {
+    connections_closed: => 3,     # additional result data
+    resources_freed: ["db_pool", "cache_connection"]
+  }
+}
+```
+
+### Standard Commands
+
+#### `$snapshot`
+Requests a serializable snapshot of the Journey's current state, suitable for persistence and later reconstitution.
+
+```ruby
+guidance = { command: "$snapshot" }
+waypoint = journey.proceed(guidance)
+
+# Result contains the snapshot
+snapshot_data = waypoint[:command_result]["snapshot"]
+```
+
+#### `$cleanup`
+Instructs the Journey to dispose of live connections, file handles, and other ephemeral resources in preparation for orderly shutdown or serialization.
+
+```ruby
+guidance = { command: "$cleanup" }
+waypoint = journey.proceed(guidance)
+
+# Result may contain information about what was cleaned up
+cleanup_info = waypoint[:command_result]
+```
+
+### Command Frequency
+
+The `command_result` key will appear **at least once** after proceeding with a command.
 
 ## Patterns
 
