@@ -13,6 +13,22 @@ An instance of a Journey represents a specific and unique instance of that proce
 
 Note however that it may be necessary for a single unique long-lived Journey to be represented by more than one in-memory object instance over time, as the Journey state is persisted and reloaded from  storage. For this reason, part of the Journey specification is that a Journey must be able to provide a serializable "snapshot" of itself that contains all information needed to reconstitute a new object in the same state. This snapshot must not include references to any ephemeral resources such as filehandles or database connections.
 
+## Why
+
+Journeys are are an attempt after decades of software development to address some of testing and debuggins objects that model business processes and workflows.
+
+### Externalize Dependencies
+
+TODO...
+
+### Flatten Nested Logic
+
+TODO...
+
+### Linearize Inputs and Outputs
+
+TODO...
+
 ## Using a Journey
 
 The canonical "shape" of using a Journey looks like this (Ruby syntax):
@@ -22,12 +38,13 @@ guidance = {}
 while (waypoint = inbox_load.proceed(guidance))
   case waypoint[:status]
   when :pending
-    # satisfy waypoint[:needs] and continue
+    # satisfy waypoint[:needs], waypoint[:conditions], waypoint[:cues], 
+    # or waypoint[:choices], and continue
   when :progress
-    # update UI with progress at a naturall pausing point
+    # update UI with progress at a natural pausing point
     # choose to continue forward or not
-  when :sojourn # descending into a sub-journey
-    # ... TBD
+  when :sojourn
+    # push a new sub-Journey onto the stack and orchestrate it until finished
   when :setback
     # handle transient failures and errors. 
     # Notes: fatal errors result in finishing and a falsey result.
