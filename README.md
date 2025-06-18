@@ -1,5 +1,7 @@
 # Journey Objects
 
+**Note: This document describes a Ruby-language-specific implementation of the Journey Objects pattern. The core concepts are language-agnostic, but the syntax, examples, and specific implementation details (such as Pattern matching with `===`) are Ruby-specific.**
+
 A Journey Object (or simply *Journey*) represents a distinct named non-transactional business domain task or process which consists  of one or more sequential steps, activities, or decisions (collectively known as *actions*). It is considered non-transactional because any of the actions may:
 - take a non-trivial or indeterminate amount of time
 - fail temporarily, recoverably, or non-recoverably
@@ -13,7 +15,7 @@ Note however that it may be necessary for a single unique long-lived Journey to 
 
 ## Using a Journey
 
-The canonical "shape" of using a Journey looks like this:
+The canonical "shape" of using a Journey looks like this (Ruby syntax):
 
 ```ruby
 guidance = {}
@@ -40,16 +42,17 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 
 - **status**: one of: 
 	- `ready` to start
-	- `pending` some external `conditions`(s) to be fulfilled (listed in` waypoint[:conditions]`); and/or some named resource(s) to be `provide`d (listed in `waypoint[:needs]`); and/or external actions to be invoked (listed in `waypoint[:cues]`); and or a `decision` to be issued for options listed in `waypoint[:alternatives]`
+	- `pending` some external `conditions`(s) to be fulfilled (listed in` waypoint[:conditions]`); and/or some named resource(s) to be `provide`d (listed in `waypoint[:needs]`); and/or external actions to be invoked (listed in `waypoint[:cues]`); and or a `decision` to be issued for options listed in `waypoint[:choices]`
 	- `sojourn`: a sub-journey is ready to start or in progress; see its status
 	- `progress`: paused to report progress at some natural breaking point. Such as finishing one iteration, or having expended a certain amount of time waiting on I/O. Specifics found in `waypoint[:report]`.
 	- `setback`: a non-fatal problem has arisen. Details in `waypoint[:problem]`.
 	- `failure`: a non-recoverable problem has arisen. Details in `waypoint[:problem]`.
 - **path**: the current Journey Path, e.g. `inbox_load[joe@example.org]/email_fetch[joe@example.org,12345]`
-- **needs** that must be `provide`d before the journey can continue. Needs are about **obtaining** specific resources or results.
-- **accepts**: a list of named resources (similar to `needs`) that *may* be `provide`d  to influence further processing, but which are not blocking.
+- **needs**: a mapping from names to Patterns that must be `provide`d before the journey can continue. Needs are about **obtaining** specific resources or results.
+- **accepts**: a mapping from names to Patterns (similar to `needs`) that *may* be `provide`d to influence further processing, but which are not blocking.
 - **conditions** that must be `satisfy`-d. Conditions are about **waiting** for external state to become true.
 - **cues** for side-effecting operations to be performed on behalf of the journey. Each cue is a dictionary containing an `action` key and optionally a `token` key for coordination. See [Cues and External Actions](#cues-and-external-actions) for details.
+- **choices** for externalizing decisions. See [Choices and Decisions](#choices-and-decisions) for details.
 - **report**: information about what has been done for the `progress`  status.
 - **problem**: corresponding to `setback` or `failure`.
 - **sojourn**: 
@@ -61,10 +64,10 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 
 Guidance is issued with e.g. `my_journey.proceed(my_next_guidance)`. It may contain:
 
-- `provide`: a map of named `needs` to resources (objects) that satisfy that need. Keys can also be those found int he `waypoint[:accepts]` map.
+- `provide`: a map of need/accept names to resources (objects) that satisfy those needs. The names correspond to keys from `waypoint[:needs]` and `waypoint[:accepts]` mappings.
 - `satisfy`: a map of symbolic values and tokens referenced in `waypoint[:conditions]` that have been evaluated; mapped to their current values or status. E.g. `{ "$current_time" => <timestamp>, "backup_001" => { status: "complete", success: true } }`
 - `dispositions`: A list of cue dispositions, each containing the `token` (if provided when the cue was issued), `disposition` status (e.g. `success`, `skipped`, `started`, `failed`), and other relevant outcome information. Used to satisfy token-based needs declared by the Journey.
-- `decision`
+- `decision`: the chosen option when responding to `waypoint[:choices]`. For explicit choice maps, provide the choice key. For pattern-based choices, provide a value matching the pattern.
 - `command`: a means to deliver side-channel instructions (vocabulary TBD) such as instructing a Journey to release resources in preparation for orderly shutdown.
 
 ## Conditions
@@ -74,6 +77,145 @@ See [Conditions](./CONDITIONS.md)
 ## Cues and External Actions
 
 See [Cues and External Actions](./CUES.md)
+
+## Choices and Decisions
+
+Choices enable Journeys to externalize decisions to the Guide, allowing business logic to remain separate from decision-making mechanisms. When a Journey reaches a decision point, it presents the available options as choices and waits for the Guide to provide a decision.
+
+### Choice Structure
+
+Choices are provided in the `waypoint[:choices]` key and can take two forms:
+
+#### 1. Explicit Choice Map
+
+A map where each choice key is mapped to an object containing at least a human-readable `$description`:
+
+```ruby
+waypoint[:choices] = {
+  "retry" => { "$description" => "Retry the failed operation" },
+  "skip" => { "$description" => "Skip this item and continue" },
+  "abort" => { "$description" => "Abort the entire process" }
+}
+```
+
+Choice objects may contain additional metadata beyond the required `$description`:
+
+```ruby
+waypoint[:choices] = {
+  "low_quality" => {
+    "$description" => "Process with low quality settings",
+    "processing_time" => "fast",
+    "resource_usage" => "minimal"
+  },
+  "high_quality" => {
+    "$description" => "Process with high quality settings",
+    "processing_time" => "slow",
+    "resource_usage" => "intensive"
+  }
+}
+```
+
+#### 2. Pattern-Based Choices
+
+For open-ended decisions, choices can specify a Pattern (typically a class) that constrains the type of decision. The provided decision will be validated using Ruby's `===` operator:
+
+```ruby
+waypoint[:choices] = Integer  # Guide must provide an integer (validated with Integer === value)
+waypoint[:choices] = String   # Guide must provide a string (validated with String === value)
+```
+
+See [Patterns](#patterns) for more details on Pattern objects.
+
+### Decision Guidance
+
+The Guide responds to choices by providing a `decision` in the guidance:
+
+```ruby
+# For explicit choices, provide the chosen key
+guidance = { decision: "retry" }
+
+# For pattern-based choices, provide a value matching the pattern
+guidance = { decision: 42 }        # for Integer pattern
+guidance = { decision: "continue" } # for String pattern
+```
+
+### Example Usage
+
+```ruby
+# Journey presents choices
+waypoint = {
+  status: :pending,
+  choices: {
+    "continue" => { "$description" => "Continue processing remaining items" },
+    "pause" => { "$description" => "Pause and resume later" },
+    "cancel" => { "$description" => "Cancel the entire operation" }
+  }
+}
+
+# Guide makes decision
+guidance = { decision: "continue" }
+
+# Journey proceeds based on the decision
+next_waypoint = journey.proceed(guidance)
+```
+
+## Patterns
+
+*This section is a stub and will be expanded in future iterations.*
+
+Patterns are objects that describe the shape, type, or constraints of data that a Journey expects. In Ruby, a Pattern MUST implement the `===` operator (case equality) to allow matching against provided values. The most common Pattern is a class (e.g., `Integer`, `String`, `UserData`), which naturally implements `===` for type checking, but Patterns can be more sophisticated objects that provide validation, transformation, or generation capabilities.
+
+### Pattern Matching
+
+When a resource is provided through guidance, the Journey implementation SHOULD validate it against the declared Pattern using Ruby's `===` operator:
+
+```ruby
+# Pattern validation examples
+String === "hello"           # => true
+Integer === 42               # => true
+UserData === user_object     # => true (if user_object is instance of UserData)
+
+# Custom patterns can implement === for more complex validation
+EmailPattern === "user@example.com"  # => true (if EmailPattern validates email format)
+```
+
+Patterns are used in:
+- **Choices**: To specify the type of decision expected from the Guide (validated with `===`)
+- **Needs**: To describe and validate the type of resource required
+- **Accepts**: To describe and validate the type of optional resource
+- **Future extensions**: May be used for serialization and other type-related operations
+
+### Needs and Accepts Structure
+
+Both `needs` and `accepts` are always mappings from names to Patterns:
+
+```ruby
+# Example waypoint with needs and accepts
+waypoint = {
+  status: :pending,
+  needs: {
+    "user_email" => String,
+    "connection_timeout" => Integer,
+    "backup_001.$result" => BackupResult
+  },
+  accepts: {
+    "retry_count" => Integer,
+    "debug_mode" => Boolean
+  }
+}
+
+# Corresponding guidance providing resources
+guidance = {
+  provide: {
+    "user_email" => "joe@example.org",
+    "connection_timeout" => 30,
+    "backup_001.$result" => backup_result_object,
+    "retry_count" => 3  # optional, from accepts
+  }
+}
+```
+
+The Pattern serves as both documentation and validation - it tells the Guide what type of resource is expected and validates that the provided resource matches using Ruby's `===` operator (e.g., `String === "hello"` or `UserData === user_object`).
 
 ## Journey Identifiers
 
@@ -120,13 +262,10 @@ The biggest difference from the Saga pattern is probably that Journeys are not a
 
 ## TBD: Considerations for Needs
 
-- Needs have keys
-- Their name may indicate structure/hierarchy. This is structure *within* the Journey, not in the wider system. E.g. if there is a sub-Journey `connection_test`, it may come back with a need for `connection_test/account_login;for_email=steve@example.org`. 
+- Need names may indicate structure/hierarchy. This is structure *within* the Journey, not in the wider system. E.g. if there is a sub-Journey `connection_test`, it may come back with a need for `connection_test/account_login;for_email=steve@example.org`.
 	- Should the operator of the Journey see this structure??
-- There are needs and "accepts" which are optional
 - At each break, a Journey exposes one or more needs and accepts, not just one
 - A need may have a controlled/canonical name e.g. `$time`
 - A need may want to be satisfied with a new, unique instance of that thing distinct from the last time there was a need with that key
 - A need may be for 0..N or 1...N of a thing rather than just one
 	- OTOH this could be handled as an "accept"; the Journey could keep coming back as ready for more
-- A need should be paired with a pattern object which can provide more information about the object needed. The most obvious type of pattern object is a Class.
