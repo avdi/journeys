@@ -46,9 +46,9 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 	- `setback`: a non-fatal problem has arisen. Details in `waypoint[:problem]`.
 	- `failure`: a non-recoverable problem has arisen. Details in `waypoint[:problem]`.
 - **path**: the current Journey Path, e.g. `inbox_load[joe@example.org]/email_fetch[joe@example.org,12345]`
-- **needs** that must be `provide`d before the journey can continue
+- **needs** that must be `provide`d before the journey can continue. Needs are about **obtaining** specific resources or results.
 - **accepts**: a list of named resources (similar to `needs`) that *may* be `provide`d  to influence further processing, but which are not blocking.
-- **conditions** that must be `satisfy`-d.
+- **conditions** that must be `satisfy`-d. Conditions are about **waiting** for external state to become true.
 - **cues** for side-effecting operations to be performed on behalf of the journey. Each cue is a dictionary containing an `action` key and optionally a `token` key for coordination. See [Cues and External Actions](#cues-and-external-actions) for details.
 - **report**: information about what has been done for the `progress`  status.
 - **problem**: corresponding to `setback` or `failure`.
@@ -62,10 +62,14 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 Guidance is issued with e.g. `my_journey.proceed(my_next_guidance)`. It may contain:
 
 - `provide`: a map of named `needs` to resources (objects) that satisfy that need. Keys can also be those found int he `waypoint[:accepts]` map.
-- `satisfy`: a map of `waypoint[:conditions]` (identified as just the resource name, e.g. `$current_time`) that have been satisfied; mapped to values indicating their satisfaction. E.g. `{ "$current_time" => <timestampe> }`
+- `satisfy`: a map of symbolic values and tokens referenced in `waypoint[:conditions]` that have been evaluated; mapped to their current values or status. E.g. `{ "$current_time" => <timestamp>, "backup_001" => { status: "complete", success: true } }`
 - `dispositions`: A list of cue dispositions, each containing the `token` (if provided when the cue was issued), `disposition` status (e.g. `success`, `skipped`, `started`, `failed`), and other relevant outcome information. Used to satisfy token-based needs declared by the Journey.
 - `decision`
 - `command`: a means to deliver side-channel instructions (vocabulary TBD) such as instructing a Journey to release resources in preparation for orderly shutdown.
+
+## Conditions
+
+See [Conditions](./CONDITIONS.md)
 
 ## Cues and External Actions
 

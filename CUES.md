@@ -1,6 +1,6 @@
 # Cues and External Actions
 
-Cues represent external side-effecting operations that a Journey needs performed on its behalf. Unlike `needs` (which request resources) or `conditions` (which wait for external state), cues trigger actions in the external system.
+Cues represent external side-effecting operations that a Journey needs performed on its behalf. Unlike `needs` (which request resources to be provided) or `conditions` (which wait for external state to become true), cues trigger actions in the external system.
 
 Cues are fundamentally fire-and-forget in nature. A Journey neither knows nor should care about whether they were actually performed, and if so, whether they were performed in-process or asynchronously. However, if a Journey needs to wait on the completion of an action or get output from it, it may attach a `token` to the cue. It can then express a need for that tagged action's completion or output as a *need*, either immediately or at some later waypoint.
 
@@ -48,6 +48,58 @@ waypoint[:needs] = { "backup_789.$result" => BackupResult }
 ```
 
 This pattern allows the Journey to initiate long-running operations and coordinate with their completion at the optimal time.
+
+#### Async with Completion Waiting (Condition)
+For actions where the Journey needs to wait for completion but doesn't need the results:
+
+```ruby
+waypoint[:cues] = [{ action: "send_email", token: "email_001" }]
+waypoint[:conditions] = ["$actions[email_001].status >= '$complete'"]
+```
+
+This uses a condition (not a need) to wait for completion. The Journey pauses until the email is sent, but doesn't request any result data. This is useful when you need to ensure an action completes before proceeding, but the action's output isn't needed for further processing.
+
+### Complete Coordination Pattern Summary
+
+The cues system supports four distinct coordination patterns:
+
+#### 1. Fire-and-Forget
+```ruby
+waypoint[:cues] = [{ action: "log_metrics" }]
+# No token, no waiting, no results - just trigger the action
+```
+
+#### 2. Wait for Completion Only
+```ruby
+waypoint[:cues] = [{ action: "send_notification", token: "notify_001" }]
+waypoint[:conditions] = ["$actions[notify_001].status >= '$complete'"]
+# Wait until action completes, but don't need the results
+```
+
+#### 3. Wait and Get Results
+```ruby
+waypoint[:cues] = [{ action: "fetch_user_data", token: "fetch_001" }]
+waypoint[:needs] = { "fetch_001.$result" => UserData }
+# Wait for completion AND get the results (implies completion waiting)
+```
+
+#### 4. Start Now, Coordinate Later
+```ruby
+# Issue the cue
+waypoint[:cues] = [{ action: "start_backup", token: "backup_001" }]
+
+# ... journey continues with other work ...
+
+# Later, wait for completion
+waypoint[:conditions] = ["$actions[backup_001].status >= '$complete'"]
+
+# Even later, get results if needed
+waypoint[:needs] = { "backup_001.$result" => BackupResult }
+```
+
+This flexibility allows Journeys to optimize their coordination with external actions based on their specific requirements.
+
+For more details on conditions and their predicates, see [Conditions](./CONDITIONS.md).
 
 ### Need Name Structure for Token Coordination
 
