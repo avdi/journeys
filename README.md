@@ -165,20 +165,6 @@ next_waypoint = journey.proceed(guidance)
 
 Patterns are objects that describe the shape, type, or constraints of data that a Journey expects. In Ruby, a Pattern must implement the `===` operator (case equality) to allow matching against provided values. The most common Pattern is a class (e.g., `Integer`, `String`, `UserData`), which naturally implements `===` for type checking, but Patterns can be more sophisticated objects that provide validation, transformation, or generation capabilities.
 
-### Pattern Matching
-
-When a resource is provided through guidance, the Journey implementation validates it against the declared Pattern using Ruby's `===` operator:
-
-```ruby
-# Pattern validation examples
-String === "hello"           # => true
-Integer === 42               # => true
-UserData === user_object     # => true (if user_object is instance of UserData)
-
-# Custom patterns can implement === for more complex validation
-EmailPattern === "user@example.com"  # => true (if EmailPattern validates email format)
-```
-
 Patterns are used in:
 - **Choices**: To specify the type of decision expected from the Guide (validated with `===`)
 - **Needs**: To describe and validate the type of resource required
