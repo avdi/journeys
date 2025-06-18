@@ -12,10 +12,28 @@ Cues are also fundamentally advisory: a Guide can simply ignore them and claim t
 
 Each cue is a dictionary containing:
 - **action**: A string identifying the operation to perform (e.g., `"send_email"`, `"log_metrics"`, `"start_backup"`)
-- **args**: A dictionary of keyword arguments to pass to the action. 
+- **args**: A dictionary of keyword arguments to pass to the action.
 - **token** (optional): A unique identifier for coordinating with the action's completion or results
+- **run** (optional): An advisory callable object (proc/lambda) that, when executed, will synchronously perform the action
 
 Action name and arguments should not be assumed to correspond exactly to method names and parameters; the Guide is ultimately responsible for mapping from abstract actions to concrete implementations.
+
+#### Advisory Callable Objects
+
+A cue SHOULD include an advisory callable object as `run` which when executed will synchronously perform the action. This callable provides a concrete implementation that the Guide can use directly if appropriate. The `args` from the cue WILL be passed to the `$run` callable when it is executed.
+
+```ruby
+waypoint[:cues] = [{
+  action: "send_email",
+  args: { to: "user@example.com", subject: "Welcome" },
+  token: "email_001",
+  run: => ->(to:, subject:) { EmailService.send(to, subject) }
+}]
+```
+
+A Guide implementation MAY default to executing such cues immediately when they are provided.
+
+The `run` callable is purely advisory - Guides are free to ignore it and implement the action through other means based on the `action` name and `args`.
 
 ### Coordination Patterns
 
@@ -67,20 +85,31 @@ The cues system supports four distinct coordination patterns:
 
 #### 1. Fire-and-Forget
 ```ruby
-waypoint[:cues] = [{ action: "log_metrics" }]
+waypoint[:cues] = [{
+  action: "log_metrics",
+  "run" => lambda { |args| MetricsLogger.log(args) }
+}]
 # No token, no waiting, no results - just trigger the action
 ```
 
 #### 2. Wait for Completion Only
 ```ruby
-waypoint[:cues] = [{ action: "send_notification", token: "notify_001" }]
+waypoint[:cues] = [{
+  action: "send_notification",
+  token: "notify_001",
+  "run" => lambda { |args| NotificationService.send(args) }
+}]
 waypoint[:conditions] = ["$actions[notify_001].status >= '$complete'"]
 # Wait until action completes, but don't need the results
 ```
 
 #### 3. Wait and Get Results
 ```ruby
-waypoint[:cues] = [{ action: "fetch_user_data", token: "fetch_001" }]
+waypoint[:cues] = [{
+  action: "fetch_user_data",
+  token: "fetch_001",
+  "run" => lambda { |args| UserDataService.fetch(args[:user_id]) }
+}]
 waypoint[:needs] = { "fetch_001.$result" => UserData }
 # Wait for completion AND get the results (implies completion waiting)
 ```
