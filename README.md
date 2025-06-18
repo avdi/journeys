@@ -10,6 +10,7 @@ A Journey Object (or simply *Journey*) represents a distinct named non-transacti
 An instance of a Journey represents a specific and unique instance of that process being performed. E.g. an instance of `InboxLoadJourney` might represent "the inbox load initiated by user Bob Smith clicking the Load button at 8:20AM Central". By definition, a given individual Journey cannot be "reset" or "re-used" for another repetition of the same task. Attempting to do so is an error. In this sense, Journeys are "disposable objects".
 
 Note however that it may be necessary for a single unique long-lived Journey to be represented by more than one in-memory object instance over time, as the Journey state is persisted and reloaded from  storage. For this reason, part of the Journey specification is that a Journey must be able to provide a serializable "snapshot" of itself that contains all information needed to reconstitute a new object in the same state. This snapshot must not include references to any ephemeral resources such as filehandles or database connections.
+
 ## Using a Journey
 
 The canonical "shape" of using a Journey looks like this:
@@ -50,12 +51,15 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 - **conditions** that must be `satisfy`-d.
 - **cues** for side-effecting operations to be performed on behalf of the journey.
 - **report**: information about what has been done for the `progress`  status.
-- **problem** corresponding to `setback` or `failure`.
+- **problem**: corresponding to `setback` or `failure`.
+- **sojourn**: 
+  - **identifier**: A valid Journey Identifier, e.g. `email_fetch[joe@example.org,12345]`.
+  - **journey**: a Journey object matching the identifier. Note that this attribute is considered "advisory": in most cases this is the object that will be used, but the Guide does have the opportunity to ignore it e.g. for testing purposes.
 - **notes**: loosely structured ephemeral info about the 
 
 ## Guidance
 
-Guidance is issued with `my_journey.proceed(my_next_guidance)`. It may contain:
+Guidance is issued with e.g. `my_journey.proceed(my_next_guidance)`. It may contain:
 
 - `provide`: a map of named `needs` to resources (objects) that satisfy that need. Keys can also be those found int he `waypoint[:accepts]` map.
 - `satisfy`: a map of `waypoint[:conditions]` (identified as just the resource name, e.g. `$current_time`) that have been satisfied; mapped to values indicating their satisfaction. E.g. `{ "$current_time" => <timestampe> }`
