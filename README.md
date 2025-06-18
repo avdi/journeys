@@ -49,7 +49,7 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 - **needs** that must be `provide`d before the journey can continue
 - **accepts**: a list of named resources (similar to `needs`) that *may* be `provide`d  to influence further processing, but which are not blocking.
 - **conditions** that must be `satisfy`-d.
-- **cues** for side-effecting operations to be performed on behalf of the journey.
+- **cues** for side-effecting operations to be performed on behalf of the journey. Each cue is a dictionary containing an `action` key and optionally a `token` key for coordination. See [Cues and External Actions](#cues-and-external-actions) for details.
 - **report**: information about what has been done for the `progress`  status.
 - **problem**: corresponding to `setback` or `failure`.
 - **sojourn**: 
@@ -63,9 +63,13 @@ Guidance is issued with e.g. `my_journey.proceed(my_next_guidance)`. It may cont
 
 - `provide`: a map of named `needs` to resources (objects) that satisfy that need. Keys can also be those found int he `waypoint[:accepts]` map.
 - `satisfy`: a map of `waypoint[:conditions]` (identified as just the resource name, e.g. `$current_time`) that have been satisfied; mapped to values indicating their satisfaction. E.g. `{ "$current_time" => <timestampe> }`
-- `dispositions`: A list of `waypoint[:cues]` with their `disposition` (e.g. `success`, `skipped`, `started`, `failed` etc.) and other info about status or outcome.
+- `dispositions`: A list of cue dispositions, each containing the `token` (if provided when the cue was issued), `disposition` status (e.g. `success`, `skipped`, `started`, `failed`), and other relevant outcome information. Used to satisfy token-based needs declared by the Journey.
 - `decision`
 - `command`: a means to deliver side-channel instructions (vocabulary TBD) such as instructing a Journey to release resources in preparation for orderly shutdown.
+
+## Cues and External Actions
+
+See [Cues and External Actions](./CUES.md)
 
 ## Journey Identifiers
 
@@ -103,6 +107,12 @@ A major goal for Journeys is that for manual testing it should be possible to pa
 ## Composability
 
 Journeys can defer to sub-journeys (called "sojourns") in such a way that their yields to the guide are "flattened". 
+
+## Prior Art and Alternatives
+
+### Saga Pattern
+
+The biggest difference from the Saga pattern is probably that Journeys are not at all concerned with rollback. Rollback management is not in scope.
 
 ## TBD: Considerations for Needs
 
