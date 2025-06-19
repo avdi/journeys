@@ -12,32 +12,108 @@ Patterns are used in:
 
 ## Needs and Accepts Structure
 
-Both `needs` and `accepts` are always mappings from names to Patterns:
+Both `needs` and `accepts` are always mappings from names to resource specifications. Each resource specification can be either a simple Pattern (for backward compatibility) or a hash containing pattern, callable, and default information:
 
+### Simple Pattern Format (Backward Compatible)
 ```ruby
-# Example waypoint with needs and accepts
 waypoint = {
   status: :pending,
   needs: {
     "user_email" => String,
-    "connection_timeout" => Integer,
-    "backup_001.$result" => BackupResult
-  },
-  accepts: {
-    "retry_count" => Integer,
-    "debug_mode" => Boolean
+    "connection_timeout" => Integer
   }
 }
+```
 
+### Extended Format with Callables and Defaults
+```ruby
+waypoint = {
+  status: :pending,
+  needs: {
+    "user[42]" => {
+      pattern: UserData,
+      get: ->(args) { UserRepository.find(args[:id]) },
+      default: nil
+    },
+    "random_number[100]+" => {
+      pattern: Integer,
+      get: ->(args) { rand(args[:max]) },
+      default: 0
+    },
+    "backup_001.$result" => {
+      pattern: BackupResult,
+      get: ->(args) { BackupService.get_result(args[:token]) },
+      default: nil
+    }
+  },
+  accepts: {
+    "retry_count" => {
+      pattern: Integer,
+      get: ->(args) { 3 },  # default retry count
+      default: 1
+    },
+    "debug_mode" => Boolean  # simple pattern format
+  }
+}
+```
+
+### Structured Need Names
+
+Need and accept names support structured patterns that can be matched with regular expressions and glob patterns:
+
+- **Indexed access**: `user[42]`, `item[id=123]`, `cache[key="session_data"]`
+- **Parameterized requests**: `random_number[100]`, `uuid[format=short]`
+- **Repeatable patterns**: `batch_item[]+`, `log_entry[level=error]+`
+- **Token-based results**: `backup_001.$result`, `email_send.$status`
+
+The Guide can match these patterns using regular expressions or glob patterns to provide appropriate resources.
+
+## Resource Specification Properties
+
+### `pattern` (Required)
+The Pattern object that validates the provided resource using Ruby's `===` operator.
+
+### `get` (Optional)
+A callable object (typically a lambda or proc) that serves as a default resource provider. When the Guide cannot provide a resource through normal guidance, it may invoke the `get` callable as a fallback. The callable receives an `args` parameter containing parsed information from the structured name.
+
+For example, with a need named `user[42]`:
+```ruby
+get: ->(args) {
+  # args[:id] would be 42
+  UserRepository.find(args[:id])
+}
+```
+
+### `default` (Optional)
+A fallback value to use when neither guidance nor the `get` callable can provide a resource. This is the final fallback before the Journey reports an unmet need.
+
+## Guidance and Resource Provision
+
+The Guide provides resources using the same `provide` key, matching against the structured names:
+
+```ruby
 # Corresponding guidance providing resources
 guidance = {
   provide: {
-    "user_email" => "joe@example.org",
-    "connection_timeout" => 30,
+    "user[42]" => user_object,
+    "random_number[100]" => 73,
     "backup_001.$result" => backup_result_object,
     "retry_count" => 3  # optional, from accepts
   }
 }
 ```
 
-The Pattern serves as both documentation and validation - it tells the Guide what type of resource is expected and validates that the provided resource matches using Ruby's `===` operator (e.g., `String === "hello"` or `UserData === user_object`).
+The Guide may use pattern matching to handle multiple similar needs efficiently:
+```ruby
+# Guide logic (conceptual)
+needs.each do |name, spec|
+  case name
+  when /^user\[(\d+)\]$/
+    user_id = $1.to_i
+    provide[name] = UserRepository.find(user_id)
+  when /^random_number\[(\d+)\]$/
+    max_value = $1.to_i
+    provide[name] = rand(max_value)
+  end
+end
+```

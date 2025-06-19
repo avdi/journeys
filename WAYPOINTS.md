@@ -10,8 +10,8 @@ A Waypoint is a dictionary / hash lookup or compatible object which contains key
 	- `setback`: a non-fatal problem has arisen. Details in `waypoint[:problem]`.
 	- `failure`: a non-recoverable problem has arisen. Details in `waypoint[:problem]`.
 - **path**: the current Journey Path, e.g. `inbox_load[joe@example.org]/email_fetch[joe@example.org,12345]`
-- **needs**: a mapping from names to Patterns that must be `provide`d before the journey can continue. Needs are about **obtaining** specific resources or results.
-- **accepts**: a mapping from names to Patterns (similar to `needs`) that *may* be `provide`d to influence further processing, but which are not blocking.
+- **needs**: a mapping from names to resource specifications that must be `provide`d before the journey can continue. Needs are about **obtaining** specific resources or results. Each specification can be a simple Pattern or a hash containing `pattern`, `get` (callable), and `default` properties. Names may use structured patterns like `user[42]` or `random_number[100]+` for regex/glob matching.
+- **accepts**: a mapping from names to resource specifications (similar to `needs`) that *may* be `provide`d to influence further processing, but which are not blocking. Uses the same structure as needs.
 - **conditions** that must be `satisfy`-d. Conditions are about **waiting** for external state to become true.
 - **cues** for side-effecting operations to be performed on behalf of the journey. Each cue is a dictionary containing an `action` key and optionally a `token` key for coordination. See [Cues and External Actions](./CUES.md) for details.
 - **choices** for externalizing decisions. See [Choices and Decisions](./CHOICES.md) for details.

@@ -64,7 +64,13 @@ This is different from needing the results:
 ```ruby
 # Issue a cue and request results (implies waiting for completion)
 waypoint[:cues] = [{ action: "start_backup", token: "backup_001" }]
-waypoint[:needs] = { "backup_001.$result" => BackupResult }
+waypoint[:needs] = {
+  "backup_001.$result" => {
+    pattern: BackupResult,
+    get: ->(args) { BackupService.get_result(args[:token]) },
+    default: nil
+  }
+}
 ```
 
 ### Standard Action State Sequence
@@ -172,7 +178,13 @@ waypoint[:conditions] = ["$actions[email_001].status >= '$complete'"]
 ### 3. Wait and Get Results (Need)
 ```ruby
 waypoint[:cues] = [{ action: "fetch_data", token: "fetch_001" }]
-waypoint[:needs] = { "fetch_001.$result" => DataResult }
+waypoint[:needs] = {
+  "fetch_001.$result" => {
+    pattern: DataResult,
+    get: ->(args) { DataService.get_result(args[:token]) },
+    default: nil
+  }
+}
 # Journey waits for completion AND gets the results
 ```
 
@@ -187,7 +199,13 @@ waypoint[:cues] = [{ action: "start_backup", token: "backup_001" }]
 waypoint[:conditions] = ["$actions[backup_001].status >= '$complete'"]
 
 # Even later, get the backup results if needed
-waypoint[:needs] = { "backup_001.$result" => BackupResult }
+waypoint[:needs] = {
+  "backup_001.$result" => {
+    pattern: BackupResult,
+    get: ->(args) { BackupService.get_result(args[:token]) },
+    default: nil
+  }
+}
 ```
 
 ## Predicate Language Reference
@@ -253,7 +271,13 @@ waypoint[:cues] = [{ action: "start_backup", token: "backup_001" }]
 waypoint[:conditions] = ["$actions[backup_001].status >= '$complete'"]
 
 # Later, if we need the backup details:
-waypoint[:needs] = { "backup_001.$result" => BackupResult }
+waypoint[:needs] = {
+  "backup_001.$result" => {
+    pattern: BackupResult,
+    get: ->(args) { BackupService.get_result(args[:token]) },
+    default: nil
+  }
+}
 ```
 
 ### Multiple Conditions
