@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 380" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">What the shop does with one order</title>
+<desc id="desc">A trail through embark, then charge, then print, then wait, then ship, then notify, then arrive. wait can 20 minutes or more.</desc>
+<rect width="1240" height="380" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">What the shop does with one order</text>
+<path d="M 110 204 C 195 204, 195 136, 280 136 C 365 136, 365 204, 450 204 C 535 204, 535 136, 620 136 C 705 136, 705 204, 790 204 C 875 204, 875 136, 960 136 C 1045 136, 1045 204, 1130 204" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+<path d="M 110 204 L 110 170 L 132 177 L 110 184" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<circle cx="110" cy="204" r="5" fill="#222222"/>
+<text x="110" y="228" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">embark</text>
+<circle cx="280" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="280" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">charge</text>
+<line x1="280" y1="147" x2="280" y2="196" stroke="#999999" stroke-width="1.5"/>
+<rect x="220.4" y="196" width="119.2" height="28" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="280" y="216" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">PaymentGateway</text>
+<circle cx="450" cy="204" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="450" y="182" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">print</text>
+<line x1="450" y1="215" x2="450" y2="264" stroke="#999999" stroke-width="1.5"/>
+<rect x="400.6" y="264" width="98.8" height="28" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="450" y="284" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">PrintVendor</text>
+<circle cx="620" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="620" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">wait</text>
+<path d="M 570 88 l 13 -22 l 13 22 z" fill="#ffffff" stroke="#2f6f9f" stroke-width="2"/>
+<text x="602" y="86" text-anchor="start" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">20 minutes or more</text>
+<line x1="620" y1="147" x2="620" y2="196" stroke="#999999" stroke-width="1.5"/>
+<rect x="570.6" y="196" width="98.8" height="28" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="620" y="216" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">PrintVendor</text>
+<circle cx="790" cy="204" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="790" y="182" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">ship</text>
+<line x1="790" y1="215" x2="790" y2="264" stroke="#999999" stroke-width="1.5"/>
+<rect x="727.0" y="264" width="126.0" height="28" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="790" y="284" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">ShippingCarrier</text>
+<circle cx="960" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="960" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">notify</text>
+<line x1="960" y1="147" x2="960" y2="196" stroke="#999999" stroke-width="1.5"/>
+<rect x="910.6" y="196" width="98.8" height="28" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="960" y="216" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">OrderMailer</text>
+<path d="M 1130 204 L 1130 170 L 1152 177 L 1130 184" fill="#4f8a4b" stroke="#222222" stroke-width="2"/>
+<circle cx="1130" cy="204" r="5" fill="#222222"/>
+<text x="1130" y="228" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">arrive</text>
+</svg>

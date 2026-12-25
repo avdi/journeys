@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">A snagged run rests in its row between job attempts</title>
+<desc id="desc">A traveler stands at the charge signpost, snagged, marked PaymentGateway::Timeout; signposts embark, charge, confirm, arrive run left to right. fulfillments row: stage: charge, error_message: PaymentGateway::Timeout, enacted: {}. JourneyJob attempts: attempt 1: Timeout, attempt 2: Timeout, attempt 3: in 18 s.</desc>
+<rect width="760" height="470" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">A snagged run rests in its row between job attempts</text>
+<path d="M 0 260 L 90 250 L 240 236 L 390 220 L 540 232 L 760 226 L 760 300 L 0 300 z" fill="#e9e4d4" stroke="#8a6d3b" stroke-width="2"/>
+<line x1="90" y1="250" x2="90" y2="154" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="54.8" y="132" width="70.4" height="24" rx="3" fill="#4f8a4b" stroke="#222222" stroke-width="1.6"/>
+<text x="90" y="149" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal">embark</text>
+<line x1="240" y1="236" x2="240" y2="140" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="204.8" y="118" width="70.4" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="240" y="135" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">charge</text>
+<line x1="390" y1="220" x2="390" y2="124" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="350.6" y="102" width="78.80000000000001" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="390" y="119" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">confirm</text>
+<line x1="540" y1="232" x2="540" y2="136" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="504.8" y="114" width="70.4" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="540" y="131" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">arrive</text>
+<rect x="179" y="190" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="196" cy="179" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 196 188 L 196 214 M 196 214 l -8 26 M 196 214 l 9 26 M 196 196 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="170" y="194" text-anchor="end" font-size="12" fill="#c0392b" font-weight="normal" font-style="italic">snagged</text>
+<path d="M 256 166 l 12 -21 l 12 21 z" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+<text x="268" y="161" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="bold" font-style="normal">!</text>
+<text x="286" y="162" text-anchor="start" font-size="12" fill="#c0392b" font-weight="normal" font-style="normal">PaymentGateway::Timeout</text>
+<rect x="20" y="330" width="350" height="90" rx="6" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="32" y="352" text-anchor="start" font-size="12" fill="#222222" font-weight="bold" font-style="normal">fulfillments row</text>
+<text x="32" y="374" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">stage: charge</text>
+<text x="32" y="392" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">error_message: PaymentGateway::Timeout</text>
+<text x="32" y="410" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">enacted: {}</text>
+<rect x="390" y="330" width="350" height="90" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="2"/>
+<text x="402" y="352" text-anchor="start" font-size="12" fill="#c0392b" font-weight="bold" font-style="normal">JourneyJob attempts</text>
+<text x="402" y="374" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">attempt 1: Timeout</text>
+<text x="402" y="392" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">attempt 2: Timeout</text>
+<text x="402" y="410" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">attempt 3: in 18 s</text>
+</svg>

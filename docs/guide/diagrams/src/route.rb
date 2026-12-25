@@ -84,7 +84,7 @@ class RouteMap
       (halo(x, y) if name == @here),
       %(<circle cx="#{x}" cy="#{y}" r="11" fill="#ffffff" stroke="#{INK}" stroke-width="2.4"/>),
       Picture.text(x, y - 22, name, size: 15, weight: "bold"),
-      (camp(x - 70, y - 78, stage[:camp]) if stage[:camp]),
+      (camp(*(index.odd? ? [x - 70, y - 78] : [x + 4, y + 6]), stage[:camp]) if stage[:camp]),
       (spur(stage[:loop] ? x + 270 : x, y, stage[:exit], from: x) if stage[:exit]),
       (side_loop(x, y, stage[:loop]) if stage[:loop]),
       (note(x, y, stage[:note]) if stage[:note])
@@ -457,6 +457,50 @@ PICTURES = {
           { name: :close, note: ["OrderMailer"] }
         ]
       )
+    ]
+  ),
+  "route-the-shop" => RouteMap.new(
+    title: "What the shop does with one order",
+    stages: [
+      { name: :charge, note: ["PaymentGateway"] },
+      { name: :print, note: ["PrintVendor"] },
+      { name: :wait, camp: "20 minutes or more", note: ["PrintVendor"] },
+      { name: :ship, note: ["ShippingCarrier"] },
+      { name: :notify, note: ["OrderMailer"] }
+    ]
+  ),
+  "route-scratch-01" => RouteMap.new(
+    title: "Fulfillment after chapter 1",
+    stages: [
+      { name: :charge, note: ["PaymentGateway;", "record_payment on the order"] },
+      { name: :confirm, note: ["OrderMailer;", "record_printing on the order"] }
+    ]
+  ),
+  "side-view-scratch-01" => SideView.new(
+    title: "A run after traverse(to: :confirm)",
+    stages: %i[embark charge confirm arrive],
+    here: :confirm,
+    says: ["past?(:charge)  true", "at?(:confirm)  true", "finished?  false"],
+    cards: []
+  ),
+  "side-view-scratch-05-snagged" => SideView.new(
+    title: "A snagged run rests in its row between job attempts",
+    stages: %i[embark charge confirm arrive],
+    here: :charge,
+    mood: "snagged",
+    warning: "PaymentGateway::Timeout",
+    cards: [["fulfillments row", ["stage: charge", "error_message: PaymentGateway::Timeout", "enacted: {}"], Picture::INK],
+            ["JourneyJob attempts", ["attempt 1: Timeout", "attempt 2: Timeout", "attempt 3: in 18 s"], Picture::TROUBLE]]
+  ),
+  "route-scratch-07" => RouteMap.new(
+    title: "Fulfillment after chapter 7",
+    stages: [
+      { name: :charge, exit: "failed: card_declined" },
+      { name: :confirm },
+      { name: :send_to_printer, exit: "failed: print_rejected" },
+      { name: :await_print, camp: "wait 30 s, then await_print again", exit: "failed: print_rejected, print_overdue" },
+      { name: :ship },
+      { name: :send_shipping_notice }
     ]
   ),
   "side-view-waiting-on-print" => SideView.new(

@@ -209,7 +209,7 @@ classDiagram
     PrintRun ..> Order : orders
 ```
 
-<!-- diagram: route-map : A horizontal main line labelled "Fulfillment" with seven stops, left to right: embark (small hollow dot), charge, confirm, print, ship, send_shipping_notice (five solid dots), arrive (small hollow dot), then a terminus bar "finished". From the print stop a side trail labelled "PrintRun" leaves downward, runs left to right through four stops of its own: embark (small hollow dot), submit (solid dot), await_print (solid dot, with a small clock and a loop of track returning to itself labelled "not done: wait 30 s"), arrive (small hollow dot), and then climbs back to rejoin the main line at the print stop. A dashed branch from await_print and one from submit lead to a terminus bar "failed" below the trail, labelled "print_rejected, print_overdue"; a dashed line continues from that bar up to a second "failed" bar under the main line, labelled "the parent fails with the child's reason". A dashed branch from charge leads to the main line's "failed" bar, labelled "card_declined". -->
+![Route map of Fulfillment with PrintRun as a loop trail off the print stage](../diagrams/route-fulfillment.svg)
 
 ## Keeping the child across a wait
 

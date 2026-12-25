@@ -254,7 +254,7 @@ sequenceDiagram
     Note over F: the JourneyJob booked for the next poll finds the run over
 ```
 
-<!-- diagram: timeline : A horizontal time axis from 09:00:00 to 09:05:30 with two lanes. Top lane "Fulfillment": at 09:00:00 a short solid block labelled "charge, confirm, print: submit"; from 09:00:00 a hatched stretch labelled "waiting on the printer" broken into 30 second pieces with a small dot at each wake_at; at 09:05:00 the hatching stops at a vertical bar labelled "abandon!(:cancelled)"; after it a flat grey line labelled "failed, over, still on print". At 09:05:30 a small hollow dot on the grey line labelled "booked JourneyJob runs, finds the run over". Bottom lane "Cancellation": empty until 09:05:00, where a marker above the lane reads "customer clicks Cancel order"; then four short solid blocks in a row labelled end_fulfillment, refund, void, close, and a terminus bar "finished". A vertical arrow from the end_fulfillment block up to the abandon! bar in the top lane. Under the refund block a tag "refund ch_84e6e0020e51"; under the void block a tag "no label, nothing to void"; under the close block a tag "cancelled_at 09:05:00, email". -->
+![Timeline: a Cancellation ends a Fulfillment that is waiting on the printer, then refunds and emails](../diagrams/timeline-cancelling-mid-print.svg)
 
 ## What there is to undo
 

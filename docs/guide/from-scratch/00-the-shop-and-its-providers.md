@@ -461,7 +461,7 @@ flowchart LR
     order -. "customer cancels, any time before shipped" .-> refund
 ```
 
-<!-- diagram: route-map : A horizontal route line with seven stops, left to right: "order placed" (small hollow dot), charge, print, wait, ship, notify (five solid dots), and a terminus bar "shipped". Under charge, a spur to a box "PaymentGateway"; under print and wait, spurs joining at a box "PrintVendor"; under ship, a spur to a box "ShippingCarrier"; under notify, a spur to a box "OrderMailer". A camp symbol (a tent) beside the wait stop, labelled "20 minutes or more". Three dead-end sidings drop from the line to buffer stops: from charge labelled "card declined", from print labelled "job rejected", from wait labelled "rejected, overdue". The whole line is drawn dashed, with the caption "the process Smallpress has to carry out; at scratch-00 none of it is written". -->
+![Route map: charge, print, wait, ship and notify, each with the provider it calls](../diagrams/route-the-shop.svg)
 
 Four questions follow from the picture, and the app must be able to answer
 each one at any moment.
