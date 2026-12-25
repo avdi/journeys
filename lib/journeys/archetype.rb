@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "time"
+
 module Journeys
   # Characterizes a kind of value for a slot: === (membership) plus an optional
   # #to_data/#from_data codec and an optional #example. Subclass to override;
@@ -25,6 +27,14 @@ module Journeys
     end
 
     # Nested journeys (and journey-shaped value objects) via the ADR-0008 protocol.
+    # A Time crosses a JSON column as text, so it is written as ISO 8601 to the
+    # nanosecond and parsed on the way back; anything else would hand a restored
+    # run a String where it had a Time.
+    class Timestamp < Archetype
+      def to_data(obj)    = obj&.iso8601(9)
+      def from_data(data) = data.is_a?(String) ? ::Time.iso8601(data) : data
+    end
+
     class JourneySnapshot < Archetype
       def to_data(obj)    = obj&.to_journey_snapshot
       def from_data(data) = data && @klass.from_journey_snapshot(data)
@@ -65,6 +75,7 @@ module Journeys
           ->(klass) { klass.to_archetype if klass.respond_to?(:to_archetype) },
           ->(klass) { klass if archetype_shaped?(klass) },
           *registry.reverse,
+          ->(klass) { Timestamp.new(klass) if klass == ::Time },
           ->(klass) { JourneySnapshot.new(klass) if journey_snapshot_protocol?(klass) },
           ->(klass) { Serializable.new(klass) if serializable?(klass) },
           ->(klass) { Verbatim.new(klass) }
