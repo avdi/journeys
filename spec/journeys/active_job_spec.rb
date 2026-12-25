@@ -89,6 +89,54 @@ RSpec.describe Journeys::JourneyJob do
     expect(row_of(run).stage).to eq("rest")
   end
 
+  describe "a run that relays to a durable successor" do
+    let(:haven_registry) do
+      Journeys::Journey::HavenRegistry.new("RunProbe" => haven, "RelayProbe" => Journeys::Journey::MemoryHaven.new)
+    end
+
+    before do
+      stub_const("RelayProbe", Class.new do
+        include Journeys::Journey::Durable
+
+        stage def hand_on = relay(RunProbe, owner: "the predecessor")
+      end)
+    end
+
+    def successor_row = RunProbe::Record.sole
+
+    it "books the successor's wake for the successor" do
+      relay = RelayProbe.new.tap(&:launch)
+      perform_next
+
+      expect(RelayProbe.find(relay.id)).to be_finished
+      expect(successor_row.stage).to eq("rest")
+      expect(queue.enqueued_jobs).to contain_exactly(
+        include("arguments" => ["RunProbe", successor_row.id], :at => (clock.now + 300).to_f)
+      )
+    end
+
+    it "drives the successor to its end once the wake has come" do
+      RelayProbe.new.launch
+      perform_next
+      clock.advance(301)
+      perform_next
+
+      expect(RunProbe.find(successor_row.id)).to be_finished
+      expect(queue.enqueued_jobs).to be_empty
+    end
+
+    it "gives a snagged successor a job of its own, whose retry is the queue's" do
+      RunProbe.trouble = -> { raise IOError, "the warehouse is down" }
+      RelayProbe.new.launch
+
+      perform_next
+
+      expect(successor_row.stage).to eq("gather")
+      expect(queue.enqueued_jobs).to contain_exactly(include("arguments" => ["RunProbe", successor_row.id]))
+      expect { perform_next }.to raise_error(IOError)
+    end
+  end
+
   it "completes for a declared failure, which is at rest" do
     RunProbe.trouble = -> { fail!(:out_of_stock) }
     run = launched_run
