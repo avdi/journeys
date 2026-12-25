@@ -17,6 +17,7 @@ directory:
     ../../script/exec bundle install
     ../../script/exec bin/rails db:prepare   # creates the database and loads the seeds
     ../../script/exec bundle exec rspec
+    ../../script/exec env JOURNEY_SWEEP=strict bundle exec rspec   # fails when the sweep has a finding
     ../../script/exec bundle exec rubocop    # the Journey cops, over app/ and spec/
 
 ## Walking an order through

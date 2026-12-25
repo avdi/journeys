@@ -20,3 +20,4 @@ checks each one against the repository.
 7. [Listeners and telemetry](07-listeners-and-telemetry.md)
 8. [Guardrails: the cops](08-guardrails-the-cops.md)
 9. [Guardrails: diagnostics at run time](09-guardrails-diagnostics.md)
+10. [Guardrails: the charter and the sweep](10-guardrails-charter-and-sweep.md)

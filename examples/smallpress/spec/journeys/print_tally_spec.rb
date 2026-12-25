@@ -49,6 +49,13 @@ RSpec.describe PrintTally, type: :journey do
     expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: night_bus, vendor: "perfect-bound-press")
   end
 
+  it "arrives, with nothing left to wait for" do
+    run = walk(:arrive)
+
+    expect(run).to be_succeeded
+    expect(run.waiting_on).to be_nil
+  end
+
   it "takes its letters in the order they came" do
     run
     post printed(night_bus)

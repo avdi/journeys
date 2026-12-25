@@ -118,6 +118,16 @@ RSpec.describe PrintRun, type: :journey do
     continue(expect: :report)
   end
 
+  passthrough :poll_interval do
+    accompany(:settings) { Rails.configuration.x.print_run }
+
+    it "waits for as long as the configuration of the app says" do
+      run = walk(:await_print, expect: be_waiting)
+
+      expect(run.waiting_on.wake_at).to eq(clock.now + Rails.configuration.x.print_run.poll_interval)
+    end
+  end
+
   passthrough :line_item do
     accompany(:line_items) { LineItem }
 
