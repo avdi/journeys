@@ -57,6 +57,32 @@ RSpec.describe Journeys::Journey::Diagnostics do
     end.new
   end
 
+  def lopsided_journey
+    Class.new do
+      include Journeys::Journey
+      def self.name = "LopsidedProbe"
+
+      snapshot count: { capture: ->(count) { count }, restore: ->(count) { count.to_i + 1 } }
+
+      stage def tally = @count = 1
+    end.new
+  end
+
+  describe "a member that does not round-trip" do
+    let(:listener) { described_class.registry.fetch(:snapshot_round_trip).new }
+
+    it "is reported with the difference" do
+      watched_by(listener, lopsided_journey)
+      expect(complaints.first.message).to include("LopsidedProbe does not round-trip")
+    end
+
+    it "is reported with both snapshots when super_diff is not installed" do
+      allow(listener).to receive(:require).with("super_diff").and_raise(LoadError)
+      watched_by(listener, lopsided_journey)
+      expect(complaints.first.message).to include("captured: ", "restored: ")
+    end
+  end
+
   describe "the registry" do
     it "holds the diagnostics the postures are built from" do
       expect(diagnostics.registry.keys).to contain_exactly(
