@@ -25,6 +25,10 @@ class Order < ApplicationRecord
     update!(label_id:, tracking_number:, shipped_at:)
   end
 
+  def record_cancellation(cancelled_at)
+    update!(cancelled_at:)
+  end
+
   def print_items
     line_items.map { |item| { title: item.zine.title, page_count: item.zine.page_count, quantity: item.quantity } }
   end

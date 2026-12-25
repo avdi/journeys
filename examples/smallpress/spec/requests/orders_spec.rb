@@ -41,7 +41,7 @@ RSpec.describe "Orders" do
       work_off_due_jobs
       follow_redirect!
 
-      expect(response.body).to include("Something went wrong with your order: The print vendor rejected the job")
+      expect(response.body).to include("Something went wrong with your order: The print vendor rejected the job. We have refunded your card.")
     end
 
     it "shows a failed order when the card is declined" do
@@ -49,7 +49,8 @@ RSpec.describe "Orders" do
       perform_enqueued_jobs
       follow_redirect!
 
-      expect(response.body).to include("Something went wrong with your order: The card was declined")
+      expect(response.body).to include("Something went wrong with your order: The card was declined.")
+      expect(response.body).not_to include("refunded")
       expect(response.body).not_to include("Cancel order")
     end
 
@@ -100,9 +101,12 @@ RSpec.describe "Orders" do
 
       post cancel_order_path(order)
       follow_redirect!
-
-      expect(response.body).to include("This order was cancelled.")
+      expect(response.body).to include("Your order is being cancelled.")
       expect(response.body).not_to include("Cancel order")
+
+      work_off_due_jobs
+      get order_path(order)
+      expect(response.body).to include("This order was cancelled.")
     end
 
     it "says so when it is too late to cancel" do

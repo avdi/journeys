@@ -10,7 +10,26 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_01_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_01_000001) do
+  create_table "cancellations", force: :cascade do |t|
+    t.integer "order_id", null: false
+    t.text "log"
+    t.string "stage"
+    t.text "error_message"
+    t.string "abandonment_reason"
+    t.boolean "failed", default: false, null: false
+    t.text "enacted"
+    t.integer "snapshot_schema_version"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "ended_at"
+    t.text "wake_key"
+    t.datetime "wake_at"
+    t.text "wake_description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_cancellations_on_order_id", unique: true
+  end
+
   create_table "customers", force: :cascade do |t|
     t.string "name", null: false
     t.string "email", null: false
@@ -122,6 +141,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_01_000001) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "cancellations", "orders"
   add_foreign_key "fulfillments", "orders"
   add_foreign_key "line_items", "orders"
   add_foreign_key "line_items", "zines"

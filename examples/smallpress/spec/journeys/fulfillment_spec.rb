@@ -72,6 +72,15 @@ RSpec.describe Fulfillment, type: :journey do
       expect(run.error).to eq(:print_rejected)
     end
 
+    it "starts a cancellation of the order when the print run fails" do
+      retrace(to: :print)
+      provide(:submit_print_job) { raise PrintVendor::Rejected }
+
+      run = continue(expect: be_failed)
+
+      expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
+    end
+
     it "does not need the print run's answers when the print run is canned" do
       retrace(to: :print)
       current_scout.can(:print_run) { PrintRun.new(order_id: order.id) }
@@ -236,6 +245,16 @@ RSpec.describe Fulfillment, type: :journey do
 
       expect(PrintVendor::Job.count).to eq(1)
     end
+  end
+
+  it "launches a cancellation of the order when the print run fails", passthrough: :start_cancellation do
+    accompany(:cancellations) { Cancellation }
+    retrace(to: :print)
+    provide(:submit_print_job) { raise PrintVendor::Rejected }
+
+    continue(expect: be_failed)
+
+    expect(Journeys::JourneyJob).to have_been_enqueued.with("Cancellation", Cancellation.for_order(order).id)
   end
 
   passthrough :record_printing do
@@ -440,9 +459,9 @@ RSpec.describe Fulfillment, type: :model do
     expect(PaymentGateway::Charge.succeeded.count).to eq(1)
   end
 
-  it "can be cancelled once the card is charged, until it is over" do
+  it "can be cancelled from the moment it is launched, until it is over" do
     run = launch
-    expect(run).not_to be_cancellable
+    expect(run).to be_cancellable
 
     work_off_due_jobs
     expect(stored_run).to be_cancellable
