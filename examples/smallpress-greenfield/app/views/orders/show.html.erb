@@ -14,3 +14,7 @@
     <th><%= number_to_currency(@order.total_cents / 100.0) %></th>
   </tr>
 </table>
+
+<% if @fulfillment.cancellable? && !@cancellation %>
+  <%= button_to "Cancel order", cancel_order_path(@order) %>
+<% end %>

@@ -12,6 +12,12 @@ class Fulfillment
     record && find(record.id)
   end
 
+  def cancellable? = !over?
+
+  def cancel
+    abandon!(:cancelled) unless over?
+  end
+
   private
 
   stage def charge
@@ -27,6 +33,9 @@ class Fulfillment
 
   stage def print
     excurse(@print_run ||= PrintRun.new(order_id:))
+  rescue Journeys::Journey::ChildFailed => failure
+    start_cancellation(order_id:)
+    fail!(failure.reason)
   end
 
   stage def ship
@@ -50,6 +59,7 @@ class Fulfillment
   companion(:gateway) { PaymentGateway }
   companion(:mailer) { OrderMailer }
   companion(:carrier) { ShippingCarrier }
+  companion(:cancellations) { Cancellation }
 
   docket unique_by: :order_id, to: Symbol
   transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
@@ -68,6 +78,9 @@ class Fulfillment
   enact def record_shipment!(order_id:, label_id:, tracking_number:, shipped_at:)
     orders.find(order_id).record_shipment(label_id:, tracking_number:, shipped_at:)
   end
+
+  docket unique_by: :order_id
+  enact def start_cancellation!(order_id:) = cancellations.start(order_id:)
 
   docket unique_by: :order_id
   enact def send_confirmation!(order_id:) = mailer.confirmation(orders.find(order_id)).deliver_later
