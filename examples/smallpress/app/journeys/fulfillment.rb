@@ -1,21 +1,24 @@
 class Fulfillment
-  include Journeys::Journey
+  include Journeys::Journey::Durable
+
+  field :order_id, required: true
 
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
 
-  def initialize(order_id:)
-    @order_id = order_id
+  def self.for_order(order)
+    record = Record.find_by(order_id: order.id)
+    record && find(record.id)
   end
 
   private
 
   stage def charge
-    order = need(:order) { orders.find(@order_id) }
-    charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
+    order = need(:order) { orders.find(order_id) }
+    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token)
   end
 
   stage def send_to_printer
-    request_printing(order_id: @order_id)
+    request_printing(order_id:)
   end
 
   companion(:orders) { Order }

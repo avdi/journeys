@@ -21,11 +21,10 @@ RSpec.describe CancelOrder do
     expect(PaymentGateway).to have_received(:refund).with("ch_123")
   end
 
-  it "does not refund an order that was never charged" do
+  it "refuses to cancel an order that is still being charged" do
     order = create_order(status: "pending")
 
-    CancelOrder.new(order).call
-
+    expect(CancelOrder.new(order).call).to be(false)
     expect(PaymentGateway).not_to have_received(:refund)
   end
 
