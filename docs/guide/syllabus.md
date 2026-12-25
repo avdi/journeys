@@ -54,6 +54,59 @@ the legacy code forces first; the from-scratch track follows the table.
 | 25 | Decomposition | the seam finder; extracting an excursion; what stays a plain object | move shipping out of `Fulfillment` |
 | 26 | Ending runs from outside | `abandon!` in bulk; an archive sweep | cancel every run of a closed account |
 
+## Inline before declared
+
+A chapter shows the inline form of a thing first, and then shows the
+declaration as a second way to write the same code. A reader who meets the
+declaration first cannot see what it stands for.
+
+Each step is a small change to code the reader has in front of them:
+
+```ruby
+# 1. the stage reads the world directly
+stage def charge
+  order = Order.find(@order_id)
+
+# 2. the read gets a name, where it is used
+stage def charge
+  order = need(:order) { Order.find(@order_id) }
+
+# 3. a second stage wants it too, so the name moves up
+need(:order) { orders.find(@order_id) }
+```
+
+The rules:
+
+- No chapter opens with a table of declarations. A table may close a chapter,
+  as a summary of forms the chapter has built.
+- Each declaration is introduced by the code it replaces, and by the reason
+  to move: a second reader, a repeat that must not happen, a spec that wants
+  a handle.
+- A form with no inline version is built from the nearest form the reader
+  has. `transact` is one: it is taught from `enact`.
+- The code at the end of a chapter is the code at the chapter's tag. The
+  steps before it are shown in the text and are run before they are printed.
+
+| Declared form | The chapter starts from | Reason to move |
+|---|---|---|
+| `need(:order) { }` on the class | `Order.find(@order_id)` in a stage, then `need(:order) { }` in the stage | a second stage reads it |
+| `need def quote!` | a class-level `need` whose block has grown | the default deserves a method |
+| `companion(:gateway) { }` | the constant `PaymentGateway` written in a stage | a spec supplies another gateway by name |
+| `enact def send_confirmation!` | the mailer call in a stage, then `enact(:send_confirmation, ...) { }` in the stage | the call site gets a method Ruby can check |
+| `docket unique_by:` | an enactment that runs again when a snagged stage is driven again | the effect must happen once |
+| `transact def charge_card!` | an `enact` whose answer the stage needs | the answer must be the same on every ask |
+| `stage enact def` | a stage whose body is one enactment call | the stage and the effect are one thing |
+| `fail_on Error, reason:` | `rescue Error` and `fail!(:reason)` in the stage | every stage treats the error alike |
+| `field :order_id` | `initialize` and an instance variable | a stored run is found and rebuilt by it |
+| `snapshot :job_id` | an instance variable that a reloaded run has lost | the value must cross a reload |
+| `snapshot requested_at: Time` | a member with `capture:` and `restore:` written out | the class names a stock pair |
+| `excursion` | `excurse(Child, ...)` in a stage | the call site gets a name |
+| `on_error:` | `rescue ChildFailed` around `excurse` | the handling belongs to the call |
+| `retries:` | a snagged stage driven again by hand, then a retry loop | the loop is the same every time |
+| `travelog` | `given` and `provide` in each example | several examples start from the same place |
+| the app's own module | the same declarations in two journeys | a third journey would repeat them |
+| `charter` | declarations that nothing enforces | an undeclared name should be refused |
+
 ## Diagrams
 
 | Kind | Used for |
