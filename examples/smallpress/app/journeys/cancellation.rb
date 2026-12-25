@@ -8,6 +8,9 @@ class Cancellation
   private
 
   docket payload: -> { { order_id: } }, unique_by: :order_id
+  stage enact def end_checkout!(order_id:) = checkouts.for_order(orders.find(order_id))&.cancel
+
+  docket payload: -> { { order_id: } }, unique_by: :order_id
   stage enact def end_fulfillment!(order_id:) = fulfillments.for_order(orders.find(order_id))&.cancel
 
   stage def refund
@@ -30,6 +33,7 @@ class Cancellation
 
   need(:time_cancelled, default_of: :now)
 
+  companion(:checkouts, queries: %i[for_order]) { Checkout }
   companion(:fulfillments, queries: %i[for_order]) { Fulfillment }
   companion(:gateway, queries: %i[find_charge], transactions: %i[refund]) { PaymentGateway }
   companion(:carrier, queries: %i[find_label], transactions: %i[void_label]) { ShippingCarrier }

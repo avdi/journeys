@@ -86,6 +86,27 @@ RSpec.describe Cancellation, type: :journey do
     end
   end
 
+  passthrough :end_checkout do
+    accompany(:orders) { Order }
+    accompany(:checkouts) { Checkout }
+
+    it "ends a checkout that is in flight" do
+      Checkout.new(order_id: order.id).launch
+
+      walk(:end_checkout, expect: :end_fulfillment)
+
+      expect(Checkout.for_order(order).error).to eq(:cancelled)
+    end
+
+    it "leaves alone a checkout that is over" do
+      Checkout.new(order_id: order.id).tap(&:launch).abandon!(:card_declined)
+
+      walk(:end_checkout, expect: :end_fulfillment)
+
+      expect(Checkout.for_order(order).error).to eq(:card_declined)
+    end
+  end
+
   passthrough :end_fulfillment do
     accompany(:orders) { Order }
     accompany(:fulfillments) { Fulfillment }
@@ -251,14 +272,15 @@ RSpec.describe Cancellation, type: :model do
 
   it "cancels an order whose card has not been charged, and charges nothing afterwards" do
     order = create_order(card_token: "tok_flaky")
-    Fulfillment.new(order_id: order.id).launch
+    Checkout.new(order_id: order.id).launch
     perform_enqueued_jobs
-    expect(Fulfillment.for_order(order)).to be_snagged
+    expect(Checkout.for_order(order)).to be_snagged
 
     Cancellation.start(order_id: order.id)
     work_off_due_jobs
     expect(cancellation_of(order)).to be_succeeded
-    expect(Fulfillment.for_order(order).error).to eq(:cancelled)
+    expect(Checkout.for_order(order).error).to eq(:cancelled)
+    expect(Fulfillment.for_order(order)).to be_nil
 
     travel 1.hour
     work_off_due_jobs

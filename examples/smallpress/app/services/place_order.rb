@@ -10,7 +10,7 @@ class PlaceOrder
     order = build_order
     return order unless order.save
 
-    @start.call(Fulfillment.new(order_id: order.id))
+    @start.call(Checkout.new(order_id: order.id))
     order
   end
 

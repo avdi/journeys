@@ -38,7 +38,7 @@ module Factories
 
   def order_at_the_printer(**attributes)
     create_order(**attributes).tap do |order|
-      Fulfillment.new(order_id: order.id).launch
+      Checkout.new(order_id: order.id).launch
       work_off_due_jobs
     end.reload
   end
