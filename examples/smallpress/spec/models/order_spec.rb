@@ -25,6 +25,16 @@ RSpec.describe Order do
     expect(order.weight_grams).to eq(144)
   end
 
+  it "records a payment" do
+    order = create_order
+
+    freeze_time do
+      order.record_payment("ch_123")
+
+      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: "ch_123", paid_at: Time.current)
+    end
+  end
+
   it "can be cancelled until it ships" do
     expect(create_order(status: "printing")).to be_cancellable
     expect(create_order(status: "shipped")).not_to be_cancellable

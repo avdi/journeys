@@ -13,6 +13,10 @@ class Order < ApplicationRecord
     format("SP-%06d", id)
   end
 
+  def record_payment(charge_id)
+    update!(status: "paid", payment_charge_id: charge_id, paid_at: Time.current)
+  end
+
   def cancellable?
     CANCELLABLE_STATUSES.include?(status)
   end
