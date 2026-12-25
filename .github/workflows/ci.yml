@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: [smallpress-services, smallpress]
+        app: [smallpress-services, smallpress, smallpress-greenfield]
     defaults:
       run:
         working-directory: examples/${{ matrix.app }}
