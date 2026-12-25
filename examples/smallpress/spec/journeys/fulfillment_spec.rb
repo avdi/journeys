@@ -53,6 +53,18 @@ RSpec.describe Fulfillment, type: :journey do
       expect(run).not_to have_enacted(:start_cancellation)
     end
 
+    it "says that it sent the title elsewhere" do
+      retrace(to: :print)
+      fail_at(:submit_print_job, with: PrintVendor::Rejected, once: true)
+
+      emitted = hearing_telemetry { continue(expect: :print) }
+
+      expect(emitted.map(&:name)).to eq([ "print.sent_elsewhere" ])
+      expect(emitted.sole.attributes).to include(
+        journey: "Fulfillment", line_item_id: line_item.id, from: "staple-and-fold", to: "perfect-bound-press"
+      )
+    end
+
     it "prints at the second vendor, and records that it did" do
       retrace(to: :print)
       fail_at(:submit_print_job, with: PrintVendor::Rejected, once: true)

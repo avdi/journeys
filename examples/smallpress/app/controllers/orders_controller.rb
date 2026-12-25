@@ -30,6 +30,7 @@ class OrdersController < ApplicationController
     @run = run_for(@order)
     @cancellation = Cancellation.for_order(@order)
     @status_message = status_message(@order, @run, @cancellation)
+    @live = [ @run, @cancellation ].compact.any? { |run| !run.over? }
   end
 
   def cancel

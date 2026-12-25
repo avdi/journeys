@@ -17,3 +17,4 @@ checks each one against the repository.
 4. [Outfits and concurrency](04-outfits-and-concurrency.md)
 5. [Mail](05-mail.md)
 6. [Succession](06-succession.md)
+7. [Listeners and telemetry](07-listeners-and-telemetry.md)

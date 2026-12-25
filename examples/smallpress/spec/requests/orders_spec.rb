@@ -108,6 +108,19 @@ RSpec.describe "Orders" do
       expect(response.body).to include("Tracking number: #{order.reload.tracking_number}")
     end
 
+    it "lists what has happened to the order, and asks the browser to look again while it is in flight" do
+      order = order_at_the_printer
+      get order_path(order)
+
+      expect(response.body).to match(/<li>\d\d:\d\d:\d\d Checkout charge done<\/li>/)
+      expect(response.body).to include('<meta http-equiv="refresh" content="5">')
+
+      get order_path(shipped_order)
+
+      expect(response.body).to include("Fulfillment finished</li>")
+      expect(response.body).not_to include("http-equiv")
+    end
+
     it "offers to cancel only while the order can be cancelled" do
       get order_path(order_at_the_printer)
       expect(response.body).to include("Cancel order")

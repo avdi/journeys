@@ -1,6 +1,7 @@
 class Order < ApplicationRecord
   belongs_to :customer
   has_many :line_items, dependent: :destroy
+  has_many :status_events, -> { order(:id) }, dependent: :destroy
 
   validates :card_token, presence: true
   validates :line_items, presence: true

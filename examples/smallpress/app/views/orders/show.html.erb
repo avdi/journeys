@@ -1,6 +1,14 @@
+<% if @live %><% content_for(:head) { tag.meta("http-equiv": "refresh", content: 5) } %><% end %>
+
 <h1>Order <%= @order.reference %></h1>
 
 <p class="status"><%= @status_message %></p>
+
+<ol class="feed">
+  <% @order.status_events.each do |event| %>
+    <li><%= event.created_at.strftime("%H:%M:%S") %> <%= event.summary %></li>
+  <% end %>
+</ol>
 
 <table>
   <% @order.line_items.each do |item| %>

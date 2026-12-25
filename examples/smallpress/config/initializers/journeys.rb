@@ -9,3 +9,12 @@ Journeys.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
 Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
 
 Journeys.guide(:retry_on) { |make_child, options| Smallpress::RetryOnGuide.new(make_child, **options) }
+
+Rails.application.config.after_initialize do
+  telemetry = LogTelemetry.new(Rails.logger)
+  Journeys::Telemetry.adapter_source = -> { telemetry }
+
+  outfit = Journeys.default_outfit
+  heard_by = [ StatusFeed.new, Journeys::TelemetryListener.new(telemetry:) ]
+  Journeys.default_outfit = outfit.with(listeners: outfit.listeners + heard_by)
+end
