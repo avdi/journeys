@@ -33,7 +33,6 @@ RSpec.describe PlaceOrder do
   it "leaves the charge to the fulfillment" do
     order = place_order
 
-    expect(order.status).to eq("pending")
     expect(PaymentGateway::Charge.count).to eq(0)
   end
 

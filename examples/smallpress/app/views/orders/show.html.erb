@@ -15,6 +15,6 @@
   </tr>
 </table>
 
-<% if @order.cancellable? %>
+<% if @fulfillment.cancellable? %>
   <%= button_to "Cancel order", cancel_order_path(@order) %>
 <% end %>

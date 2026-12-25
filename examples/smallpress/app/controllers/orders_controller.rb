@@ -27,7 +27,8 @@ class OrdersController < ApplicationController
 
   def show
     @order = Order.find(params[:id])
-    @status_message = status_message(@order, Fulfillment.for_order(@order))
+    @fulfillment = Fulfillment.for_order(@order)
+    @status_message = status_message(@order, @fulfillment)
   end
 
   def cancel
@@ -52,15 +53,18 @@ class OrdersController < ApplicationController
   end
 
   def status_message(order, fulfillment)
-    return "Something went wrong with your order: #{FAILURES.fetch(fulfillment.error)}" if fulfillment&.failed?
-
-    case order.status
-    when "pending" then "We are processing your payment."
-    when "paid" then "Payment received. We are sending your zines to the printer."
-    when "printing" then "Your zines are being printed."
-    when "printed" then "Your zines are printed and waiting for a shipping label."
-    when "shipped" then "Your order is on its way. Tracking number: #{order.tracking_number}"
-    when "cancelled" then "This order was cancelled."
+    if fulfillment.failed? then failure_message(fulfillment.error)
+    elsif fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
+    elsif fulfillment.past?(:await_print) then "Your zines are printed and waiting for a shipping label."
+    elsif fulfillment.past?(:send_to_printer) then "Your zines are being printed."
+    elsif fulfillment.past?(:charge) then "Payment received. We are sending your zines to the printer."
+    else "We are processing your payment."
     end
+  end
+
+  def failure_message(reason)
+    return "This order was cancelled." if reason == :cancelled
+
+    "Something went wrong with your order: #{FAILURES.fetch(reason)}"
   end
 end

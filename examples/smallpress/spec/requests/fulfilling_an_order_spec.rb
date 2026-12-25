@@ -7,7 +7,8 @@ RSpec.describe "Fulfilling an order" do
     order = Order.last
 
     work_off_due_jobs
-    expect(order.reload.status).to eq("printing")
+    get order_path(order)
+    expect(response.body).to include("Your zines are being printed.")
 
     travel PrintVendor.turnaround + 1.second
     work_off_due_jobs

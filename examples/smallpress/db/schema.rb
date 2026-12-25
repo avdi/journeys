@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_01_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_01_000001) do
   create_table "customers", force: :cascade do |t|
     t.string "name", null: false
     t.string "email", null: false
@@ -57,7 +57,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_01_000001) do
 
   create_table "orders", force: :cascade do |t|
     t.integer "customer_id", null: false
-    t.string "status", default: "pending", null: false
     t.string "card_token", null: false
     t.integer "total_cents", default: 0, null: false
     t.string "payment_charge_id"
@@ -70,7 +69,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_01_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["customer_id"], name: "index_orders_on_customer_id"
-    t.index ["status"], name: "index_orders_on_status"
   end
 
   create_table "payment_gateway_charges", force: :cascade do |t|

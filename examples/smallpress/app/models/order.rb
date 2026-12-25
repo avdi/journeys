@@ -6,7 +6,6 @@ class Order < ApplicationRecord
   belongs_to :customer
   has_many :line_items, dependent: :destroy
 
-  validates :status, inclusion: { in: STATUSES }
   validates :card_token, presence: true
   validates :line_items, presence: true
 
@@ -15,23 +14,19 @@ class Order < ApplicationRecord
   end
 
   def record_payment(charge_id)
-    update!(status: "paid", payment_charge_id: charge_id, paid_at: Time.current)
+    update!(payment_charge_id: charge_id, paid_at: Time.current)
   end
 
   def record_printing
-    update!(status: "printing", print_vendor: thick_zine? ? "perfect-bound-press" : "staple-and-fold")
+    update!(print_vendor: thick_zine? ? "perfect-bound-press" : "staple-and-fold")
   end
 
-  def record_printed
-    update!(status: "printed")
+  def record_shipment(label_id:, tracking_number:, shipped_at:)
+    update!(label_id:, tracking_number:, shipped_at:)
   end
 
   def print_items
     line_items.map { |item| { title: item.zine.title, page_count: item.zine.page_count, quantity: item.quantity } }
-  end
-
-  def cancellable?
-    CANCELLABLE_STATUSES.include?(status)
   end
 
   def weight_grams

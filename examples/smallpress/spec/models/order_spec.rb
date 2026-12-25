@@ -1,11 +1,4 @@
 RSpec.describe Order do
-  it "rejects an unknown status" do
-    order = create_order
-    order.status = "lost"
-
-    expect(order).not_to be_valid
-  end
-
   it "requires at least one line item" do
     order = Order.new(customer: create_customer, card_token: "tok_visa")
 
@@ -31,7 +24,7 @@ RSpec.describe Order do
     freeze_time do
       order.record_payment("ch_123")
 
-      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: "ch_123", paid_at: Time.current)
+      expect(order.reload).to have_attributes(payment_charge_id: "ch_123", paid_at: Time.current)
     end
   end
 
@@ -47,14 +40,16 @@ RSpec.describe Order do
 
     [ thin, thick ].each(&:record_printing)
 
-    expect(thin.reload).to have_attributes(status: "printing", print_vendor: "staple-and-fold")
-    expect(thick.reload).to have_attributes(status: "printing", print_vendor: "perfect-bound-press")
+    expect(thin.reload.print_vendor).to eq("staple-and-fold")
+    expect(thick.reload.print_vendor).to eq("perfect-bound-press")
   end
 
-  it "can be cancelled once it is paid, until it ships" do
-    expect(create_order(status: "pending")).not_to be_cancellable
-    expect(create_order(status: "printing")).to be_cancellable
-    expect(create_order(status: "shipped")).not_to be_cancellable
-    expect(create_order(status: "cancelled")).not_to be_cancellable
+  it "records a shipment" do
+    order = create_order
+    shipped_at = Time.utc(2026, 3, 1, 9, 30)
+
+    order.record_shipment(label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
+
+    expect(order.reload).to have_attributes(label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
   end
 end

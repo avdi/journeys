@@ -18,7 +18,7 @@ class PlaceOrder
   attr_reader :customer, :card_token, :quantities
 
   def build_order
-    order = customer.orders.build(card_token: card_token, status: "pending")
+    order = customer.orders.build(card_token: card_token)
     requested_zines.each do |zine, quantity|
       order.line_items.build(zine: zine, quantity: quantity, unit_price_cents: zine.price_cents)
     end
