@@ -31,6 +31,13 @@ module UnheldWaitingChildSpec
     stage def poll = excurse(@poll_run ||= Poll.new)
   end
 
+  class Namesake
+    include Journeys::Journey::Durable
+
+    snapshot poll: Poll
+    stage def ask = excurse(Poll)
+  end
+
   class Slotted
     include Journeys::Journey::Durable
 
@@ -59,6 +66,12 @@ RSpec.describe Journeys::Journey::Diagnostics::UnheldWaitingChildListener do
     expect(findings.map(&:to_s)).to contain_exactly(
       a_string_matching(/Fresh waits at :poll behind a .*Poll that no snapshot member holds.*snapshot child: .*Poll/)
     )
+  end
+
+  it "reports a child built by class beside an unfilled member of the class's name" do
+    drive(UnheldWaitingChildSpec::Namesake)
+
+    expect(findings.map(&:to_s)).to contain_exactly(a_string_matching(/Namesake waits at :ask behind/))
   end
 
   it "says nothing when a member holds the child, by hand or through the excursion macro" do

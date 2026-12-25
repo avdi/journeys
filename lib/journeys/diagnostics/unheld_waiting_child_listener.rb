@@ -23,10 +23,12 @@ module Journeys
         private
 
         # The `excursion` macro fills its member after the drive returns, so a
-        # child addressed by a member's name counts as held.
+        # child addressed by a declared excursion's member counts as held. A
+        # class named like a member is addressed by that name too, and fills nothing.
         def held?(journey, child, address)
           persisted = journey.class.journey_snapshot_members.select {|_name, member| member.persist? }.keys
-          persisted.include?(address) || persisted.any? { journey.instance_variable_get(:"@#{_1}").equal?(child) }
+          slot = persisted.include?(address) && journey.class.journey_excursions.key?(address)
+          slot || persisted.any? { journey.instance_variable_get(:"@#{_1}").equal?(child) }
         end
 
         def message(journey, child)
