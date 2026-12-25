@@ -14,6 +14,7 @@ require "journeys/test_bench"
 # rests on its scripts, so it cannot be relied on to arm one.
 module JourneyStoreFaults
   UNFIRED_MODE = :raise
+  EXAMPLE_SCOPES = %i[example before_example_hook after_example_hook around_example_hook].freeze
 
   def refuse_write(subject, **)
     refuse_outside_an_example("refuse_write")
@@ -33,11 +34,17 @@ module JourneyStoreFaults
   class << self
     def settle(example, faults)
       unfired = faults.unfired
-      return unless unfired.any? && ScriptedFakes.answers_for_its_scripts?(example)
+      return unless unfired.any? && answers_for_its_scripts?(example)
 
       said = unfired.map { "refusal_unfired #{_1.unfired_report}" }.join("\n")
       finding = Journeys::Journey::Diagnostics::Finding.new(diagnostic: :refusal_unfired, message: said)
       Journeys::Journey::Diagnostics.complain(finding, mode: UNFIRED_MODE)
+    end
+
+    private
+
+    def answers_for_its_scripts?(example)
+      !(example.exception || example.pending? || example.skipped? || example.metadata[:generated])
     end
   end
 
@@ -49,7 +56,7 @@ module JourneyStoreFaults
   # A script armed in a group body or a before(:context) hook would outlive
   # the example that settles it.
   def refuse_outside_an_example(verb)
-    return if ScriptedFakes::EXAMPLE_SCOPES.include?(RSpec.current_scope)
+    return if EXAMPLE_SCOPES.include?(RSpec.current_scope)
 
     raise ArgumentError, "#{verb} scripted outside an example; arm a refusal in the example " \
                          "that uses it, or in a before or around hook of that example"
