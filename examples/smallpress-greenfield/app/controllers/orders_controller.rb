@@ -15,7 +15,7 @@ class OrdersController < ApplicationController
     ).call
 
     if @order.persisted?
-      fulfillment = drive(Fulfillment.new(@order))
+      fulfillment = drive(Fulfillment.new(order_id: @order.id))
       redirect_to @order, alert: trouble_with(fulfillment)
     else
       load_form_options
