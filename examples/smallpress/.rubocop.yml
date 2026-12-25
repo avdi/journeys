@@ -23,7 +23,7 @@ Journey/ImplicitWorld:
 
 Journey/UndeclaredWorldRead:
   Enabled: true
-  ReadVerbs: [find_charge, find_label, find_job, status, for_order, weigh]
+  ReadVerbs: [find_charge, find_label, find_job, status, for_order, weigh, order_ids_in_flight, order_ids_abandoned]
   Include: ["app/**/*.rb"]
 
 Journey/EnactmentAction:

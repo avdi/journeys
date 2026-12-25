@@ -5,8 +5,8 @@ class Checkout
 
   def cancellable? = !over?
 
-  def cancel
-    abandon!(:cancelled) unless over?
+  def cancel(reason = :cancelled)
+    abandon!(reason) unless over?
   end
 
   private

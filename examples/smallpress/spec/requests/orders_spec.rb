@@ -140,6 +140,55 @@ RSpec.describe "Orders" do
     end
   end
 
+  describe "GET /orders/:id, when the rows of its runs have been archived" do
+    def archive_runs
+      travel 91.days
+      RunArchive.sweep(ended_before: 90.days.ago)
+    end
+
+    it "shows a shipped order from what the order holds" do
+      order = shipped_order
+      archive_runs
+
+      get order_path(order)
+
+      expect(response.body).to include("Your order is on its way. Tracking number: #{order.tracking_number}")
+      expect(response.body).not_to include("Cancel order")
+    end
+
+    it "shows a cancelled order from what the order holds" do
+      order = order_at_the_printer
+      Cancellation.start(order_id: order.id)
+      work_off_due_jobs
+      archive_runs
+
+      get order_path(order)
+
+      expect(response.body).to include("This order was cancelled.")
+    end
+
+    it "says no more than that the order is closed, for one that neither shipped nor was cancelled" do
+      order = create_order(card_token: "tok_declined")
+      Checkout.new(order_id: order.id).launch
+      perform_enqueued_jobs
+      archive_runs
+
+      get order_path(order)
+
+      expect(response.body).to include("This order is closed.")
+    end
+
+    it "does not offer to cancel it" do
+      order = shipped_order
+      archive_runs
+
+      post cancel_order_path(order)
+
+      expect(response).to redirect_to(order_path(order))
+      expect(Cancellation.for_order(order)).to be_nil
+    end
+  end
+
   describe "POST /orders/:id/cancel" do
     it "cancels the order" do
       order = order_at_the_printer
