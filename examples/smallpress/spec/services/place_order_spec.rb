@@ -2,14 +2,9 @@ RSpec.describe PlaceOrder do
   let(:customer) { create_customer }
   let(:zine) { create_zine(price_cents: 800) }
 
-  def place_order(quantities: { zine.id.to_s => "2" })
-    PlaceOrder.new(customer: customer, card_token: "tok_visa", quantities: quantities).call
+  def place_order(card_token: "tok_visa", quantities: { zine.id.to_s => "2" })
+    PlaceOrder.new(customer: customer, card_token: card_token, quantities: quantities).call
   end
-
-  let(:charged) { ->(**) { "ch_123" } }
-  let(:timed_out) { ->(**) { raise PaymentGateway::Timeout, "The payment gateway did not respond" } }
-
-  before { allow(PaymentGateway).to receive(:charge).and_invoke(charged) }
 
   it "creates an order with a line item for each requested zine" do
     order = place_order
@@ -35,29 +30,25 @@ RSpec.describe PlaceOrder do
   end
 
   it "records a declined card on the order" do
-    allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::CardDeclined)
-
-    order = place_order
+    order = place_order(card_token: "tok_declined")
 
     expect(order).to have_attributes(status: "failed", failure_reason: "The card was declined")
     expect(SubmitPrintJobJob).not_to have_been_enqueued
   end
 
   it "tries the charge again when the gateway times out" do
-    allow(PaymentGateway).to receive(:charge).and_invoke(timed_out, timed_out, charged)
+    order = place_order(card_token: "tok_flaky")
 
-    order = place_order
-
-    expect(order).to have_attributes(status: "paid", payment_charge_id: "ch_123")
+    expect(PaymentGateway::Charge.timed_out.count).to eq(2)
+    expect(order.status).to eq("paid")
     expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
   end
 
-  it "fails the order after three timeouts" do
-    allow(PaymentGateway).to receive(:charge).and_invoke(timed_out)
+  it "fails the order when every attempt times out" do
+    stub_const("PlaceOrder::CHARGE_ATTEMPTS", 2)
 
-    order = place_order
+    order = place_order(card_token: "tok_flaky")
 
-    expect(PaymentGateway).to have_received(:charge).exactly(3).times
     expect(order).to have_attributes(status: "failed", failure_reason: "The payment gateway did not respond")
     expect(SubmitPrintJobJob).not_to have_been_enqueued
   end
@@ -66,6 +57,6 @@ RSpec.describe PlaceOrder do
     order = place_order(quantities: { zine.id.to_s => "0" })
 
     expect(order).not_to be_persisted
-    expect(PaymentGateway).not_to have_received(:charge)
+    expect(PaymentGateway::Charge.count).to eq(0)
   end
 end

@@ -1,96 +1,93 @@
-RSpec.describe Fulfillment do
-  let(:order) { create_order(total_cents: 1600) }
+RSpec.describe Fulfillment, type: :journey do
+  given { { order_id: 7 } }
 
-  before { allow(PaymentGateway).to receive(:charge).and_return("ch_123") }
+  provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+
+  travelog :default do
+    traverse to: :charge
+    provide charge_card: :charged
+    traverse
+  end
 
   it "charges the order total to the card" do
-    Fulfillment.new(order).traverse
+    provide charge_card: :charged
 
-    expect(PaymentGateway).to have_received(:charge).with(amount_cents: 1600, card_token: "tok_visa")
+    run = walk(:charge, expect: :send_to_printer)
+
+    expect(run).to have_enacted(:charge_card).with(order_id: 7, amount_cents: 1600, card_token: "tok_visa")
   end
 
-  it "marks the order paid, then hands it to the printer" do
-    freeze_time do
-      run = Fulfillment.new(order).traverse
+  it "hands a charged order to the printer" do
+    run = retrace
 
-      expect(run).to be_succeeded
-      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: "ch_123", paid_at: Time.current)
-      expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
-    end
+    expect(run).to be_succeeded
+    expect(run).to have_enacted(:request_printing).with(order_id: 7)
   end
 
-  it "stops before a named stage" do
-    run = Fulfillment.new(order).traverse(to: :send_to_printer)
+  it "has not reached the printer when the charge is done" do
+    run = retrace(to: :send_to_printer)
 
     expect(run).to be_past_charge
-    expect(run).to be_at_send_to_printer
-    expect(SubmitPrintJobJob).not_to have_been_enqueued
+    expect(run).not_to have_enacted(:request_printing)
   end
 
-  it "takes one stage at a time" do
-    run = Fulfillment.new(order)
-    expect(run).not_to be_started
+  it "fails when the card is declined" do
+    provide(:charge_card) { raise PaymentGateway::CardDeclined }
 
-    run.continue
+    run = walk(:charge, expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
+    expect(run).not_to have_enacted(:request_printing)
+  end
+
+  it "snags when the gateway times out, and charges when driven again" do
+    retrace(to: :charge)
+    fail_at(:charge_card, with: PaymentGateway::Timeout, once: true)
+    provide charge_card: :charged
+
+    run = continue(expect: be_snagged)
     expect(run).to be_at_charge
-    expect(PaymentGateway).not_to have_received(:charge)
 
-    run.continue
-    expect(run).to be_past_charge
-    expect(run).not_to be_finished
+    continue(expect: :send_to_printer)
   end
 
-  context "when the card is declined" do
-    before { allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::CardDeclined) }
+  passthrough :order do
+    let(:saved_order) { create_order(total_cents: 900) }
 
-    it "fails, for the reason the journey declares" do
-      run = Fulfillment.new(order).traverse
+    given { { order_id: saved_order.id } }
+    accompany(:orders) { Order }
 
-      expect(run).to be_failed
-      expect(run).to be_over
-      expect(run.error).to eq(:card_declined)
-    end
+    it "reads the order by its id" do
+      provide charge_card: :charged
 
-    it "does not reach the printer" do
-      run = Fulfillment.new(order).traverse
+      run = walk(:charge)
 
-      expect(run).to be_at_charge
-      expect(SubmitPrintJobJob).not_to have_been_enqueued
-    end
-
-    it "cannot be driven again" do
-      run = Fulfillment.new(order).traverse
-
-      expect { run.traverse }.to raise_error(Journeys::Journey::StageError)
+      expect(run).to have_enacted(:charge_card).with(order_id: saved_order.id, amount_cents: 900, card_token: "tok_visa")
     end
   end
 
-  context "when the gateway times out" do
-    before { allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::Timeout) }
+  passthrough :charge_card do
+    provide(:order) { create_order(total_cents: 1600) }
+    given { { order_id: order.id } }
+    accompany(:orders) { Order }
+    accompany(:gateway) { PaymentGateway }
 
-    it "snags on the charge" do
-      run = Fulfillment.new(order).traverse
+    it "charges the gateway and records the payment on the order" do
+      walk(:charge)
 
-      expect(run).to be_snagged
-      expect(run).not_to be_over
-      expect(run).to be_at_charge
-      expect(run.error).to be_a(PaymentGateway::Timeout)
-      expect(SubmitPrintJobJob).not_to have_been_enqueued
+      charge = PaymentGateway::Charge.succeeded.sole
+      expect(charge).to have_attributes(amount_cents: 1600, card_token: "tok_visa")
+      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: charge.reference)
     end
+  end
 
-    it "runs the charge again when driven again" do
-      run = Fulfillment.new(order).traverse
-      allow(PaymentGateway).to receive(:charge).and_return("ch_123")
+  passthrough :request_printing do
+    accompany(:print_queue) { SubmitPrintJobJob }
 
-      run.traverse
+    it "enqueues the print job" do
+      walk(:send_to_printer)
 
-      expect(run).to be_succeeded
-      expect(run.error).to be_nil
-      expect(order.reload.status).to eq("paid")
-    end
-
-    it "raises the error from traverse!" do
-      expect { Fulfillment.new(order).traverse! }.to raise_error(PaymentGateway::Timeout)
+      expect(SubmitPrintJobJob).to have_been_enqueued.with(7)
     end
   end
 end

@@ -12,7 +12,8 @@ class PlaceOrder
     order = build_order
     return order unless order.save
 
-    run = drive(Fulfillment.new(order))
+    run = drive(Fulfillment.new(order_id: order.id))
+    order.reload
     order.update!(status: "failed", failure_reason: failure_reason(run)) if run.at_charge?
     order
   end
