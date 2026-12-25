@@ -286,9 +286,14 @@ def perform(journey_class_name, journey_id)
   return if journey.over?
 
   journey.traverse(wait: false)
-  settle(journey.journey_last)
+  last = journey.journey_last
+  last.equal?(journey) ? settle(last) : hand_on(last)
 end
 ```
+
+`journey_last` is the run itself unless the run handed its work on to a
+successor, which the advanced part covers. For every run in this part the job
+calls `settle`.
 
 It loads the run. If the run is already finished or failed, it does nothing, so
 a job delivered twice is harmless. Otherwise it drives the run as far as it
