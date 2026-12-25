@@ -27,7 +27,20 @@ class OrdersController < ApplicationController
 
   def show
     @order = Order.find(params[:id])
-    @status_message = status_message(@order, Fulfillment.for_order(@order))
+    @fulfillment = Fulfillment.for_order(@order)
+    @cancellation = Cancellation.for_order(@order)
+    @status_message = status_message(@order, @fulfillment, @cancellation)
+  end
+
+  def cancel
+    order = Order.find(params[:id])
+
+    if Fulfillment.for_order(order).cancellable?
+      Cancellation.start(order_id: order.id)
+      redirect_to order, notice: "Your order is being cancelled."
+    else
+      redirect_to order, alert: "This order can no longer be cancelled."
+    end
   end
 
   private
@@ -41,8 +54,9 @@ class OrdersController < ApplicationController
     @zines = Zine.order(:title)
   end
 
-  def status_message(order, fulfillment)
-    if fulfillment.failed? then failure_message(fulfillment.error)
+  def status_message(order, fulfillment, cancellation)
+    if FAILURES.key?(fulfillment.error) then failure_message(fulfillment.error, refunded: cancellation&.succeeded?)
+    elsif cancellation then cancellation_message(cancellation)
     elsif fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
     elsif fulfillment.past?(:print) then "Your zines are printed and waiting for a shipping label."
     elsif fulfillment.past?(:confirm) then "Your zines are being printed."
@@ -51,7 +65,11 @@ class OrdersController < ApplicationController
     end
   end
 
-  def failure_message(reason)
-    "Something went wrong with your order: #{FAILURES.fetch(reason)}."
+  def cancellation_message(cancellation)
+    cancellation.succeeded? ? "This order was cancelled." : "Your order is being cancelled."
+  end
+
+  def failure_message(reason, refunded:)
+    "Something went wrong with your order: #{FAILURES.fetch(reason)}.#{" We have refunded your card." if refunded}"
   end
 end
