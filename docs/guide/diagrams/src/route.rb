@@ -33,7 +33,8 @@ module Picture
   end
 end
 
-# stages: [{ name:, exit: "failed: card_declined", camp: "wait 30 s", loop: { name:, stages: [] } }]
+# stages: [{ name:, exit: "failed: card_declined", camp: "wait 30 s", loop: { name:, stages: [] },
+#            note: ["still calls", "ChargeCard"] }]
 class RouteMap
   include Picture
 
@@ -59,7 +60,7 @@ class RouteMap
 
   def names = [:embark, *@stages.map { it[:name] }, :arrive]
   def width = MARGIN * 2 + SPACING * (names.length - 1)
-  def height = @stages.any? { it[:loop] } ? 420 : (@stages.any? { it[:exit] } ? 380 : 260)
+  def height = @stages.any? { it[:loop] } ? 420 : (@stages.any? { it[:exit] } ? 380 : (@stages.any? { it[:note] } ? 380 : 260))
 
   def points
     names.each_index.map { |index| [MARGIN + index * SPACING, MIDLINE + (index.odd? ? -SWING : SWING)] }
@@ -85,7 +86,8 @@ class RouteMap
       Picture.text(x, y - 22, name, size: 15, weight: "bold"),
       (camp(x, y, stage[:camp]) if stage[:camp]),
       (spur(stage[:loop] ? x + 270 : x, y, stage[:exit], from: x) if stage[:exit]),
-      (side_loop(x, y, stage[:loop]) if stage[:loop])
+      (side_loop(x, y, stage[:loop]) if stage[:loop]),
+      (note(x, y, stage[:note]) if stage[:note])
     ].compact.join("\n")
   end
 
@@ -109,6 +111,15 @@ class RouteMap
     [%(<path d="M #{from} #{y + 11} C #{from - 6} #{y + 60}, #{x - 46} #{y + 90}, #{x - 40} #{end_y}" fill="none" stroke="#{TROUBLE}" stroke-width="2.5" stroke-dasharray="4 5"/>),
      %(<path d="M #{x - 48} #{end_y} l 16 16 m 0 -16 l -16 16" stroke="#{TROUBLE}" stroke-width="3" fill="none"/>),
      Picture.text(x - 40, end_y + 34, words, size: 12, fill: TROUBLE)].join("\n")
+  end
+
+  def note(x, y, lines)
+    top = y + 60
+    half = lines.map(&:length).max * 3.4 + 12
+    rows = lines.each_with_index.map { |line, index| Picture.text(x, top + 20 + index * 16, line, size: 12, fill: "#555555") }
+    [%(<line x1="#{x}" y1="#{y + 11}" x2="#{x}" y2="#{top}" stroke="#999999" stroke-width="1.5"/>),
+     %(<rect x="#{x - half}" y="#{top}" width="#{half * 2}" height="#{12 + lines.length * 16}" rx="4" fill="#f0f0f0" stroke="#999999"/>),
+     *rows].join("\n")
   end
 
   def side_loop(x, y, loop)
@@ -147,7 +158,7 @@ class SideView
   MARGIN = 90
   GROUND = 250
 
-  def initialize(title:, stages:, here:, pack: {}, ledger: [], registers: {}, mood: nil)
+  def initialize(title:, stages:, here:, pack: {}, ledger: [], registers: {}, mood: nil, says: [], warning: nil, cards: nil)
     @title = title
     @stages = stages
     @here = here
@@ -155,16 +166,19 @@ class SideView
     @ledger = ledger
     @registers = registers
     @mood = mood
+    @says = says
+    @warning = warning
+    @cards = cards || [["pack (snapshot members)", pack.map { |name, value| "#{name} = #{value}" }, CAMP],
+                       ["ledger (enactments done)", ledger, PASSED],
+                       ["registers", registers.map { |name, value| "#{name}: #{value}" }, INK]]
   end
 
   def to_svg
-    Picture.document(width:, height: 470, title: @title, description:, body: [
+    Picture.document(width:, height: @cards.empty? ? 320 : 470, title: @title, description:, body: [
       Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"),
-      ground, *@stages.each_index.map { signpost(it) }, traveler,
-      card(20, 330, "pack (snapshot members)", @pack.map { |name, value| "#{name} = #{value}" }, CAMP),
-      card(width / 3 + 10, 330, "ledger (enactments done)", @ledger, PASSED),
-      card(width * 2 / 3, 330, "registers", @registers.map { |name, value| "#{name}: #{value}" }, INK)
-    ].join("\n"))
+      ground, *@stages.each_index.map { signpost(it) }, traveler, speech, warning_sign,
+      *@cards.each_with_index.map { |(heading, lines, colour), index| card(20 + index * (width - 20) / @cards.length, 330, heading, lines, colour) }
+    ].compact.join("\n"))
   end
 
   private
@@ -204,17 +218,40 @@ class SideView
      (Picture.text(x - 26, neck + 6, @mood, size: 12, anchor: "end", fill: TROUBLE, style: "italic") if @mood)].compact.join("\n")
   end
 
+  def speech
+    return if @says.empty?
+
+    half = @says.map(&:length).max * 3.5 + 12
+    x = x_of(here_index) - 60 - half
+    top = 44
+    rows = @says.each_with_index.map { |line, index| Picture.text(x, top + 19 + index * 17, line, size: 12) }
+    bottom = top + 10 + @says.length * 17
+    [%(<rect x="#{x - half}" y="#{top}" width="#{half * 2}" height="#{bottom - top}" rx="8" fill="#ffffff" stroke="#{INK}" stroke-width="1.4"/>),
+     %(<path d="M #{x + half - 30} #{bottom} L #{x_of(here_index) - 50} #{y_of(here_index) - 76} L #{x + half - 16} #{bottom}" fill="#ffffff" stroke="#{INK}" stroke-width="1.4"/>),
+     *rows].join("\n")
+  end
+
+  def warning_sign
+    return unless @warning
+
+    x = x_of(here_index) + 16
+    y = y_of(here_index) - 70
+    [%(<path d="M #{x} #{y} l 12 -21 l 12 21 z" fill="#ffffff" stroke="#{TROUBLE}" stroke-width="2"/>),
+     Picture.text(x + 12, y - 5, "!", size: 12, fill: TROUBLE, weight: "bold"),
+     Picture.text(x + 30, y - 4, @warning, size: 12, anchor: "start", fill: TROUBLE)].join("\n")
+  end
+
   def card(x, y, heading, lines, colour)
     lines = ["(empty)"] if lines.empty?
     rows = lines.each_with_index.map { |line, index| Picture.text(x + 12, y + 44 + index * 18, line, size: 12, anchor: "start") }
-    [%(<rect x="#{x}" y="#{y}" width="#{width / 3 - 30}" height="#{36 + lines.length * 18}" rx="6" fill="#ffffff" stroke="#{colour}" stroke-width="2"/>),
+    [%(<rect x="#{x}" y="#{y}" width="#{(width - 20) / @cards.length - 20}" height="#{36 + lines.length * 18}" rx="6" fill="#ffffff" stroke="#{colour}" stroke-width="2"/>),
      Picture.text(x + 12, y + 22, heading, size: 12, anchor: "start", fill: colour, weight: "bold"), *rows].join("\n")
   end
 
   def description
-    "A traveler stands at the #{@here} signpost#{", #{@mood}" if @mood}; signposts #{@stages.join(', ')} run left to right. " \
-      "Pack: #{@pack.map { |name, value| "#{name} #{value}" }.join(', ')}. Ledger: #{@ledger.join(', ')}. " \
-      "Registers: #{@registers.map { |name, value| "#{name} #{value}" }.join(', ')}."
+    "A traveler stands at the #{@here} signpost#{", #{@mood}" if @mood}#{", marked #{@warning}" if @warning}; " \
+      "signposts #{@stages.join(', ')} run left to right. #{"The run answers: #{@says.join('; ')}. " unless @says.empty?}" +
+      @cards.map { |heading, lines, _| "#{heading}: #{lines.empty? ? 'empty' : lines.join(', ')}." }.join(" ")
   end
 end
 
@@ -229,6 +266,29 @@ PICTURES = {
       { name: :ship },
       { name: :notify }
     ]
+  ),
+  "route-refactor-01" => RouteMap.new(
+    title: "Fulfillment after chapter 1",
+    stages: [
+      { name: :charge, note: ["calls ChargeCard,", "which calls PaymentGateway"] },
+      { name: :send_to_printer, note: ["enqueues SubmitPrintJobJob;", "print, wait, ship and notify", "are still services and jobs"] }
+    ]
+  ),
+  "side-view-refactor-01" => SideView.new(
+    title: "A run after traverse(to: :send_to_printer)",
+    stages: %i[embark charge send_to_printer arrive],
+    here: :send_to_printer,
+    says: ["past?(:charge)  true", "at?(:send_to_printer)  true", "finished?  false"],
+    cards: []
+  ),
+  "side-view-refactor-04-snagged" => SideView.new(
+    title: "A snagged run rests in its row between job attempts",
+    stages: %i[embark charge send_to_printer arrive],
+    here: :charge,
+    mood: "snagged",
+    warning: "PaymentGateway::Timeout",
+    cards: [["fulfillments row", ["stage: charge", "error_message: PaymentGateway::Timeout", "enacted: {}"], Picture::INK],
+            ["JourneyJob attempts", ["attempt 1: Timeout", "attempt 2: Timeout", "attempt 3: in 18 s"], Picture::TROUBLE]]
   ),
   "side-view-waiting-on-print" => SideView.new(
     title: "A Fulfillment run waiting on the printer",
