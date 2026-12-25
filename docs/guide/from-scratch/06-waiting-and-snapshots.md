@@ -357,7 +357,7 @@ stateDiagram-v2
     end note
 ```
 
-<!-- diagram: timeline : A horizontal time axis from 09:00:00 to 09:20:30 with a break mark in the middle. One lane labelled "Fulfillment run". At 09:00:00 a short solid block labelled "charge, confirm, send_to_printer" (a job drives the run). From 09:00:00 to 09:00:30 a hatched stretch labelled "waiting in the row, wake_at 09:00:30". At 09:00:10 a thin tick labelled "driven early: still waiting, wake_at unchanged". At 09:00:30 a short solid block labelled "await_print: status queued, stage await_print". From 09:00:30 to 09:01:00 a hatched stretch labelled "waiting, wake_at 09:01:00". The pattern of short solid block and 30 second hatched stretch repeats up to the break mark. After the break, at 09:20:00, a last short solid block labelled "await_print: status done, arrive", followed by a terminus bar labelled "finished". Below the axis, a second lane labelled "job queue" with a dot under each solid block labelled "JourneyJob". -->
+![Timeline: the run waits in its row in 30 second stretches, and a job wakes it at each wake_at](../diagrams/timeline-polling-the-printer.svg)
 
 ### A diversion
 

@@ -78,7 +78,7 @@ flowchart LR
     embark([embark]) --> charge --> confirm --> arrive([arrive]) --> finished(((finished)))
 ```
 
-<!-- diagram: route-map : A horizontal route line with five stops, left to right: embark (small hollow dot), charge (solid dot), confirm (solid dot), arrive (small hollow dot), finished (terminus bar). Under the charge stop, a spur to a box "PaymentGateway". Under the confirm stop, a spur to a box "OrderMailer". Thin spokes from both charge and confirm to a box "orders row", labelled "record_payment" and "record_printing". Beyond finished the line continues dashed and greyed to three ghost stops labelled print, ship, notify, captioned "later chapters". The stretch from embark to finished is solid and labelled "Fulfillment". -->
+![Route map: embark, charge, confirm, arrive, with what each stage calls](../diagrams/route-scratch-01.svg)
 
 ## Driving a run
 
@@ -195,7 +195,7 @@ A run also answers questions about its outcome.
 
 Chapter 2 adds the predicates that tell one kind of error from another.
 
-<!-- diagram: traveler : A side view of a road running left to right with four signposts: embark, charge, confirm, arrive. A traveler figure stands at the confirm signpost, facing right. The stretch of road behind the traveler (embark, charge) is drawn solid and ticked; the stretch ahead is dashed. Above the traveler, three speech-bubble labels show what the run answers at this moment: "past?(:charge) true", "at?(:confirm) true", "finished? false". Caption: "A run after traverse(to: :confirm)". -->
+![Side view: a run standing at confirm, with what it answers](../diagrams/side-view-scratch-01.svg)
 
 ## The specs
 

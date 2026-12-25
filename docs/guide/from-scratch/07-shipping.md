@@ -55,7 +55,7 @@ flowchart LR
     await_print -. "rejected, overdue" .-> failed
 ```
 
-<!-- diagram: route-map : A horizontal route line with nine stops, left to right: embark (small hollow dot), charge, confirm, send_to_printer, await_print, ship, send_shipping_notice (six solid dots), arrive (small hollow dot), and a terminus bar "finished". A loop of track leaves await_print and returns to it, labelled "not done: wait 30 s"; a small clock sits on the await_print stop. Three dashed branch lines drop from the main line to a second terminus bar below it labelled "failed": one from charge labelled "card_declined", one from send_to_printer labelled "print_rejected", one from await_print labelled "print_rejected, print_overdue". Under charge, send_to_printer and ship, a small tag each: "charge_card", "submit_print_job", "buy_label", with the caption "transact, keyed by the order's reference". -->
+![Route map of Fulfillment after chapter 7, with its failure exits and its wait](../diagrams/route-scratch-07.svg)
 
 ## Buying the label once
 

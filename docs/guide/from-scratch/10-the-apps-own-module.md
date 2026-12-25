@@ -480,7 +480,7 @@ flowchart LR
     X --> O
 ```
 
-<!-- diagram: route-map : Two route lines drawn as a small network. Upper line "Fulfillment", left to right: embark (small hollow dot), charge, confirm, print, ship, send_shipping_notice (five solid dots), arrive (small hollow dot), terminus bar "finished". From the print stop a loop trail "PrintRun" drops down and returns to print, with stops embark, submit, await_print (with a clock and a self-loop labelled "wait 30 s"), arrive. Under the upper line a terminus bar "failed", reached by dashed branches from charge ("card_declined") and from print ("print_rejected, print_overdue, cancelled"). Lower line "Cancellation", left to right: embark (small hollow dot), end_fulfillment, refund, void, close (four solid dots), arrive (small hollow dot), terminus bar "finished". Two connectors between the lines: a dotted arrow from the upper line's print stop down to the lower line's embark, labelled "a failed print starts a cancellation"; a dotted arrow from the lower line's end_fulfillment stop up to the upper line's "failed" bar, labelled "abandon!(:cancelled)". A third entry into the lower line's embark from the left edge, labelled "the customer's Cancel order button". Small tags under the stops that pay a provider: charge "gateway.charge", submit "print_vendor.submit", ship "carrier.buy_label", refund "gateway.refund", void "carrier.void_label". -->
+![Route maps of Fulfillment, with its PrintRun loop, and of Cancellation](../diagrams/network-finished.svg)
 
 ### Where each thing is
 
