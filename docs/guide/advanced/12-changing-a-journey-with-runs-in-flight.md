@@ -689,7 +689,7 @@ migration, and nothing refuses the class.
             got: "ArgumentError"
 ```
 
-The stored print run has a `requested_at` the class no longer declares and
+The stored print run has a `requested_at` the class does not declare and
 no `due_at`. Its first poll compares a time with `nil`. The row written
 after that poll has `"due_at": null` and no `requested_at`: the time the job
 was requested is gone from the database.
