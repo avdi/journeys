@@ -3,13 +3,17 @@ class PrintRun
 
   POLL_INTERVAL = 30.seconds
   ALLOWANCE = 2.hours
+  VENDORS = { "staple-and-fold" => PrintVendor, "perfect-bound-press" => PerfectBoundPress }.freeze
 
-  snapshot :order_id, :job_id, requested_at: Time
+  snapshot :order_id, :vendor, :job_id, requested_at: Time
 
   fail_on PrintVendor::Rejected, reason: :print_rejected
 
-  def initialize(order_id:)
+  attr_reader :vendor
+
+  def initialize(order_id:, vendor:)
     @order_id = order_id
+    @vendor = vendor
   end
 
   private
@@ -43,7 +47,7 @@ class PrintRun
   need(:time_print_requested, default_of: :now)
   need(:time_print_checked, default_of: :now)
 
-  companion(:print_vendor, queries: %i[find_job status], transactions: %i[submit]) { PrintVendor }
+  companion(:print_vendor, queries: %i[find_job status], transactions: %i[submit]) { VENDORS.fetch(@vendor) }
 
   docket unique_by: :order_id, to: Symbol
   transact def submit_print_job!(order_id:, order_reference:, items:, idempotency_key:)

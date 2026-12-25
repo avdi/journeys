@@ -1,6 +1,4 @@
 class Order < ApplicationRecord
-  SADDLE_STITCH_PAGE_LIMIT = 48
-
   belongs_to :customer
   has_many :line_items, dependent: :destroy
 
@@ -15,8 +13,8 @@ class Order < ApplicationRecord
     update!(payment_charge_id: charge_id, paid_at: Time.current)
   end
 
-  def record_printing
-    update!(print_vendor: thick_zine? ? "perfect-bound-press" : "staple-and-fold")
+  def record_printing(vendor)
+    update!(print_vendor: vendor)
   end
 
   def record_shipment(label_id:, tracking_number:, shipped_at:)
@@ -33,11 +31,5 @@ class Order < ApplicationRecord
 
   def weight_grams
     line_items.sum(&:weight_grams)
-  end
-
-  private
-
-  def thick_zine?
-    line_items.any? { |item| item.zine.page_count > SADDLE_STITCH_PAGE_LIMIT }
   end
 end

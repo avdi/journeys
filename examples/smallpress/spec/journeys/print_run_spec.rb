@@ -1,6 +1,6 @@
 RSpec.describe PrintRun, type: :journey do
   provide(:order) { create_order }
-  given { { order_id: order.id } }
+  given { { order_id: order.id, vendor: "staple-and-fold" } }
 
   let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
   let(:job_id) { "pj_123" }
