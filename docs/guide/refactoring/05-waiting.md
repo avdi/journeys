@@ -643,13 +643,14 @@ then reads the run's `wake_at` and enqueues itself for that time.
 <!-- snippet: lib/journeys/active_job.rb -->
 ```ruby
 def settle(run)
-  return book(run.journey_wait.wake_at) if run.journey_waiting?
+  return book(run) if run.journey_waiting?
 
   run.journey_raise_error if run.journey_snagged?
 end
-# ...
-def book(wake_at)
-  self.class.set(wait_until: wake_at).perform_later(*arguments) if wake_at
+
+def book(run)
+  wake_at = run.journey_wait.wake_at
+  self.class.set(wait_until: wake_at).perform_later(run.class.name, run.id) if wake_at
 end
 ```
 
