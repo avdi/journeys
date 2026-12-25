@@ -1,7 +1,11 @@
 class Fulfillment
   include Smallpress::OrderJourney
 
-  snapshot print_run: PrintRun
+  FIRST_VENDOR = "staple-and-fold"
+  SECOND_VENDOR = "perfect-bound-press"
+  OUTAGES_ALLOWED = 2
+
+  snapshot :print_outages, print_run: PrintRun, reprint_run: PrintRun
 
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
 
@@ -21,15 +25,34 @@ class Fulfillment
   end
 
   stage def confirm
-    record_printing(order_id:)
     send_confirmation(order_id:)
   end
 
   stage def print
-    excurse(@print_run ||= PrintRun.new(order_id:))
-  rescue Journeys::Journey::ChildFailed => failure
+    case excurse(@print_run ||= PrintRun.new(order_id:, vendor: FIRST_VENDOR), on_error: :return)
+    in Trouble(failed: true, reason: :print_rejected) then stage :reprint
+    in Trouble(failed: true, reason:) then call_off(reason)
+    in Trouble(reason: PrintVendor::Unavailable => outage, child:) if child.at?(:submit) then sit_out(outage)
+    in Trouble(reason:) then error!(reason)
+    in PrintRun => print_run then record_printing(order_id:, vendor: print_run.vendor)
+    end
+  end
+
+  diversion def reprint
+    reprint_run = excurse(@reprint_run ||= PrintRun.new(order_id:, vendor: SECOND_VENDOR))
+    record_printing(order_id:, vendor: reprint_run.vendor)
+  rescue ChildFailed => failure
+    call_off(failure.reason)
+  end
+
+  def sit_out(outage)
+    @print_outages = @print_outages.to_i + 1
+    @print_outages > OUTAGES_ALLOWED ? stage(:reprint) : error!(outage)
+  end
+
+  def call_off(reason)
     start_cancellation(order_id:)
-    fail!(failure.reason)
+    fail!(reason)
   end
 
   stage def ship
@@ -63,7 +86,7 @@ class Fulfillment
   end
 
   enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
-  enact def record_printing!(order_id:) = orders.find(order_id).record_printing
+  enact def record_printing!(order_id:, vendor:) = orders.find(order_id).record_printing(vendor)
 
   docket given: { label_id: String, tracking_number: String, shipped_at: Time }
   enact def record_shipment!(order_id:, label_id:, tracking_number:, shipped_at:)

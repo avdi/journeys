@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_01_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_01_000002) do
   create_table "cancellations", force: :cascade do |t|
     t.integer "order_id", null: false
     t.text "log"
@@ -59,6 +59,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_01_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "print_run"
+    t.text "print_outages"
+    t.text "reprint_run"
     t.index ["order_id"], name: "index_fulfillments_on_order_id", unique: true
   end
 
@@ -109,8 +111,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_01_000001) do
     t.boolean "rejected", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["idempotency_key"], name: "index_print_vendor_jobs_on_idempotency_key", unique: true
+    t.string "vendor", default: "PrintVendor", null: false
     t.index ["reference"], name: "index_print_vendor_jobs_on_reference", unique: true
+    t.index ["vendor", "idempotency_key"], name: "index_print_vendor_jobs_on_vendor_and_idempotency_key", unique: true
   end
 
   create_table "shipping_carrier_labels", force: :cascade do |t|

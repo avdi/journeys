@@ -34,14 +34,12 @@ RSpec.describe Order do
     expect(order.print_items).to eq([ { title: "Moss Atlas", page_count: 24, quantity: 3 } ])
   end
 
-  it "sends thin zines to the saddle-stitch vendor and thick ones to the perfect binder" do
-    thin = create_order(zine: create_zine(page_count: 24))
-    thick = create_order(zine: create_zine(page_count: 64))
+  it "records the vendor that printed it" do
+    order = create_order
 
-    [ thin, thick ].each(&:record_printing)
+    order.record_printing("perfect-bound-press")
 
-    expect(thin.reload.print_vendor).to eq("staple-and-fold")
-    expect(thick.reload.print_vendor).to eq("perfect-bound-press")
+    expect(order.reload.print_vendor).to eq("perfect-bound-press")
   end
 
   it "records a shipment" do

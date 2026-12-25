@@ -283,9 +283,9 @@ RSpec.describe Cancellation, type: :model do
     expect { stale.abandon!(:cancelled) }.to raise_error(Journeys::Journey::StaleStoreError)
   end
 
-  context "when the print vendor rejects the job" do
+  context "when both print vendors reject the job" do
     it "refunds the charge without being asked" do
-      order = order_at_the_printer(zine: create_zine(title: "Misprint", page_count: 10))
+      order = order_at_the_printer(zine: create_zine(title: "Errata Slip", page_count: 7))
 
       expect(Fulfillment.for_order(order).error).to eq(:print_rejected)
       expect(cancellation_of(order)).to be_succeeded

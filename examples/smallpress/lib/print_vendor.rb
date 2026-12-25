@@ -1,5 +1,6 @@
 # Stands in for a print shop's API. A job is done once the turnaround time has passed.
 # A job sent again with the idempotency key of an earlier one answers with that job.
+# A subclass is another shop: it keeps its own jobs and has its own outages.
 class PrintVendor
   class Error < StandardError; end
   class Unavailable < Error; end
@@ -14,37 +15,41 @@ class PrintVendor
   class Job < ApplicationRecord
   end
 
+  def self.jobs
+    Job.where(vendor: name)
+  end
+
   class << self
     def submit(order_reference:, items:, idempotency_key: nil)
       check_availability
-      raise Rejected, "Page counts must be multiples of #{PAGES_PER_SHEET}" unless items.all? { |item| printable?(item) }
+      raise Rejected, "Page counts must be multiples of #{self::PAGES_PER_SHEET}" unless items.all? { |item| printable?(item) }
 
       earlier = idempotency_key && find_job(idempotency_key)
       return earlier if earlier
 
-      Job.create!(
+      jobs.create!(
         reference: "pj_#{SecureRandom.hex(6)}", order_reference: order_reference, idempotency_key: idempotency_key
       ).reference
     end
 
     def find_job(idempotency_key)
-      Job.find_by(idempotency_key: idempotency_key)&.reference
+      jobs.find_by(idempotency_key: idempotency_key)&.reference
     end
 
     def status(job_id)
       check_availability
-      job = Job.find_by!(reference: job_id)
+      job = jobs.find_by!(reference: job_id)
       return :rejected if job.rejected?
 
       progress(Time.current - job.created_at)
     end
 
     def reject(job_id)
-      Job.find_by!(reference: job_id).update!(rejected: true)
+      jobs.find_by!(reference: job_id).update!(rejected: true)
     end
 
     def simulate_outage(calls: 1)
-      SimulatedOutage.start("print_vendor", calls: calls)
+      SimulatedOutage.start(name.underscore, calls: calls)
     end
 
     def turnaround
@@ -54,11 +59,11 @@ class PrintVendor
     private
 
     def check_availability
-      raise Unavailable, "The print vendor is not responding" if SimulatedOutage.strikes?("print_vendor")
+      raise Unavailable, "The print vendor is not responding" if SimulatedOutage.strikes?(name.underscore)
     end
 
     def printable?(item)
-      (item.fetch(:page_count) % PAGES_PER_SHEET).zero?
+      (item.fetch(:page_count) % self::PAGES_PER_SHEET).zero?
     end
 
     def progress(elapsed)

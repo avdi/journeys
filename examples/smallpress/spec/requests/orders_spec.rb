@@ -34,14 +34,24 @@ RSpec.describe "Orders" do
       expect(response.body).to include("Your zines are being printed.")
     end
 
-    it "shows a failed order when the print vendor rejects the job" do
+    it "shows the order at the printer while the second vendor prints it" do
       zine.update!(page_count: 10)
 
       post orders_path, params: order_params
       work_off_due_jobs
       follow_redirect!
 
-      expect(response.body).to include("Something went wrong with your order: The print vendor rejected the job. We have refunded your card.")
+      expect(response.body).to include("Your zines are being printed.")
+    end
+
+    it "shows a failed order when both print vendors reject the job" do
+      zine.update!(page_count: 7)
+
+      post orders_path, params: order_params
+      work_off_due_jobs
+      follow_redirect!
+
+      expect(response.body).to include("Something went wrong with your order: Our print vendors rejected the job. We have refunded your card.")
     end
 
     it "shows a failed order when the card is declined" do
