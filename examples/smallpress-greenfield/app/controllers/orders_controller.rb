@@ -12,6 +12,7 @@ class OrdersController < ApplicationController
     ).call
 
     if @order.persisted?
+      Fulfillment.new(@order).traverse!
       redirect_to @order
     else
       load_form_options
@@ -21,7 +22,7 @@ class OrdersController < ApplicationController
 
   def show
     @order = Order.find(params[:id])
-    @status_message = "We have your order."
+    @status_message = status_message(@order)
   end
 
   private
@@ -33,5 +34,11 @@ class OrdersController < ApplicationController
   def load_form_options
     @customers = Customer.order(:name)
     @zines = Zine.order(:title)
+  end
+
+  def status_message(order)
+    if order.paid_at then "Payment received. We are sending your zines to the printer."
+    else "Payment has not been taken for this order."
+    end
   end
 end

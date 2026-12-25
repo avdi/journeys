@@ -3,6 +3,7 @@ source "https://rubygems.org"
 gem "rails", "~> 8.1.4"
 gem "sqlite3", ">= 2.1"
 gem "puma", ">= 5.0"
+gem "journeys", path: "../.."
 
 group :development, :test do
   gem "debug", platforms: %i[ mri ], require: "debug/prelude"
