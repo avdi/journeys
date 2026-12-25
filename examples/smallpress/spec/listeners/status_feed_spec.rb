@@ -10,7 +10,7 @@ RSpec.describe StatusFeed do
     work_off_due_jobs
 
     expect(feed_of(order).drop(4)).to eq(
-      [ "Fulfillment print done", "Fulfillment check_quality done", "Fulfillment ship done", "Fulfillment send_shipping_notice done", "Fulfillment finished" ]
+      [ "Fulfillment print done", "Fulfillment ship done", "Fulfillment send_shipping_notice done", "Fulfillment finished" ]
     )
   end
 

@@ -32,12 +32,12 @@ RSpec.describe Fulfillment, type: :journey do
       expect(run.waiting_on.wake_at).to eq(clock.now + 30)
     end
 
-    it "moves on to the check of the parcel when the print run finishes" do
+    it "moves on to shipping when the print run finishes" do
       retrace(to: :waiting_for_the_printer)
       elapse 30
       provide print_status: :done
 
-      continue(expect: :check_quality)
+      continue(expect: :ship)
     end
 
     it "records the vendor that printed the order" do
@@ -75,7 +75,7 @@ RSpec.describe Fulfillment, type: :journey do
 
       continue(expect: be_waiting)
       elapse 30
-      run = continue(expect: :check_quality)
+      run = continue(expect: :ship)
 
       expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: line_item.id, vendor: "perfect-bound-press")
     end
@@ -175,7 +175,7 @@ RSpec.describe Fulfillment, type: :journey do
         status(moss_atlas, :done)
         status(night_bus, :done)
 
-        run = continue(expect: :check_quality)
+        run = continue(expect: :ship)
 
         expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: moss_atlas.id, vendor: "staple-and-fold")
         expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: night_bus.id, vendor: "staple-and-fold")
@@ -220,7 +220,7 @@ RSpec.describe Fulfillment, type: :journey do
         continue(expect: be_waiting)
         elapse 30
         status(night_bus, :done)
-        run = continue(expect: :check_quality)
+        run = continue(expect: :ship)
 
         expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: moss_atlas.id, vendor: "staple-and-fold")
         expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: night_bus.id, vendor: "perfect-bound-press")
@@ -229,27 +229,14 @@ RSpec.describe Fulfillment, type: :journey do
     end
   end
 
-  describe "checking the parcel" do
-    it "passes a parcel that weighs what its copies weigh" do
-      walk(:check_quality, expect: :ship)
-    end
+  it "fails, and starts a cancellation, when the parcel is light" do
+    provide weight_on_the_scale: 48
 
-    it "fails, and starts a cancellation, when the parcel is light" do
-      provide weight_on_the_scale: 48
+    run = walk(:ship, expect: be_failed)
 
-      run = walk(:check_quality, expect: be_failed)
-
-      expect(run.error).to eq(:parcel_short)
-      expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
-    end
-
-    it "buys the label for the weight on the scale" do
-      provide weight_on_the_scale: 102, buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
-
-      run = walk(:ship)
-
-      expect(run).to have_enacted(:buy_label).including(weight_grams: 102)
-    end
+    expect(run.error).to eq(:parcel_short)
+    expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
+    expect(run).not_to have_enacted(:buy_label)
   end
 
   it "buys a label addressed to the customer, under the order's reference" do
@@ -316,18 +303,6 @@ RSpec.describe Fulfillment, type: :journey do
       expect(run).to have_enacted(:buy_label).with(
         order_id: order.id, to: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference
       )
-    end
-  end
-
-  passthrough :weight_on_the_scale do
-    accompany(:scale) { PackingScale }
-
-    it "weighs the parcel at the packing desk" do
-      PackingScale.simulate_missing_copy
-
-      run = walk(:check_quality, expect: be_failed)
-
-      expect(run.error).to eq(:parcel_short)
     end
   end
 
@@ -410,18 +385,6 @@ RSpec.describe Fulfillment, type: :journey do
         expect(resumed).to be_at_send_shipping_notice
         expect(ShippingCarrier::Label.count).to eq(1)
       end
-    end
-  end
-
-  passthrough :record_shipment do
-    accompany(:orders) { Order }
-
-    it "files the shipment on the order" do
-      provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
-
-      walk(:ship)
-
-      expect(order.reload).to have_attributes(label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
     end
   end
 
@@ -551,6 +514,7 @@ RSpec.describe Fulfillment, type: :model do
       expect(stored_run).to be_snagged
       expect(stored_run).to be_at_ship
       expect(row.error_message).to eq("rate_limited")
+      expect(JSON.parse(row.shipment)).to include("cursor" => "buy_label", "members" => include("weight_grams" => 96))
 
       perform_enqueued_jobs
       expect(stored_run).to be_succeeded

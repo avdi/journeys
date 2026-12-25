@@ -275,7 +275,7 @@ RSpec.describe Checkout, type: :model do
 
       expect(order.reload.tracking_number).to be_present
       expect(Checkout::Record.find_by!(order_id: order.id).log).to eq(%w[embark charge confirm hand_over arrive])
-      expect(Fulfillment::Record.find_by!(order_id: order.id).log).to eq(%w[embark print check_quality ship send_shipping_notice arrive])
+      expect(Fulfillment::Record.find_by!(order_id: order.id).log).to eq(%w[embark print ship send_shipping_notice arrive])
     end
 
     it "answers for the fulfillment when driven in one process" do
