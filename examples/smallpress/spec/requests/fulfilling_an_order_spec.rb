@@ -2,10 +2,6 @@ RSpec.describe "Fulfilling an order" do
   let(:customer) { create_customer }
   let(:zine) { create_zine }
 
-  def work_off_due_jobs
-    nil while perform_enqueued_jobs(at: Time.current).positive?
-  end
-
   it "takes a placed order to the customer's door" do
     post orders_path, params: { order: { customer_id: customer.id, card_token: "tok_visa", quantities: { zine.id => 2 } } }
     order = Order.last
