@@ -472,7 +472,7 @@ noted for order 1
 
 ```
 $ ruby reminder.rb guarded
-Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete
+Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def send_reminder!` or `transact def send_reminder!`
 reminder for order 1
 noted for order 1
 ```
@@ -492,8 +492,8 @@ every finding is reported. `guarded` tallies. Twelve orders under it:
 
 ```
 $ ruby reminder.rb guarded 12
-Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete
-Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete (8 more since last report)
+Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def send_reminder!` or `transact def send_reminder!`
+Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def send_reminder!` or `transact def send_reminder!` (8 more since last report)
 undeclared_edges: Reminder at remind (undeclared) repeated 2 more time(s) before the process exited
 ```
 
@@ -508,7 +508,7 @@ every order takes costs the log a handful of lines.
 
 ```
 $ ruby reminder.rb strict
-lib/journeys/diagnostics.rb:116:in 'Journeys::Journey::Diagnostics.complain': Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete (Journeys::Journey::Diagnostics::Complaint)
+lib/journeys/diagnostics.rb:116:in 'Journeys::Journey::Diagnostics.complain': Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def send_reminder!` or `transact def send_reminder!` (Journeys::Journey::Diagnostics::Complaint)
 ```
 
 A `Complaint` is a `StageError`: one of the errors that mean the machinery
