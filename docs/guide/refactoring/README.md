@@ -18,3 +18,4 @@ checks each one against the repository.
 4. [Durable](04-durable.md)
 5. [Waiting](05-waiting.md)
 6. [Shipping](06-shipping.md)
+7. [Excursions](07-excursions.md)
