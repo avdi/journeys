@@ -255,23 +255,37 @@ Ruby looks the names up when the stage runs.
 
 A declaration by itself is advisory. `need(:label) { ... }` at the class level
 says that `Fulfillment` reads a label; it does not say that the label and the
-others listed are all that `Fulfillment` reads. A stage may still write
-`need(:packing_slip) { ... }` inline, and a need block may call any method of
-a companion.
+others listed are all that `Fulfillment` reads. At `scratch-09` a stage may
+still ask a need that the class does not list, in the inline form of chapter
+3:
+
+```ruby
+stage def confirm
+  @slip = need(:packing_slip) { "slip for order #{order_id}" }
+  record_printing(order_id:)
+  send_confirmation(order_id:)
+end
+```
+
+The stage runs, and the run goes on to `print`. A reader of the class's needs
+does not learn that it reads a packing slip. A need block may likewise call
+any method of a companion.
 
 `charter` says that the declarations are complete. A chartered journey refuses
 what it did not declare. `Smallpress::Journeying` calls it, so every journey
-of the app is chartered. A bare `charter` covers three things; `charter
-:enactments`, `charter :needs` or `charter :companions` takes them one at a
-time.
-
-**Needs.** An inline need that no class-level `need` declares is refused when
-it is asked, in every kind of spec and in production.
+of the app is chartered. With the charter in place, the stage above stops the
+run at `confirm`:
 
 ```
 Journeys::Journey::UndeclaredNeed:
   Fulfillment resolved need :packing_slip, which its charter does not declare
 ```
+
+A bare `charter` covers three things; `charter :enactments`, `charter :needs`
+or `charter :companions` takes them one at a time.
+
+**Needs.** An inline need that no class-level `need` declares is refused when
+it is asked, in every kind of spec and in production, as above.
 
 **Enactments.** The same for an effect handed over under a name that no
 `enact` or `transact` declares: `Journeys::Journey::UndeclaredEnactment`.

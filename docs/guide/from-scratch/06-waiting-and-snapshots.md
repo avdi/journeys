@@ -2,15 +2,19 @@
 
 This chapter sends a paid order to the print vendor and waits for the zines.
 `Fulfillment` gains two stages. `send_to_printer` submits the job and keeps the
-vendor's job id in a snapshot member. `await_print` asks the vendor for the
-job's status every 30 seconds until it is done. Between asks the run waits in
-its row, and a job wakes it. A rejected print job is a declared failure, a job
-that takes more than two hours is another, and an unavailable vendor is a
-snag.
+vendor's job id in an instance variable, which the run must not lose between
+one process and the next; the chapter makes it a snapshot member.
+`await_print` asks the vendor for the job's status every 30 seconds until it
+is done. Between asks the run waits in its row, and a job wakes it. A rejected
+print job is a declared failure, a job that takes more than two hours is
+another, and an unavailable vendor is a snag.
 
-## The journey
+## Two stages
 
-<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-06 -->
+The stages are written first with what the earlier chapters have: a
+`transact` with a key, needs asked by instance, a companion, a `fail_on`, and
+instance variables.
+
 ```ruby
 class Fulfillment
   include Journeys::Journey::Durable
@@ -20,8 +24,6 @@ class Fulfillment
 
   field :order_id, required: true
 
-  snapshot :print_job_id, print_requested_at: Time
-
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
   fail_on PrintVendor::Rejected, reason: :print_rejected
   # ...
@@ -29,7 +31,7 @@ class Fulfillment
     order = self.order
     submit_print_job(order_id:, order_reference: order.reference, items: order.print_items, idempotency_key: order.reference)
     @print_job_id = need(:print_job_id, order.reference)
-    @print_requested_at = time_print_requested
+    @print_requested_at = Time.current
   end
 
   stage def await_print
@@ -43,7 +45,7 @@ class Fulfillment
   end
 
   def check_again
-    fail!(:print_overdue) if time_print_checked - @print_requested_at > PRINT_ALLOWANCE
+    fail!(:print_overdue) if Time.current - @print_requested_at > PRINT_ALLOWANCE
     stage :await_print
   end
 
@@ -51,10 +53,6 @@ class Fulfillment
   need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
   need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
   need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
-
-  need(:now) { Time.current }
-  need(:time_print_requested, default_of: :now)
-  need(:time_print_checked, default_of: :now)
 
   companion(:orders) { Order }
   companion(:gateway) { PaymentGateway }
@@ -66,6 +64,11 @@ class Fulfillment
     print_vendor.submit(order_reference:, items:, idempotency_key:).then { :submitted }
   end
 ```
+
+Two things in this listing do not hold up, and the chapter repairs each: the
+instance variables, in the section on snapshot members, and `Time.current`,
+in the section on the time. `wait for:` and `stage :await_print` are new, and
+the section on waiting explains them.
 
 The itinerary is `embark`, `charge`, `confirm`, `send_to_printer`,
 `await_print`, `arrive`. `check_again` has no `stage` in front of it. It is a
@@ -133,15 +136,33 @@ What the vendor prints is a fact about the order, so the model states it.
 job, in another process, 30 seconds or two hours later. The id has to cross
 from one to the other.
 
-A stage hands a value to a later stage in an instance variable. A durable
-journey declares each such variable with `snapshot`:
+### An instance variable does not cross a `find`
+
+With the class as listed, a job drives the run through `send_to_printer` and
+stops on the wait. The next job loads the run from its row.
+
+```ruby
+run = Fulfillment.find(id)
+run.instance_variable_get(:@print_job_id)  # => nil
+run.traverse(wait: false)
+# Journeys::Journey::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
+```
+
+The variable was set on an object in a process that has ended. `find` builds a
+new object from the row, and the row has no place for the id.
+`need(:print_status, nil)` is refused, so the stage stops and does not ask the
+vendor about nothing.
+
+### `snapshot` names a variable to keep
+
+`snapshot` names an instance variable that the row must hold.
 
 ```ruby
 snapshot :print_job_id
 ```
 
 - The member is the instance variable of that name, `@print_job_id`. Stages
-  assign it and read it as they would any instance variable.
+  assign it and read it as before.
 - The run's table has a `TEXT` column of that name.
 - At each stage boundary the haven writes the member's value to the column, as
   JSON. `find` reads it back and sets the variable before any stage runs.
@@ -154,19 +175,58 @@ snapshot :print_job_id
 A field and a member differ in when they are set. A field is given when the
 run is built and does not change. A member is assigned by a stage.
 
-A member holds what JSON holds: a string, a number, `true`, `false`, `nil`,
-or an array or hash of those. `@print_job_id` is a string and needs nothing
-more.
-
-`@print_requested_at` is a `Time`. JSON has no time, so the member names its
-class. A member declared as a `Time` is written as ISO 8601 text and parsed
-when the run is found again.
+The loaded run now has its job id, and asks the vendor. It snags one line
+later, on the other variable:
 
 ```ruby
-snapshot :print_job_id, print_requested_at: Time
+run = Fulfillment.find(id)
+run.instance_variable_get(:@print_job_id)  # => "pj_c444ad4353af"
+run.traverse(wait: false)
+run.error  # => #<TypeError: can't convert NilClass into an exact number>
 ```
 
-A value of some other class declares how it is written and read:
+### A member that is not JSON
+
+A member holds what JSON holds: a string, a number, `true`, `false`, `nil`,
+or an array or hash of those. `@print_job_id` is a string and needs nothing
+more. `@print_requested_at` is a `Time`, and JSON has no time. Declared in the
+same way, it is written as text and comes back as text:
+
+```ruby
+snapshot :print_job_id, :print_requested_at
+```
+
+```ruby
+run = Fulfillment.find(id)
+run.instance_variable_get(:@print_requested_at)  # => "2026-12-25T21:20:37.237Z"
+run.traverse(wait: false)
+run.error  # => #<TypeError: can't convert String into an exact number>
+```
+
+A member of some other class says how it is written and how it is read.
+
+```ruby
+snapshot :print_job_id, print_requested_at: {
+  capture: ->(time) { time&.iso8601 },
+  restore: ->(text) { text && Time.iso8601(text) }
+}
+```
+
+`capture` turns the value into JSON data at a boundary. `restore` turns the
+data back. Both receive `nil` for a member that is not yet set. With this
+declaration the loaded run holds a `Time`, and `check_again` subtracts it.
+
+A time is a common member, and the gem has this pair in stock, to the
+nanosecond. A member that names the class `Time` uses it.
+
+<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-06 -->
+```ruby
+  snapshot :print_job_id, print_requested_at: Time
+```
+
+A member may also name a class that knows how to convert itself; chapter 8
+uses that form for a journey held as a member. A class with neither is
+written with `capture` and `restore`, as a paper stock would be:
 
 ```ruby
 snapshot paper: {
@@ -174,11 +234,6 @@ snapshot paper: {
   restore: ->(code) { code && Paper.find_by!(code:) }
 }
 ```
-
-`capture` turns the value into JSON data at a boundary. `restore` turns the
-data back. Both receive `nil` for a member that is not yet set. A member may
-also name a class that knows how to convert itself; chapter 8 uses that form
-for a journey held as a member.
 
 A member that must not reach the database is declared
 `snapshot card_number: { persist: false }`. It is kept while the run is in
@@ -239,8 +294,63 @@ classDiagram
 
 ## Two readings of the time
 
-The journey reads the time twice, for two purposes, and names each reading for
-its purpose:
+### `Time.current` in a stage
+
+The listing reads the clock twice: once in `send_to_printer`, to note when the
+job was requested, and once in `check_again`, to see how long ago that was.
+Each is a read of the world, like `Order.find` in chapter 3, and a spec cannot
+answer it. The example that must show a job overdue after two hours has no
+way to say that two hours have passed:
+
+```ruby
+it "fails when printing takes more than two hours" do
+  retrace(to: :waiting_for_the_printer)
+  elapse 30
+  provide(:print_status, "pj_123") { :printing }
+
+  run = continue(expect: be_failed)
+
+  expect(run.error).to eq(:print_overdue)
+end
+```
+
+```
+Journeys::Journey::TestBench::ExpectationFailed:
+  continue(expect: be failed — expected `#<Fulfillment id: 1, stage: :await_print>.failed?` to be truthy, got false) was not met; at :await_print
+```
+
+### Each reading gets a name
+
+Each read becomes a need, where it is used, as the order did.
+
+```ruby
+stage def send_to_printer
+  # ...
+  @print_requested_at = need(:time_print_requested) { Time.current }
+end
+# ...
+def check_again
+  fail!(:print_overdue) if need(:time_print_checked) { Time.current } - @print_requested_at > PRINT_ALLOWANCE
+  stage :await_print
+end
+```
+
+The example adds one line and passes:
+
+```ruby
+provide(:time_print_checked) { requested_at + 2.hours + 1.second }
+```
+
+The two readings have two names because they are two facts. A spec that
+provides `time_print_checked` moves one reading and leaves the other alone.
+With one need, `now`, asked in both places, the spec would move both.
+
+### The names move to the class
+
+Each need has one reader, so chapter 3's reason to move it up does not apply.
+The reason here is the block. Both needs say `Time.current`, and so will every
+later reading of the time. What the app means by the present time should be
+written once.
 
 ```ruby
 need(:now) { Time.current }
@@ -248,20 +358,80 @@ need(:time_print_requested, default_of: :now)
 need(:time_print_checked, default_of: :now)
 ```
 
-`default_of: :now` runs `:now`'s block as this need's default. A journey does
-not call `Time.current` in a stage: the time is a fact about the world, and a
-spec must be able to state it. A journey also does not ask `:now` directly. A
-spec that provides `time_print_checked` moves one reading and leaves the other
-alone.
+`need(:time_print_requested, default_of: :now)` is
+`need(:time_print_requested) { Time.current }` with the block borrowed from
+`:now`. A journey does not ask `:now` directly; it asks for a reading by its
+purpose.
 
-A need declared with the macro is also a method of its name, so the stage
-writes `time_print_requested` where it could write
-`need(:time_print_requested)`.
+A need declared on the class is also a method of its name, so the stage
+writes `time_print_requested` where it wrote
+`need(:time_print_requested) { Time.current }`.
 
 `need(:print_status, @print_job_id)` is asked by instance, as `:charge_id` is
 in chapter 4. The instance is part of the question. An instance of `nil` is
-refused with `UnaddressableNeed`, so a stage that reaches `await_print`
-without a job id stops there and does not ask the vendor about nothing.
+refused with `UnaddressableNeed`, as the first run of this chapter showed.
+
+## The journey
+
+With the members and the readings of the time declared, the class is the one
+at the tag.
+
+<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-06 -->
+```ruby
+class Fulfillment
+  include Journeys::Journey::Durable
+
+  POLL_INTERVAL = 30.seconds
+  PRINT_ALLOWANCE = 2.hours
+
+  field :order_id, required: true
+
+  snapshot :print_job_id, print_requested_at: Time
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+  fail_on PrintVendor::Rejected, reason: :print_rejected
+  # ...
+  stage def send_to_printer
+    order = self.order
+    submit_print_job(order_id:, order_reference: order.reference, items: order.print_items, idempotency_key: order.reference)
+    @print_job_id = need(:print_job_id, order.reference)
+    @print_requested_at = time_print_requested
+  end
+
+  stage def await_print
+    wait for: POLL_INTERVAL
+
+    case need(:print_status, @print_job_id)
+    when :done then nil
+    when :rejected then fail!(:print_rejected)
+    else check_again
+    end
+  end
+
+  def check_again
+    fail!(:print_overdue) if time_print_checked - @print_requested_at > PRINT_ALLOWANCE
+    stage :await_print
+  end
+
+  need(:order) { orders.find(order_id) }
+  need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
+  need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
+  need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
+
+  need(:now) { Time.current }
+  need(:time_print_requested, default_of: :now)
+  need(:time_print_checked, default_of: :now)
+
+  companion(:orders) { Order }
+  companion(:gateway) { PaymentGateway }
+  companion(:mailer) { OrderMailer }
+  companion(:print_vendor) { PrintVendor }
+  # ...
+  docket unique_by: :order_id, to: Symbol
+  transact def submit_print_job!(order_id:, order_reference:, items:, idempotency_key:)
+    print_vendor.submit(order_reference:, items:, idempotency_key:).then { :submitted }
+  end
+```
 
 ## Waiting
 

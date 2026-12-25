@@ -1,21 +1,185 @@
 # 3. Needs, companions and the bench
 
 This chapter names what `Fulfillment` reads from the world and whom it talks
-to. The order becomes a `need`. The gateway, the mailer and the `Order` class
-become `companion`s. With those names in place, the journey's spec moves to
-the gem's test bench, which answers a need and supplies a companion by name.
-The behaviour of the app does not change.
+to. A stage first reads the order itself. The read then gets a name where it
+is used, and the name moves up to the class when a second stage wants it. The
+gateway, the mailer and the `Order` class get names in the same way. With
+those names in place, the journey's spec moves to the gem's test bench, which
+answers a need and supplies a companion by name. The behaviour of the app does
+not change.
 
-## Two declarations
+## Needs
 
-| Declaration | States | The stage calls |
-|---|---|---|
-| `need(:name) { default }` | a fact the journey reads from the world | `name` |
-| `companion(:name) { default }` | a collaborator the journey talks to | `name` |
+### The stage reads the order
 
-Each declaration puts a name between the stage and the world. In production
-the name resolves to the block written beside it. In a spec the bench resolves
-it.
+The journey of chapter 2 is built from an order. An order is a row in a
+database, and reading it is a read of the world. A run that is handed the
+order holds the row as it was when the run was built. The journey is built
+from the order's id, and each stage reads the row.
+
+```ruby
+class Fulfillment
+  include Journeys::Journey
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
+  def initialize(order_id:)
+    @order_id = order_id
+  end
+
+  private
+
+  stage def charge
+    order = Order.find(@order_id)
+    charge_id = PaymentGateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+    order.record_payment(charge_id)
+  end
+
+  stage def confirm
+    order = Order.find(@order_id)
+    order.record_printing
+    OrderMailer.confirmation(order).deliver_later
+  end
+end
+```
+
+The controller passes an id.
+
+<!-- snippet: examples/smallpress-greenfield/app/controllers/orders_controller.rb @ scratch-03 -->
+```ruby
+      fulfillment = drive(Fulfillment.new(order_id: @order.id))
+      redirect_to @order, alert: trouble_with(fulfillment)
+```
+
+### The read gets a name
+
+`Order.find(@order_id)` is a line like any other in the stage. Nothing outside
+the stage can tell that the stage reads an order, and nothing can answer in
+the database's place. `need` gives the read a name.
+
+```ruby
+stage def charge
+  order = need(:order) { Order.find(@order_id) }
+  charge_id = PaymentGateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+  order.record_payment(charge_id)
+end
+
+stage def confirm
+  order = need(:order) { Order.find(@order_id) }
+  order.record_printing
+  OrderMailer.confirmation(order).deliver_later
+end
+```
+
+`need(:order) { ... }` asks for the fact named `order`. The block says how to
+get it. In production the block runs, and the stage does what it did. A spec
+answers the need by its name, and the block does not run; the section on the
+bench shows that.
+
+### The name moves to the class
+
+Two stages now write the same block. A third stage that read the order would
+write it again, and a change to how an order is read would be made in each.
+The need moves up to the class, where the block is written once.
+
+```ruby
+stage def charge
+  order = self.order
+  charge_id = PaymentGateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+  order.record_payment(charge_id)
+end
+
+stage def confirm
+  order = self.order
+  order.record_printing
+  OrderMailer.confirmation(order).deliver_later
+end
+
+need(:order) { Order.find(@order_id) }
+```
+
+`need(:order) { ... }` in the class body declares the same need: the same
+name, with the block as its default. It also defines a private method,
+`order`, that asks the need. A call to `order` is the inline
+`need(:order) { Order.find(@order_id) }`, with the block taken from the
+class. The stage writes `self.order` because it assigns the answer to a local
+variable of the same name.
+
+The reader asks the need each time it is called, and keeps nothing. Two calls
+are two `find`s. A stage that uses the value twice takes it once, in a local
+variable. The bench holds a stage to this. A need asked twice in one run of a
+stage fails the example that walks it.
+
+### A default that has grown
+
+The block of a class-level need is one line here. An order read with its
+associations would take more:
+
+```ruby
+need(:order) do
+  Order.includes(:customer, line_items: :zine).find(@order_id)
+end
+```
+
+`need def` writes the default as a method.
+
+```ruby
+need def order!
+  Order.includes(:customer, line_items: :zine).find(@order_id)
+end
+```
+
+`need def order!` declares the need `order`, with the method `order!` as its
+default. The stage still calls `order`. The default is now a method, with
+room for more than one statement. `Fulfillment` reads the order in one line
+and keeps the block.
+
+### Other ways to ask
+
+A need can be asked in a few more ways. Each is the inline or the class-level
+form with one thing added.
+
+- `need(:@order) { ... }` in a stage is `@order = need(:order) { ... }`: the
+  answer is assigned to the instance variable.
+- `need(:print_status, job_id)` asks for one instance of a need, and the
+  default block receives the instance. Chapter 4 has the first.
+- `need(:time_shipped, default_of: :now)` is a class-level need whose default
+  is another need's block. Chapter 6 builds it from two needs that repeat a
+  block.
+- `need_fresh(:roll)`, with `need(:roll, fresh: true) { ... }` on the class,
+  makes every ask a new question. It is for a value asked more than once in
+  one stage, such as a random draw.
+
+A journey reads the time and draws random numbers through needs too.
+`Time.current` and `rand` in a stage are reads of the world that a spec cannot
+answer. Chapter 6 shows the time.
+
+## Companions
+
+The stages still name three classes: `Order`, `PaymentGateway` and
+`OrderMailer`. A constant in a stage is the same object in every run. A spec
+that wants one run to talk to another gateway has no name to supply it under.
+`companion` gives the collaborator a name.
+
+```ruby
+stage def charge
+  order = self.order
+  charge_id = gateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+  order.record_payment(charge_id)
+end
+# ...
+need(:order) { Order.find(@order_id) }
+
+companion(:gateway) { PaymentGateway }
+```
+
+`companion(:gateway) { PaymentGateway }` gives the journey a private method,
+`gateway`. In production the method returns what the block returns, so
+`gateway.charge(...)` is `PaymentGateway.charge(...)`. A spec puts another
+object in its place by name.
+
+The mailer becomes a companion for the same reason. So does `Order`, named
+`orders`, because the need's default calls `find` on it.
 
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-03 -->
 ```ruby
@@ -85,68 +249,10 @@ classDiagram
     order ..> orders : the default asks
 ```
 
-## Needs
-
-### The order is a need
-
-The journey is built from an order id, not an order. The order is a row in a
-database, and reading it is a read of the world.
-
-`need(:order) { orders.find(@order_id) }` declares the fact and how to get it.
-It also defines a private method, `order`, which the stage calls.
-
-The reader asks the need each time it is called, and keeps nothing. Two calls
-are two `find`s. A stage that uses the value twice takes it once:
-
-```ruby
-order = self.order
-```
-
-The bench holds a stage to this. A need asked twice in one run of a stage
-fails the example that walks it.
-
-### The other forms
-
-`need(:order) { ... }` at the class level is the macro form. It keeps a
-journey's reads together below its stages, and this track uses it throughout.
-The same name can be asked in other ways.
-
-| Form | Use |
-|---|---|
-| `need(:quote) { ... }` inside a stage | declares and asks in one line, for a fact one stage reads |
-| `need(:print_status, job_id)` | asks for one instance of a need; the default block receives the instance. Chapter 4 has the first |
-| `need(:time_shipped, default_of: :now)` | a need that shares another need's default. Chapter 6 uses it to name each reading of the time |
-| `need def quote!(...)` | the default is a method; the stage calls `quote` |
-| `need(:@quote) { ... }` | the answer is assigned to `@quote` when asked; not available with an instance |
-| `need_fresh(:roll)` with `need(:roll, fresh: true) { ... }` | every ask is a new question, for a value asked more than once in one stage, such as a random draw |
-
-A journey reads the time and draws random numbers through needs too.
-`Time.current` and `rand` in a stage are reads of the world that a spec cannot
-answer. Chapter 6 shows the time.
-
-## Companions
-
-`companion(:gateway) { PaymentGateway }` gives the journey a private method,
-`gateway`, that returns the payment gateway. The block is the default. A spec
-puts another object in its place by name.
-
-`Order` is a companion too, named `orders`, because the journey calls `find`
-on it.
-
 At this tag the stages call two companions directly: `gateway.charge` and
 `mailer.confirmation`. Those two lines change the world, and chapter 4 gives
-each change a declaration of its own. From then on a stage mentions no
-companion; companions appear only inside need defaults and effects.
-
-## The driver
-
-The controller passes an id.
-
-<!-- snippet: examples/smallpress-greenfield/app/controllers/orders_controller.rb @ scratch-03 -->
-```ruby
-      fulfillment = drive(Fulfillment.new(order_id: @order.id))
-      redirect_to @order, alert: trouble_with(fulfillment)
-```
+each change a name of its own. From then on a stage mentions no companion;
+companions appear only inside need defaults and effects.
 
 ## The test bench
 
@@ -183,7 +289,55 @@ flowchart LR
     end
 ```
 
-### The spec
+### An example states what it supplies
+
+An example on the bench says what the journey is built with, answers each
+need the walk asks, and supplies each companion the walk calls.
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  let(:order) { create_order(total_cents: 1600) }
+
+  it "charges the order total to the card, and files the charge on the order" do
+    provide(:order) { order }
+    accompany(:gateway) { PaymentGateway }
+
+    walk(:charge, given: { order_id: order.id }, expect: :confirm)
+
+    charge = PaymentGateway::Charge.succeeded.sole
+    expect(charge).to have_attributes(amount_cents: 1600, card_token: "tok_visa")
+    expect(order.reload.payment_charge_id).to eq(charge.reference)
+  end
+
+  it "confirms a charged order to the customer" do
+    provide(:order) { order }
+    accompany(:gateway) { PaymentGateway }
+    accompany(:mailer) { OrderMailer }
+
+    expect { walk(:confirm, given: { order_id: order.id }, expect: :arrive) }
+      .to have_enqueued_mail(OrderMailer, :confirmation).with(order)
+  end
+end
+```
+
+- **`provide(:order) { ... }`** answers the need named `order`. The need's
+  default, `orders.find(@order_id)`, does not run.
+- **`accompany(:gateway) { PaymentGateway }`** supplies a companion. Here each
+  one is the real class: the simulated gateway and the test mail queue are
+  safe to use, and the examples look at what they did.
+- **`given:`** names the arguments the journey under test is built with. No
+  example calls `Fulfillment.new`.
+- **`walk(:stage, expect:)`** drives a new run up to a stage, then runs that
+  one stage. `expect:` states how the stage must end: the name of the stage
+  the run moves to, or `be_snagged`, or `be_failed`.
+
+The second example walks `charge` on its way to `confirm`, so it supplies the
+gateway as well as the mailer.
+
+### The group states it once
+
+Every example in the file starts from the same order, the same arguments and
+the same companions. Those lines move up to the group.
 
 <!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-03 -->
 ```ruby
@@ -226,24 +380,19 @@ RSpec.describe Fulfillment, type: :journey do
   end
 ```
 
-The words the bench adds:
+The group-level forms take the place of the lines in each example:
 
-- **`given { { order_id: order.id } }`** names the arguments the journey under
-  test is built with. No example calls `Fulfillment.new`.
-- **`provide(:order) { ... }`** at the group level answers the need named
-  `order` for the walks in this group. It also defines a `let` of that name,
-  which is why `given` can write `order.id`.
-- **`accompany(:gateway) { PaymentGateway }`** supplies a companion. Here each
-  one is the real class: the simulated gateway and the test mail queue are
-  safe to use, and the examples look at what they did.
+- **`provide(:order) { ... }`** at the group level answers the need for every
+  walk in the group. It also defines a `let` of that name, which is why
+  `given` can write `order.id`.
+- **`given { { order_id: order.id } }`** is the `given:` of every walk.
+- **`accompany`** at the group level supplies the companion to every walk.
 - **`travelog :default`** is the story of one whole walk, written with the
-  driving verbs of chapter 1. This journey needs no more than `traverse`.
-  Chapter 4 adds answers to the story.
+  driving verbs of chapter 1. `walk(:confirm)` replays it as far as `confirm`.
+  This journey needs no more than `traverse`, and a group that declares no
+  travelog is walked that way. Chapter 4 adds answers to the story.
 - **`retrace`** replays the travelog and returns the run. `retrace(to: :stage)`
   stops with the run standing on that stage.
-- **`walk(:stage, expect:)`** replays the travelog up to a stage, then runs
-  that one stage. `expect:` states how the stage must end: the name of the
-  stage the run moves to, or `be_snagged`, or `be_failed`.
 - **`continue(expect:)`** runs the stage the run stands on.
 
 The order is created in one place, the `provide`. The row the need answers

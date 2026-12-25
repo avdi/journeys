@@ -21,6 +21,49 @@ separate processes that each load the same run.
 
 ## The journey
 
+Chapter 4's class takes its input in `initialize` and keeps it in an instance
+variable.
+
+<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-04 -->
+```ruby
+class Fulfillment
+  include Journeys::Journey
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
+  def initialize(order_id:)
+    @order_id = order_id
+  end
+```
+
+A durable journey includes `Journeys::Journey::Durable`, which includes
+`Journeys::Journey` and adds storage. With that one line changed, the class
+cannot be built:
+
+```ruby
+class Fulfillment
+  include Journeys::Journey::Durable
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
+  def initialize(order_id:)
+    @order_id = order_id
+  end
+```
+
+```ruby
+Fulfillment.new(order_id: 12)
+# ArgumentError: Fulfillment declares no field order_id
+```
+
+A durable run is built in two places. The code that starts a run builds it
+with `new`. Every later process builds it again with `find`, from its row, and
+has no arguments to hand to `initialize`. An instance variable set in
+`initialize` would be set in the first process and in no other. So a durable
+class does not write `initialize`. It names each input to the gem, and the gem
+takes the input in `new`, writes it to the row, and reads it back in `find`.
+The name for such an input is a field.
+
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-05 -->
 ```ruby
 class Fulfillment
@@ -51,12 +94,10 @@ class Fulfillment
   need(:order) { orders.find(order_id) }
 ```
 
-`Journeys::Journey::Durable` includes `Journeys::Journey` and adds storage.
-
-`field :order_id, required: true` takes the place of `initialize`. A field is
-an input the run is built with and keeps for its whole life. It has a column
-in the run's table. The class is built with fields as keywords, and has no
-`initialize` of its own:
+`field :order_id, required: true` takes the place of `initialize` and of
+`@order_id`. A field is an input the run is built with and keeps for its whole
+life. It has a column in the run's table. The class is built with fields as
+keywords:
 
 ```ruby
 Fulfillment.new(order_id: 12)
@@ -72,10 +113,10 @@ finder: it looks the row up by its order and loads the run by id.
 
 The needs, the companions and the effects are the ones chapter 4 declared.
 
-A journey that hands a value from one stage to a later one in an instance
-variable declares it with `snapshot :name`, and the table has a column for it.
-`Fulfillment` holds nothing between `charge` and `confirm`, so it declares
-none. Chapter 6 adds the first.
+An instance variable that a stage assigns is not a field, and the row does not
+hold it. `Fulfillment` hands nothing from `charge` to `confirm`, so it has no
+such variable. Chapter 6 has the first value that must cross from one stage to
+a later one, and stores it.
 
 ## The table and its record
 

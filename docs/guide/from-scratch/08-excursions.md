@@ -366,11 +366,16 @@ vendor receives a submission on every wake. The idempotency key makes each
 of them answer with the first job; without the key there would be a new print
 job every 30 seconds.
 
-The symptom in the suite, with that one line changed:
+The suite reports the mistake twice, with that one line changed:
 
 ```
-116 examples, 8 failures
+116 examples, 35 failures
+```
 
+Eight of the failures are in examples that go through the table, and each
+fails as the rows above describe:
+
+```
 rspec ./spec/requests/orders_spec.rb:76 # Orders GET /orders/:id describes where the fulfillment stands
 rspec ./spec/journeys/fulfillment_spec.rb:371 # Fulfillment asks the vendor every 30 seconds, about the same job, until it is done
 rspec ./spec/journeys/fulfillment_spec.rb:405 # Fulfillment ships a printed order and tells the customer
@@ -381,25 +386,20 @@ rspec ./spec/journeys/fulfillment_spec.rb:503 # Fulfillment when the vendor reje
 rspec ./spec/requests/fulfilling_an_order_spec.rb:5 # Fulfilling an order takes a placed order to the customer's door
 ```
 
-Every failure is in an example that goes through the table. All the examples
-of the journey group pass, because the bench drives the stage twice in one
-process, and the gem remembers there the child that the stage left waiting.
-Across a `find` nothing remembers it. A child that waits is checked through
-the haven; the model group and the request specs are where this mistake
-shows.
+The other 27 are examples of the journey group, which never load a run from
+the table. A diagnostic named `unheld_waiting_child` sees a parent wait behind
+a child that no member holds, and on the bench a diagnostic fails the example:
 
-The gem can also report the mistake while the app runs. A diagnostic named
-`unheld_waiting_child` belongs to the `:development` posture, which a host
-puts on once at boot:
+```
+Journeys::Journey::Diagnostics::Complaint:
+  Fulfillment waits at :print behind a PrintRun that no snapshot member holds, so a reload of this run starts a fresh PrintRun from its first stage. Declare `snapshot child: PrintRun` and drive `excurse(@child ||= PrintRun.new(...))`
+```
+
+A running app can report the same thing as a warning. The diagnostic belongs
+to the `:development` posture, which a host puts on once at boot:
 
 ```ruby
 Journeys::Journey.default_diagnostics = :development
-```
-
-With it, each wake of the run above warns:
-
-```
-Fulfillment waits at :print behind a PrintRun that no snapshot member holds, so a reload of this run starts a fresh PrintRun from its first stage. Declare `snapshot child: PrintRun` and drive `excurse(@child ||= PrintRun.new(...))`
 ```
 
 Smallpress does not set a posture.
@@ -416,9 +416,20 @@ parent keeps the child's id in a member and loads the child with `find`.
 
 ## The `excursion` macro
 
-`excurse` is called in a stage. The class macro `excursion` declares a named
-way to drive a child and defines the method that does it. Its use is a
-ladder: a piece of work can move from a method to a journey of its own one
+`excurse(PrintRun, order_id:)` names the child's class in the stage. The class
+macro `excursion` gives that call a name. With
+
+```ruby
+excursion :print_order, PrintRun
+```
+
+on the class, the stage calls `print_order(order_id:)`, which builds and
+drives a `PrintRun` as `excurse(PrintRun, order_id:)` does. The stage reads as
+a step of the process, and the class that carries the step out is named once,
+with the other declarations.
+
+The name can be given before there is a child class to drive. The macro's use
+is a ladder: a piece of work can move from a method to a journey of its own one
 rung at a time, and the call in the stage reads the same on every rung.
 
 ```ruby
