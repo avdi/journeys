@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1410 440" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">Fulfillment after chapter 7</title>
+<desc id="desc">A trail through embark, then charge, then confirm, then send_to_printer, then await_print, then ship, then send_shipping_notice, then arrive. charge can end the run as failed: card_declined. send_to_printer can end the run as failed: print_rejected. await_print can end the run as failed: print_rejected, print_overdue; await_print can wait 30 s, then await_print again.</desc>
+<rect width="1410" height="440" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Fulfillment after chapter 7</text>
+<path d="M 110 204 C 195 204, 195 136, 280 136 C 365 136, 365 204, 450 204 C 535 204, 535 136, 620 136 C 705 136, 705 204, 790 204 C 875 204, 875 136, 960 136 C 1045 136, 1045 204, 1130 204 C 1215 204, 1215 136, 1300 136" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+<path d="M 110 204 L 110 170 L 132 177 L 110 184" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<circle cx="110" cy="204" r="5" fill="#222222"/>
+<text x="110" y="228" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">embark</text>
+<circle cx="280" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="280" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">charge</text>
+<path d="M 280 147 C 274 196, 234 226, 240 286" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 232 286 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="240" y="320" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="normal" font-style="normal">failed: card_declined</text>
+<circle cx="450" cy="204" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="450" y="182" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">confirm</text>
+<circle cx="620" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="620" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">send_to_printer</text>
+<path d="M 620 147 C 614 196, 574 226, 580 286" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 572 286 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="580" y="320" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="normal" font-style="normal">failed: print_rejected</text>
+<circle cx="790" cy="204" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="790" y="182" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">await_print</text>
+<path d="M 814 240 l 13 -22 l 13 22 z" fill="#ffffff" stroke="#2f6f9f" stroke-width="2"/>
+<text x="846" y="238" text-anchor="start" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">wait 30 s, then await_print again</text>
+<path d="M 790 215 C 784 264, 744 294, 750 354" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 742 354 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="750" y="388" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="normal" font-style="normal">failed: print_rejected, print_overdue</text>
+<circle cx="960" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="960" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">ship</text>
+<circle cx="1130" cy="204" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="1130" y="182" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">send_shipping_notice</text>
+<path d="M 1300 136 L 1300 102 L 1322 109 L 1300 116" fill="#4f8a4b" stroke="#222222" stroke-width="2"/>
+<circle cx="1300" cy="136" r="5" fill="#222222"/>
+<text x="1300" y="160" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">arrive</text>
+</svg>
