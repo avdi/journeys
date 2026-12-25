@@ -52,7 +52,7 @@ Its row before and after:
 The stage and the log stay, so the row says how far the run got. The wait
 and the members go: the run cannot be resumed and keeps nothing to resume
 with. `ended_at` is what the scopes of the record class read.
-`Fulfillment::Record.journey_in_flight` no longer finds the row and
+`Fulfillment::Record.journey_in_flight` does not find the row, and
 `journey_ended` does.
 
 A second `abandon!` is refused:
