@@ -2,9 +2,20 @@ RSpec.describe Fulfillment, type: :journey do
   provide(:order) { create_order(total_cents: 1600) }
   given { { order_id: order.id } }
 
+  let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
+  let(:job_id) { "pj_123" }
+  let(:print_items) { [ { title: "Moss Atlas", page_count: 24, quantity: 2 } ] }
+
   travelog :default do
     traverse to: :charge
     provide charge_card: :charged, charge_id: "ch_123"
+    traverse to: :send_to_printer
+    provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+    traverse to: :await_print
+    continue
+    checkpoint :waiting_for_the_printer
+    elapse 30
+    provide print_status: :done
     traverse
   end
 
@@ -26,7 +37,7 @@ RSpec.describe Fulfillment, type: :journey do
   end
 
   it "confirms a charged order to the customer" do
-    run = walk(:confirm, expect: :arrive)
+    run = walk(:confirm, expect: :send_to_printer)
 
     expect(run).to have_enacted(:record_printing).with(order_id: order.id)
     expect(run).to have_enacted(:send_confirmation).with(order_id: order.id)
@@ -39,11 +50,89 @@ RSpec.describe Fulfillment, type: :journey do
     expect(run).not_to have_enacted(:send_confirmation)
   end
 
-  it "finishes once the order is confirmed" do
+  it "submits the order's zines to the print vendor, under the order's reference" do
+    provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+
+    run = walk(:send_to_printer, expect: :await_print)
+
+    expect(run).to have_enacted(:submit_print_job)
+      .with(order_id: order.id, order_reference: order.reference, items: print_items, idempotency_key: order.reference)
+  end
+
+  it "fails when the vendor rejects the job" do
+    provide(:submit_print_job) { raise PrintVendor::Rejected }
+
+    run = walk(:send_to_printer, expect: be_failed)
+
+    expect(run.error).to eq(:print_rejected)
+  end
+
+  describe "waiting for the printer" do
+    it "waits 30 seconds before it asks the vendor" do
+      run = walk(:await_print, expect: be_waiting)
+
+      expect(run.waiting_on.wake_at).to eq(clock.now + 30)
+    end
+
+    it "asks about the job that was submitted, and waits again while it prints" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      provide(:print_status, "pj_123") { :printing }
+      provide(:time_print_checked) { requested_at + 30 }
+
+      continue(expect: :await_print)
+      run = continue(expect: be_waiting)
+
+      expect(run.waiting_on.wake_at).to eq(clock.now + 30)
+    end
+
+    it "moves on when the vendor is done" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      provide(:print_status, "pj_123") { :done }
+
+      continue(expect: :arrive)
+    end
+
+    it "fails when the vendor rejects the job after taking it" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      provide(:print_status, "pj_123") { :rejected }
+
+      run = continue(expect: be_failed)
+
+      expect(run.error).to eq(:print_rejected)
+    end
+
+    it "fails when printing takes more than two hours" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      provide(:print_status, "pj_123") { :printing }
+      provide(:time_print_checked) { requested_at + 2.hours + 1.second }
+
+      run = continue(expect: be_failed)
+
+      expect(run.error).to eq(:print_overdue)
+    end
+
+    it "snags when the vendor does not answer, and asks again when driven again" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      fail_at(:print_status, with: PrintVendor::Unavailable, once: true)
+      provide(:print_status, "pj_123") { :done }
+
+      continue(expect: be_snagged)
+      continue(expect: be_waiting)
+      elapse 30
+      continue(expect: :arrive)
+    end
+  end
+
+  it "finishes once the vendor is done" do
     run = retrace
 
     expect(run).to be_succeeded
-    expect(run).to have_enacted(:charge_card).once
+    expect(run).to have_enacted(:submit_print_job).once
   end
 
   it "fails when the card is declined" do
@@ -69,13 +158,22 @@ RSpec.describe Fulfillment, type: :journey do
   passthrough :order do
     accompany(:orders) { Order }
 
-    it "reads the order by its id" do
+    it "reads the order by its id, to charge it" do
       provide charge_card: :charged, charge_id: "ch_123"
 
       run = walk(:charge)
 
       expect(run).to have_enacted(:charge_card)
         .with(order_id: order.id, amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+    end
+
+    it "reads the order by its id, to print it" do
+      provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+
+      run = walk(:send_to_printer)
+
+      expect(run).to have_enacted(:submit_print_job)
+        .with(order_id: order.id, order_reference: order.reference, items: print_items, idempotency_key: order.reference)
     end
   end
 
@@ -141,6 +239,58 @@ RSpec.describe Fulfillment, type: :journey do
     end
   end
 
+  passthrough :submit_print_job do
+    accompany(:print_vendor) { PrintVendor }
+
+    it "submits one job to the vendor" do
+      provide print_job_id: job_id, time_print_requested: requested_at
+
+      walk(:send_to_printer)
+
+      expect(PrintVendor::Job.sole).to have_attributes(order_reference: order.reference, idempotency_key: order.reference)
+    end
+
+    it "submits one job when the process dies before the stage ends" do
+      provide print_job_id: job_id, time_print_requested: requested_at
+      retrace(to: :send_to_printer)
+
+      crash_in(:send_to_printer, after: :submit_print_job).resume.continue
+
+      expect(PrintVendor::Job.count).to eq(1)
+    end
+  end
+
+  passthrough :print_job_id do
+    accompany(:print_vendor) { PrintVendor }
+
+    let!(:job_id) { PrintVendor.submit(order_reference: order.reference, items: print_items, idempotency_key: order.reference) }
+
+    it "reads the job id back from the vendor and asks about that job" do
+      provide submit_print_job: :submitted, time_print_requested: requested_at
+      walk(:send_to_printer)
+      continue(expect: be_waiting)
+      elapse 30
+      provide(:print_status, job_id) { :done }
+
+      continue(expect: :arrive)
+    end
+  end
+
+  passthrough :print_status do
+    accompany(:print_vendor) { PrintVendor }
+
+    let(:job_id) { PrintVendor.submit(order_reference: order.reference, items: print_items) }
+
+    before { PrintVendor::Job.find_by!(reference: job_id).update!(created_at: 1.day.ago) }
+
+    it "asks the vendor about the job" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+
+      continue(expect: :arrive)
+    end
+  end
+
   passthrough :record_printing do
     accompany(:orders) { Order }
 
@@ -162,7 +312,8 @@ RSpec.describe Fulfillment, type: :journey do
 end
 
 RSpec.describe Fulfillment, type: :model do
-  let(:order) { create_order(total_cents: 1600) }
+  let(:zine) { create_zine }
+  let(:order) { create_order(zine: zine, total_cents: 1600) }
 
   def launch
     Fulfillment.new(order_id: order.id).tap(&:launch)
@@ -170,6 +321,10 @@ RSpec.describe Fulfillment, type: :model do
 
   def stored_run
     Fulfillment.for_order(order)
+  end
+
+  def row
+    Fulfillment::Record.find_by!(order_id: order.id)
   end
 
   it "is stored when launched, before any stage runs" do
@@ -180,14 +335,35 @@ RSpec.describe Fulfillment, type: :model do
     expect(PaymentGateway::Charge.count).to eq(0)
   end
 
-  it "is driven to its end by the job" do
-    launch
+  it "charges, submits the print job, and waits for the printer" do
+    freeze_time do
+      run = launch
 
+      work_off_due_jobs
+
+      expect(stored_run).to be_waiting
+      expect(stored_run).to be_at_await_print
+      expect(row).to have_attributes(print_job_id: PrintVendor::Job.sole.reference.to_json, wake_at: 30.seconds.from_now)
+      expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id).at(30.seconds.from_now)
+    end
+  end
+
+  it "asks the vendor every 30 seconds, about the same job, until it is done" do
+    launch
+    work_off_due_jobs
+
+    3.times do
+      travel 31.seconds
+      work_off_due_jobs
+      expect(stored_run).to be_waiting
+    end
+
+    travel PrintVendor.turnaround
     work_off_due_jobs
 
     expect(stored_run).to be_succeeded
-    expect(order.reload.payment_charge_id).to eq(PaymentGateway::Charge.succeeded.sole.reference)
-    expect(ActionMailer::Base.deliveries.last.subject).to eq("We got your order #{order.reference}")
+    expect(PrintVendor::Job.count).to eq(1)
+    expect(row.print_job_id).to be_nil
   end
 
   it "does not charge again when the job is delivered twice" do
@@ -240,6 +416,49 @@ RSpec.describe Fulfillment, type: :model do
 
       expect(stored_run).to be_past_charge
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+  end
+
+  context "when the vendor rejects the job" do
+    let(:zine) { create_zine(title: "Misprint", page_count: 10) }
+
+    it "ends failed after one attempt" do
+      launch
+
+      work_off_due_jobs
+
+      expect(stored_run).to be_failed
+      expect(stored_run.error).to eq(:print_rejected)
+      expect(enqueued_jobs).to be_empty
+    end
+  end
+
+  context "when the vendor rejects the job after taking it" do
+    it "ends failed at the next poll" do
+      launch
+      work_off_due_jobs
+      PrintVendor.reject(PrintVendor::Job.sole.reference)
+
+      travel 31.seconds
+      work_off_due_jobs
+
+      expect(stored_run).to be_failed
+      expect(stored_run.error).to eq(:print_rejected)
+    end
+  end
+
+  context "when the vendor is unavailable" do
+    it "snags, is retried, and submits one job" do
+      PrintVendor.simulate_outage(calls: 1)
+      launch
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_snagged
+      expect(stored_run).to be_at_send_to_printer
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_waiting
+      expect(PrintVendor::Job.count).to eq(1)
     end
   end
 end

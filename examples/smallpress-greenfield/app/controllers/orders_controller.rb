@@ -1,5 +1,9 @@
 class OrdersController < ApplicationController
-  FAILURES = { card_declined: "The card was declined" }.freeze
+  FAILURES = {
+    card_declined: "The card was declined",
+    print_rejected: "The print vendor rejected the job",
+    print_overdue: "Printing took too long"
+  }.freeze
 
   def new
     @order = Order.new(card_token: "tok_visa")
@@ -39,6 +43,8 @@ class OrdersController < ApplicationController
 
   def status_message(fulfillment)
     if fulfillment.failed? then failure_message(fulfillment.error)
+    elsif fulfillment.past?(:await_print) then "Your zines are printed and waiting for a shipping label."
+    elsif fulfillment.past?(:send_to_printer) then "Your zines are being printed."
     elsif fulfillment.past?(:charge) then "Payment received. We are sending your zines to the printer."
     else "We are processing your payment."
     end
