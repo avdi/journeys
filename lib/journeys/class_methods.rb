@@ -539,7 +539,7 @@ module Journeys
         from_snapshot(Snapshot.new(
           cursor:    data["cursor"]&.to_sym,
           log:       Array(data["log"]),
-          error:     data["error"],
+          error:     data["reason"] ? data["error"].to_sym : data["error"],
           failed:    data.fetch("failed", false),
           members:   (data["members"] || {}).transform_keys(&:to_sym),
           version:   data.fetch("version", 1),
