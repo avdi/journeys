@@ -1,0 +1,47 @@
+require:
+  - rubocop/cop/journey/implicit_world
+  - rubocop/cop/journey/undeclared_world_read
+  - rubocop/cop/journey/enactment_action
+  - rubocop/cop/journey/raw_need_call
+  - rubocop/cop/journey/concierge_in_default
+  - rubocop/cop/journey/travel_in_journey_example
+  - rubocop/cop/journey/process_clock_assignment_in_spec
+
+AllCops:
+  NewCops: disable
+  SuggestExtensions: false
+  DisabledByDefault: true
+  Exclude:
+    - "db/schema.rb"
+    - "bin/**/*"
+    - "tmp/**/*"
+
+Journey/ImplicitWorld:
+  Enabled: true
+  JourneyModules: [Journeying, OrderJourney]
+  Include: ["app/**/*.rb"]
+
+Journey/UndeclaredWorldRead:
+  Enabled: true
+  ReadVerbs: [find_charge, find_label, find_job, status, for_order]
+  Include: ["app/**/*.rb"]
+
+Journey/EnactmentAction:
+  Enabled: true
+  Include: ["app/**/*.rb"]
+
+Journey/RawNeedCall:
+  Enabled: true
+  Include: ["app/**/*.rb"]
+
+Journey/ConciergeInDefault:
+  Enabled: true
+  Include: ["app/**/*.rb"]
+
+Journey/TravelInJourneyExample:
+  Enabled: true
+  Include: ["spec/**/*_spec.rb"]
+
+Journey/ProcessClockAssignmentInSpec:
+  Enabled: true
+  Include: ["spec/**/*.rb"]

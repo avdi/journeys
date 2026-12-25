@@ -1,5 +1,6 @@
 RSpec.describe PrintRun, type: :journey do
   provide(:line_item) { create_order.line_items.sole }
+  provide(:poll_interval) { 30 }
   given { { line_item_id: line_item.id, vendor: "staple-and-fold", report_to: tally } }
 
   let(:tally) { Journeys::Journey::Handle.new("PrintTally") }
@@ -41,6 +42,14 @@ RSpec.describe PrintRun, type: :journey do
     run = walk(:await_print, expect: be_waiting)
 
     expect(run.waiting_on.wake_at).to eq(clock.now + 30)
+  end
+
+  it "waits for as long as it is told to" do
+    provide poll_interval: 5
+
+    run = walk(:await_print, expect: be_waiting)
+
+    expect(run.waiting_on.wake_at).to eq(clock.now + 5)
   end
 
   it "asks about the job that was submitted, and waits again while it prints" do

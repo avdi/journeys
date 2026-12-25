@@ -8,4 +8,5 @@ gem "journeys", path: "../.."
 group :development, :test do
   gem "debug", platforms: %i[ mri ], require: "debug/prelude"
   gem "rspec-rails", "~> 8.0"
+  gem "rubocop", "~> 1.0", require: false
 end

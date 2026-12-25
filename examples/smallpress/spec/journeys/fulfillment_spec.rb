@@ -1,6 +1,7 @@
 RSpec.describe Fulfillment, type: :journey do
   provide(:order) { create_order(total_cents: 1600) }
   provide(:line_item) { order.line_items.sole }
+  provide(:poll_interval) { 30 }
   given { { order_id: order.id } }
 
   let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
@@ -336,6 +337,17 @@ RSpec.describe Fulfillment, type: :journey do
       walk(:ship)
 
       expect(order.reload).to have_attributes(label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
+    end
+  end
+
+  passthrough :time_shipped do
+    it "files the shipment under the time it shipped" do
+      retrace(to: :ship)
+      provide buy_label: :bought, bought_label: purchased_label
+
+      run = continue
+
+      expect(run).to have_enacted(:record_shipment).with(order_id: order.id, label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: be_within(1.minute).of(Time.current))
     end
   end
 

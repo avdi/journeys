@@ -17,6 +17,15 @@ RSpec.describe Checkout, type: :journey do
       .with(order_id: order.id, amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
   end
 
+  it "charges what the order came to, whatever the table says" do
+    provide order: Order.new(id: 7, total_cents: 2400, card_token: "tok_amex")
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = walk(:charge, given: { order_id: 7 }, expect: :confirm)
+
+    expect(run).to have_enacted(:charge_card).with(order_id: 7, amount_cents: 2400, card_token: "tok_amex", idempotency_key: "SP-000007")
+  end
+
   it "files the gateway's charge id on the order" do
     provide charge_card: :charged, charge_id: "ch_123"
 

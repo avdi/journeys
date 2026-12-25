@@ -20,7 +20,13 @@ class Cancellation
 
   stage def void
     label = need(:label, order.reference)
-    void_label(order_id:, label_id: label.id) if label
+    void_unless_already_void(label) if label
+  end
+
+  def void_unless_already_void(label)
+    void_label(order_id:, label_id: label.id)
+  rescue ActiveRecord::RecordNotFound
+    nil
   end
 
   stage def close
@@ -45,11 +51,7 @@ class Cancellation
   end
 
   docket unique_by: :order_id, to: Symbol
-  transact def void_label!(order_id:, label_id:)
-    carrier.void_label(label_id).then { :voided }
-  rescue ActiveRecord::RecordNotFound
-    :already_void
-  end
+  transact def void_label!(order_id:, label_id:) = carrier.void_label(label_id).then { :voided }
 
   docket given: { cancelled_at: Time }
   enact def record_cancellation!(order_id:, cancelled_at:) = orders.find(order_id).record_cancellation(cancelled_at)
