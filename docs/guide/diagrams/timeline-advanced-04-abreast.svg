@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 616" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">Five print runs, each waiting 3 s on the vendor, under two outfits</title>
+<desc id="desc">Two panels over one axis of 16.5 seconds. the outfit the app boots with: finished after 15.8 s. PrintRun 1 submit at 0 s, waits until 3 s, then asks: done; PrintRun 2 submit at 3 s, waits until 6 s, then asks: done; PrintRun 3 submit at 6 s, waits until 9 s, then asks: done; PrintRun 4 submit at 9 s, waits until 12 s, then asks: done; PrintRun 5 submit at 12 s, waits until 15 s, then asks: done. Fulfillment, stage print lasts from 0 s to 15 s. the fiber outfit: finished after 3.8 s. PrintRun 1 submit at 0 s, waits until 3 s, then asks: done; PrintRun 2 submit at 0 s, waits until 3 s, then asks: done; PrintRun 3 submit at 0 s, waits until 3 s, then asks: done; PrintRun 4 submit at 0 s, waits until 3 s, then asks: done; PrintRun 5 submit at 0 s, waits until 3 s, then asks: done. Fulfillment, stage print lasts from 0 s to 3 s.</desc>
+<rect width="1000" height="616" fill="#fbfbf8"/>
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#2f6f9f" stroke-width="3"/></pattern></defs>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Five print runs, each waiting 3 s on the vendor, under two outfits</text>
+<line x1="250.0" y1="82" x2="250.0" y2="576" stroke="#e2e2e2"/>
+<text x="250.0" y="596" text-anchor="middle" font-size="13" fill="#555555" font-weight="normal" font-style="normal">0 s</text>
+<line x1="379.1" y1="82" x2="379.1" y2="576" stroke="#e2e2e2"/>
+<text x="379.1" y="596" text-anchor="middle" font-size="13" fill="#555555" font-weight="normal" font-style="normal">3 s</text>
+<line x1="508.2" y1="82" x2="508.2" y2="576" stroke="#e2e2e2"/>
+<text x="508.2" y="596" text-anchor="middle" font-size="13" fill="#555555" font-weight="normal" font-style="normal">6 s</text>
+<line x1="637.3" y1="82" x2="637.3" y2="576" stroke="#e2e2e2"/>
+<text x="637.3" y="596" text-anchor="middle" font-size="13" fill="#555555" font-weight="normal" font-style="normal">9 s</text>
+<line x1="766.4" y1="82" x2="766.4" y2="576" stroke="#e2e2e2"/>
+<text x="766.4" y="596" text-anchor="middle" font-size="13" fill="#555555" font-weight="normal" font-style="normal">12 s</text>
+<line x1="895.5" y1="82" x2="895.5" y2="576" stroke="#e2e2e2"/>
+<text x="895.5" y="596" text-anchor="middle" font-size="13" fill="#555555" font-weight="normal" font-style="normal">15 s</text>
+<line x1="250" y1="576" x2="960" y2="576" stroke="#888888"/>
+<text x="20" y="72" text-anchor="start" font-size="14" fill="#222222" font-weight="bold" font-style="normal">the outfit the app boots with: finished after 15.8 s</text>
+<text x="20" y="112" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 1</text>
+<rect x="250.0" y="100" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="290.6" y="100" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="314.6" y="112" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="247.0" y="96" width="6" height="24" fill="#222222"/>
+<text x="241.0" y="112" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="376.1" y="96" width="6" height="24" fill="#222222"/>
+<text x="388.1" y="112" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="144" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 2</text>
+<rect x="379.1" y="132" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="419.7" y="132" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="443.7" y="144" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="376.1" y="128" width="6" height="24" fill="#222222"/>
+<text x="370.1" y="144" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="505.2" y="128" width="6" height="24" fill="#222222"/>
+<text x="517.2" y="144" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="176" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 3</text>
+<rect x="508.2" y="164" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="548.8" y="164" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="572.8" y="176" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="505.2" y="160" width="6" height="24" fill="#222222"/>
+<text x="499.2" y="176" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="634.3" y="160" width="6" height="24" fill="#222222"/>
+<text x="646.3" y="176" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="208" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 4</text>
+<rect x="637.3" y="196" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="677.8" y="196" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="701.8" y="208" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="634.3" y="192" width="6" height="24" fill="#222222"/>
+<text x="628.3" y="208" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="763.4" y="192" width="6" height="24" fill="#222222"/>
+<text x="775.4" y="208" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="240" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 5</text>
+<rect x="766.4" y="228" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="807.0" y="228" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="831.0" y="240" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="763.4" y="224" width="6" height="24" fill="#222222"/>
+<text x="757.4" y="240" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="892.5" y="224" width="6" height="24" fill="#222222"/>
+<text x="904.5" y="240" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="283" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">Fulfillment, stage print</text>
+<rect x="250.0" y="268" width="645.5" height="20" fill="#e9e4d4" stroke="#8a6d3b" stroke-width="2"/>
+<text x="905.5" y="283" text-anchor="start" font-size="13" fill="#8a6d3b" font-weight="bold" font-style="normal">15 s</text>
+<text x="20" y="334" text-anchor="start" font-size="14" fill="#222222" font-weight="bold" font-style="normal">the fiber outfit: finished after 3.8 s</text>
+<text x="20" y="374" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 1</text>
+<rect x="250.0" y="362" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="290.6" y="362" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="314.6" y="374" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="247.0" y="358" width="6" height="24" fill="#222222"/>
+<text x="241.0" y="374" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="376.1" y="358" width="6" height="24" fill="#222222"/>
+<text x="388.1" y="374" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="406" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 2</text>
+<rect x="250.0" y="394" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="290.6" y="394" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="314.6" y="406" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="247.0" y="390" width="6" height="24" fill="#222222"/>
+<text x="241.0" y="406" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="376.1" y="390" width="6" height="24" fill="#222222"/>
+<text x="388.1" y="406" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="438" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 3</text>
+<rect x="250.0" y="426" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="290.6" y="426" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="314.6" y="438" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="247.0" y="422" width="6" height="24" fill="#222222"/>
+<text x="241.0" y="438" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="376.1" y="422" width="6" height="24" fill="#222222"/>
+<text x="388.1" y="438" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="470" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 4</text>
+<rect x="250.0" y="458" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="290.6" y="458" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="314.6" y="470" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="247.0" y="454" width="6" height="24" fill="#222222"/>
+<text x="241.0" y="470" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="376.1" y="454" width="6" height="24" fill="#222222"/>
+<text x="388.1" y="470" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="502" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">PrintRun 5</text>
+<rect x="250.0" y="490" width="129.1" height="16" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.2" fill-opacity="0.55"/>
+<rect x="290.6" y="490" width="48" height="16" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="314.6" y="502" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits</text>
+<rect x="247.0" y="486" width="6" height="24" fill="#222222"/>
+<text x="241.0" y="502" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="376.1" y="486" width="6" height="24" fill="#222222"/>
+<text x="388.1" y="502" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">asks: done</text>
+<text x="20" y="545" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">Fulfillment, stage print</text>
+<rect x="250.0" y="530" width="129.1" height="20" fill="#e9e4d4" stroke="#8a6d3b" stroke-width="2"/>
+<text x="389.1" y="545" text-anchor="start" font-size="13" fill="#8a6d3b" font-weight="bold" font-style="normal">3 s</text>
+</svg>

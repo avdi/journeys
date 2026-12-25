@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 597" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">detach and rejoin: three print runs leave the party at print and come back to it</title>
+<desc id="desc">A party labelled Fulfillment walks one road to a signpost marked print. There Fulfillment waits while 4 side paths leave, each with the stops submit and await_print. PrintRun for Moss Atlas goes to staple-and-fold and comes back to rejoin. PrintRun for Misprint goes to staple-and-fold and is turned back, failed: print_rejected. PrintRun for Misprint, sent elsewhere goes to perfect-bound-press and comes back to rejoin. PrintRun for Night Bus goes to staple-and-fold and comes back to rejoin. The paths meet at a signpost marked rejoin, and the party walks on to ship.</desc>
+<rect width="1180" height="597" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">detach and rejoin: three print runs leave the party at print and come back to it</text>
+<path d="M 0 345 L 290 345" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+<path d="M 900 345 L 1160 345" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+<path d="M 290 345 C 360 345, 330 153, 390 153 L 800 153 C 860 153, 830 345, 900 345" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<rect x="401" y="103" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="418" cy="92" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 418 101 L 418 127 M 418 127 l -8 26 M 418 127 l 9 26 M 418 109 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="440" y="111" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">PrintRun</text>
+<text x="440" y="128" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">Moss Atlas</text>
+<circle cx="550" cy="153" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="550" y="177" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<circle cx="770" cy="153" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="770" y="177" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">await_print</text>
+<rect x="636" y="109" width="48" height="28" fill="#e9e4d4" stroke="#222222" stroke-width="1.8"/>
+<path d="M 630 109 L 660 91 L 690 109 z" fill="#ffffff" stroke="#222222" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="654" y="121" width="12" height="16" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<text x="660" y="83" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">staple-and-fold</text>
+<path d="M 290 345 C 360 345, 330 281, 390 281 L 660 281" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<rect x="401" y="231" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="418" cy="220" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 418 229 L 418 255 M 418 255 l -8 26 M 418 255 l 9 26 M 418 237 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="440" y="239" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">PrintRun</text>
+<text x="440" y="256" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">Misprint</text>
+<circle cx="550" cy="281" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="550" y="305" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<rect x="636" y="237" width="48" height="28" fill="#e9e4d4" stroke="#222222" stroke-width="1.8"/>
+<path d="M 630 237 L 660 219 L 690 237 z" fill="#ffffff" stroke="#222222" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="654" y="249" width="12" height="16" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<text x="660" y="211" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">staple-and-fold</text>
+<path d="M 652 273 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="660" y="309" text-anchor="middle" font-size="13" fill="#c0392b" font-weight="normal" font-style="normal">failed: print_rejected</text>
+<path d="M 290 345 C 360 345, 330 409, 390 409 L 800 409 C 860 409, 830 345, 900 345" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<rect x="401" y="359" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="418" cy="348" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 418 357 L 418 383 M 418 383 l -8 26 M 418 383 l 9 26 M 418 365 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="440" y="367" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">PrintRun</text>
+<text x="440" y="384" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">Misprint, sent elsewhere</text>
+<circle cx="550" cy="409" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="550" y="433" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<circle cx="770" cy="409" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="770" y="433" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">await_print</text>
+<rect x="636" y="365" width="48" height="28" fill="#e9e4d4" stroke="#222222" stroke-width="1.8"/>
+<path d="M 630 365 L 660 347 L 690 365 z" fill="#ffffff" stroke="#222222" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="654" y="377" width="12" height="16" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<text x="660" y="339" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">perfect-bound-press</text>
+<path d="M 290 345 C 360 345, 330 537, 390 537 L 800 537 C 860 537, 830 345, 900 345" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<rect x="401" y="487" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="418" cy="476" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 418 485 L 418 511 M 418 511 l -8 26 M 418 511 l 9 26 M 418 493 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="440" y="495" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">PrintRun</text>
+<text x="440" y="512" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">Night Bus</text>
+<circle cx="550" cy="537" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="550" y="561" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<circle cx="770" cy="537" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="770" y="561" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">await_print</text>
+<rect x="636" y="493" width="48" height="28" fill="#e9e4d4" stroke="#222222" stroke-width="1.8"/>
+<path d="M 630 493 L 660 475 L 690 493 z" fill="#ffffff" stroke="#222222" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="654" y="505" width="12" height="16" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<text x="660" y="467" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">staple-and-fold</text>
+<rect x="26" y="295" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="43" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 43 293 L 43 319 M 43 319 l -8 26 M 43 319 l 9 26 M 43 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="56" y="295" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="73" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 73 293 L 73 319 M 73 319 l -8 26 M 73 319 l 9 26 M 73 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="86" y="295" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="103" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 103 293 L 103 319 M 103 319 l -8 26 M 103 319 l 9 26 M 103 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="116" y="295" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="133" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 133 293 L 133 319 M 133 319 l -8 26 M 133 319 l 9 26 M 133 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="88" y="261" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">Fulfillment</text>
+<line x1="270" y1="345" x2="270" y2="249" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="239.0" y="227" width="62.0" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="270" y="244" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">print</text>
+<rect x="209" y="295" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="226" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 226 293 L 226 319 M 226 319 l -8 26 M 226 319 l 9 26 M 226 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="226" y="369" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">Fulfillment waits here</text>
+<line x1="920" y1="345" x2="920" y2="249" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="884.8" y="227" width="70.4" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="920" y="244" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">rejoin</text>
+<rect x="948" y="295" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="965" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 965 293 L 965 319 M 965 319 l -8 26 M 965 319 l 9 26 M 965 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="978" y="295" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="995" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 995 293 L 995 319 M 995 319 l -8 26 M 995 319 l 9 26 M 995 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="1008" y="295" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="1025" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 1025 293 L 1025 319 M 1025 319 l -8 26 M 1025 319 l 9 26 M 1025 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="1038" y="295" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="1055" cy="284" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 1055 293 L 1055 319 M 1055 319 l -8 26 M 1055 319 l 9 26 M 1055 301 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1010" y="261" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">Fulfillment</text>
+<circle cx="1110" cy="345" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="1110" y="323" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">ship</text>
+</svg>

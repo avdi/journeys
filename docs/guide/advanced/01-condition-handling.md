@@ -157,7 +157,7 @@ wanted the order cancelled.
 by `stage :reprint`. When it finishes, the run goes on to the stage after
 `print`, which is `ship`.
 
-<!-- diagram: route-map : the itinerary of Fulfillment as a line with stops embark, charge, confirm, print, ship, send_shipping_notice, arrive. From the stop "print" a loop trail leaves and returns to it, labelled "PrintRun at staple-and-fold" with stops submit and await_print. From "print" a side track leads to a stop "reprint" drawn off the main line, and rejoins the main line at "ship"; the side track is labelled "print_rejected, or a third outage". From "reprint" a second loop trail leaves and returns, labelled "PrintRun at perfect-bound-press", with stops submit and await_print. From "print" and from "reprint" a short dead-end spur each, labelled "call_off: start_cancellation, fail". -->
+![Route map of Fulfillment: print excurses a PrintRun at staple-and-fold, a side track leads to the diversion reprint and its PrintRun at perfect-bound-press, and rejoins at ship](../diagrams/route-advanced-01-fallback.svg)
 
 ### `rescue ChildFailed`
 

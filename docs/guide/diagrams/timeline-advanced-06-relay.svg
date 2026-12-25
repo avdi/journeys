@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 478" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">An excursion comes back to its parent; a relay does not</title>
+<desc id="desc">excurse: Fulfillment, stage ship runs ship begins, then (waits for its child), then ship goes on and ends; LabelPurchase runs buy and ends; an arrow marked excurse goes from Fulfillment, stage ship to LabelPurchase; an arrow marked the label goes from LabelPurchase to Fulfillment, stage ship. relay: Checkout runs charge, then confirm, then hand_over and ends, arrived, succeeded; Fulfillment runs print, then ship, then send_shipping_notice and ends; an arrow marked relay goes from Checkout to Fulfillment. A bracket marks all of it as one drive.</desc>
+<rect width="1000" height="478" fill="#fbfbf8"/>
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#2f6f9f" stroke-width="3"/></pattern></defs>
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/></marker></defs>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">An excursion comes back to its parent; a relay does not</text>
+<text x="20" y="70" text-anchor="start" font-size="16" fill="#222222" font-weight="bold" font-style="normal">excurse</text>
+<text x="215" y="70" text-anchor="start" font-size="13" fill="#555555" font-weight="normal" font-style="italic">the parent waits for its child and goes on afterwards</text>
+<text x="20" y="113" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">Fulfillment, stage ship</text>
+<rect x="244.8" y="94" width="178.8" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="334.2" y="112" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">ship begins</text>
+<rect x="423.6" y="94" width="223.5" height="28" fill="url(#hatch)" stroke="#2f6f9f" stroke-width="1.6" fill-opacity="0.55"/>
+<rect x="462.79999999999995" y="99" width="145.2" height="18" fill="#fbfbf8" stroke="#2f6f9f" stroke-width="1.2"/>
+<text x="535.4" y="112" text-anchor="middle" font-size="12" fill="#2f6f9f" font-weight="normal" font-style="normal">waits for its child</text>
+<rect x="647.1" y="94" width="178.8" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="736.5" y="112" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">ship goes on</text>
+<line x1="825.9" y1="89" x2="825.9" y2="127" stroke="#222222" stroke-width="5"/>
+<text x="20" y="175" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">LabelPurchase</text>
+<rect x="423.6" y="156" width="223.5" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="535.4" y="174" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">buy</text>
+<line x1="647.1" y1="151" x2="647.1" y2="189" stroke="#222222" stroke-width="5"/>
+<line x1="423.6" y1="124" x2="423.6" y2="154" stroke="#222222" stroke-width="2" marker-end="url(#arrowhead)"/>
+<text x="432.6" y="143" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">excurse</text>
+<line x1="647.1" y1="154" x2="647.1" y2="124" stroke="#222222" stroke-width="2" marker-end="url(#arrowhead)"/>
+<text x="656.1" y="143" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">the label</text>
+<text x="20" y="244" text-anchor="start" font-size="16" fill="#222222" font-weight="bold" font-style="normal">relay</text>
+<text x="215" y="244" text-anchor="start" font-size="13" fill="#555555" font-weight="normal" font-style="italic">the first journey is finished, and nobody waits</text>
+<text x="20" y="287" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">Checkout</text>
+<rect x="244.8" y="268" width="104.3" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="297.0" y="286" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">charge</text>
+<rect x="349.1" y="268" width="104.3" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="401.3" y="286" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">confirm</text>
+<rect x="453.4" y="268" width="104.3" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="505.6" y="286" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">hand_over</text>
+<line x1="557.7" y1="263" x2="557.7" y2="301" stroke="#222222" stroke-width="5"/>
+<text x="569.7" y="287" text-anchor="start" font-size="13" fill="#555555" font-weight="normal" font-style="italic">arrived, succeeded</text>
+<text x="20" y="349" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">Fulfillment</text>
+<rect x="557.7" y="330" width="104.3" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="609.9" y="348" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">print</text>
+<rect x="662.0" y="330" width="104.3" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="714.2" y="348" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">ship</text>
+<rect x="766.3" y="330" width="163.9" height="28" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="848.3" y="348" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">send_shipping_notice</text>
+<line x1="930.2" y1="325" x2="930.2" y2="363" stroke="#222222" stroke-width="5"/>
+<line x1="557.7" y1="298" x2="557.7" y2="328" stroke="#222222" stroke-width="2" marker-end="url(#arrowhead)"/>
+<text x="566.7" y="317" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">relay</text>
+<path d="M 244.8 372 l 0 10 L 930.2 382 l 0 -10" fill="none" stroke="#8a6d3b" stroke-width="2.5"/>
+<text x="587.5" y="400" text-anchor="middle" font-size="14" fill="#8a6d3b" font-weight="bold" font-style="normal">one drive</text>
+<line x1="215" y1="438" x2="960" y2="438" stroke="#888888" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+<text x="960" y="460" text-anchor="end" font-size="13" fill="#555555" font-weight="normal" font-style="italic">time</text>
+</svg>

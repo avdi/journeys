@@ -149,7 +149,7 @@ sequenceDiagram
     D-->>F: all five are home
 ```
 
-<!-- diagram: timeline : two panels stacked, sharing one horizontal time axis in seconds marked 0, 3, 6, 9, 12, 15. The upper panel is titled "the outfit the app boots with: 15.8 s" and has five rows labelled "PrintRun 1" to "PrintRun 5". Each row has a short tick labelled "submit" followed by a bar three seconds long labelled "waits", then a tick labelled "asks: done". The rows are staggered: row 1 occupies 0 to 3, row 2 occupies 3 to 6, row 3 occupies 6 to 9, row 4 occupies 9 to 12, row 5 occupies 12 to 15, so the bars form a staircase. The lower panel is titled "the fiber outfit: 3.8 s" and has the same five rows; here all five "submit" ticks are stacked at 0, all five "waits" bars span 0 to 3 one above another, and all five "asks: done" ticks are stacked at 3. Below both panels a single row labelled "Fulfillment, stage print" spans the full width of its panel: 0 to 15 in the upper, 0 to 3 in the lower. -->
+![Timeline: under the outfit the app boots with, five three-second waits follow one another for 15 seconds; under the fiber outfit they overlap in 3](../diagrams/timeline-advanced-04-abreast.svg)
 
 The two keywords travel as a pair. The conveyance alone is refused:
 

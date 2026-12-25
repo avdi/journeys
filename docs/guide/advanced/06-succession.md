@@ -328,7 +328,7 @@ This is the difference from an excursion (the
 excurses waits for its child and goes on afterwards, with the child's outcome
 in hand. A journey that relays has nothing left to do, and nobody waits.
 
-<!-- diagram: timeline : two rows over one time axis. Top row "excurse": a bar "Fulfillment, stage ship" that starts, pauses while a nested bar "LabelPurchase" runs beneath it, then resumes and ends. Bottom row "relay": a bar "Checkout" with segments charge, confirm, hand_over that ends, and a bar "Fulfillment" with segments print, ship, send_shipping_notice that begins at the instant Checkout ends, with an arrow labelled "relay" from the end of Checkout to the start of Fulfillment. A bracket under the bottom row spans both bars and is labelled "one drive". -->
+![Timeline: an excursing Fulfillment waits for LabelPurchase and goes on; a Checkout that relays ends, and Fulfillment carries on in the same drive](../diagrams/timeline-advanced-06-relay.svg)
 
 ## A fresh log
 
