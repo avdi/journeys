@@ -426,6 +426,21 @@ parent decides: here it hands over one more effect and then fails for the same
 reason. A child's snag or wait is not a `ChildFailed` and does not reach the
 `rescue`.
 
+The parent's journey group states the handover by its name. The example
+supplies no `cancellations`, and no `Cancellation` is started.
+
+<!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-09 -->
+```ruby
+    it "starts a cancellation of the order when the print run fails" do
+      retrace(to: :print)
+      provide(:submit_print_job) { raise PrintVendor::Rejected }
+
+      run = continue(expect: be_failed)
+
+      expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
+    end
+```
+
 The cancellation finds the fulfillment over, leaves it, and goes on to refund.
 The two ways into a `Cancellation`, the customer's button and a failed print,
 run the same four stages.
@@ -577,22 +592,8 @@ retry.
 
 ### An enactment off the main route
 
-The parent's journey group states that a failed print run hands over
-`start_cancellation`.
-
-<!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-09 -->
-```ruby
-    it "starts a cancellation of the order when the print run fails" do
-      retrace(to: :print)
-      provide(:submit_print_job) { raise PrintVendor::Rejected }
-
-      run = continue(expect: be_failed)
-
-      expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
-    end
-```
-
-The real action needs an example too. `start_cancellation` is handed over only
+The example of `start_cancellation` above states the handover. The real
+action needs an example too. `start_cancellation` is handed over only
 when a print run fails, so the default travelog never reaches it. A
 `passthrough` group generates an example that retraces the default travelog
 with the seam open and requires the seam to be crossed; for this enactment

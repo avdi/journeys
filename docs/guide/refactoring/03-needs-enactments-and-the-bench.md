@@ -6,9 +6,10 @@ call to the gateway, a call to the job queue. Each is then named where it
 stands, and the name is then moved to the class as a declaration. The order
 the journey reads becomes a `need`. The classes it calls become `companion`s.
 The hand-off to the print job becomes an `enact`, and the charge becomes a
-`transact`. With the dealings named, the journey's spec moves to the test
-bench, which answers needs and records effects without stubs. The behaviour of
-the app does not change.
+`transact`. Each name is followed by an example from the journey's spec,
+rewritten to use it: a stub or a row gives way to an answer by name. The
+examples run on the gem's test bench, which is met one handle at a time. The
+behaviour of the app does not change.
 
 ## The stage reads the world
 
@@ -82,28 +83,99 @@ end
 ```
 
 In the app nothing else answers, so the block runs and the stage behaves as it
-did. On the test bench, later in this chapter, a spec answers the name:
-
-```ruby
-provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
-```
-
-The stage then gets that order, and `Order.find` is not called. With the bare
-`Order.find(@order_id)` in the stage the same spec is refused, because nothing
-reads what it provided:
-
-```
-provision_unread :order — nothing ever read it
-```
+did.
 
 A need is asked each time the line runs, and keeps nothing. Two asks are two
 `find`s.
+
+### A spec answers the name
+
+Chapter 2 has an example for a declined card. Against the stage that calls
+`Order.find`, it reads:
+
+```ruby
+RSpec.describe Fulfillment do
+  let(:order) { create_order(total_cents: 1600) }
+
+  context "when the card is declined" do
+    before { allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::CardDeclined) }
+
+    it "fails, for the reason the journey declares" do
+      run = Fulfillment.new(order_id: order.id).traverse
+
+      expect(run).to be_failed
+      expect(run).to be_over
+      expect(run.error).to eq(:card_declined)
+    end
+  end
+end
+```
+
+`create_order` writes a customer, a zine, a line item and an order. The
+example reads a total and a card token from them. The rows are there so that
+`Order.find` has something to return.
+
+With the read named, a spec can answer the name instead. The gem's RSpec
+support for journeys is called the test bench. `rails_helper.rb` loads it.
+
+<!-- snippet: examples/smallpress/spec/rails_helper.rb @ refactor-03 -->
+```ruby
+require "journeys/rspec"
+
+JourneyTestBenchSupport.configure { }
+```
+
+`configure` is where an app registers answers that every journey spec starts
+with. Smallpress has none, but the bench requires the call.
+
+A group tagged `type: :journey` runs on the bench. The same example, on the
+bench:
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  before { allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::CardDeclined) }
+
+  it "fails, for the reason the journey declares" do
+    provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+
+    run = walk(:charge, given: { order_id: 7 }, expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
+  end
+end
+```
+
+- **`provide(:order) { ... }`** answers the need named `order`. The stage gets
+  the block's value, and the need's own block, with its `Order.find`, does not
+  run.
+- **`given:`** names the arguments the journey under test is built with. The
+  example does not call `Fulfillment.new`.
+- **`walk(:charge, expect: be_failed)`** drives a new run up to the `charge`
+  stage, then runs that one stage. `expect:` states how the stage must end:
+  the name of the stage the run moves to, or `be_snagged`, or `be_failed`.
+
+No row is created. Order 7 does not exist, and the order the stage charges
+was never saved. The gateway is still stubbed; the next section deals with
+it.
+
+The seam is the name, and not the constant `Order`. Put the bare
+`Order.find(@order_id)` back in the stage, give it a row to find, and the
+bench refuses the example, because nothing read what it provided:
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  provision_unread :order — nothing ever read it
+```
+
+A run of a journey group ends with a report headed `== Journey sweep ==`. It
+lists what the examples have not walked yet, and it does not fail the suite.
+The bench section below reads it.
 
 ## Collaborators get names
 
 The stages name three classes: `Order`, `PaymentGateway` and
 `SubmitPrintJobJob`. A spec that wants a gateway that declines has to stub the
-constant, as the spec of chapter 2 did.
+constant, as the example above still does.
 
 `companion(:name) { default }` is a class macro. It defines a private method
 of that name, which returns the collaborator. The block is the default.
@@ -127,31 +199,62 @@ companion(:print_queue) { SubmitPrintJobJob }
 `Order` is a companion too, named `orders`, because the journey calls `find`
 on it.
 
-In the app each method returns its default. On the bench a spec puts another
-object in a companion's place by name, with `accompany`:
+In the app each method returns its default.
+
+### A spec supplies the companion
+
+On the bench a companion is only what the spec supplies. The example of the
+last section, unchanged, now stops at `gateway.charge`:
+
+```
+Journeys::Journey::UnmetCompanion:
+  companion :gateway for Fulfillment: nothing on this isolated scout answers it; register bench.companion(:gateway) { … } in JourneyTestBenchSupport.configure, or accompany(:gateway) { … }
+```
+
+Its stub is still on `PaymentGateway`, and the stage no longer goes there.
+The bench calls the run it drives a scout. `accompany` puts an object in a
+companion's place by name:
 
 ```ruby
-it "fails when the card is declined" do
-  declining = Class.new { def self.charge(**) = raise(PaymentGateway::CardDeclined) }
-  accompany(:gateway) { declining }
+RSpec.describe Fulfillment, type: :journey do
+  it "fails, for the reason the journey declares" do
+    declining = Class.new { def self.charge(**) = raise(PaymentGateway::CardDeclined) }
+    accompany(:gateway) { declining }
+    provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
 
-  run = walk(:charge, expect: be_failed)
+    run = walk(:charge, given: { order_id: 7 }, expect: be_failed)
 
-  expect(run.error).to eq(:card_declined)
+    expect(run.error).to eq(:card_declined)
+  end
 end
 ```
 
-`walk(:charge, expect: be_failed)` runs the `charge` stage and states how it
-must end; the bench section below has the rest of its vocabulary.
-
-A companion that no spec accompanies is not there. The same example without
-the `accompany` line stops at `gateway.charge` with
-`Journeys::Journey::UnmetCompanion`, and the real gateway is not called.
+The gateway of this example is a class with one method. No constant is
+stubbed, no row is written, and the real gateway is not called.
 
 ## The hand-off is an `enact`
 
 `send_to_printer` changes the world: it puts a job on the queue. Nothing in
-the run says that it did. A spec learns of it by reading the queue.
+the run says that it did. A spec learns of it by reading the queue, as
+chapter 2's does:
+
+```ruby
+RSpec.describe Fulfillment do
+  let(:order) { create_order(total_cents: 1600) }
+
+  before { allow(PaymentGateway).to receive(:charge).and_return("ch_123") }
+
+  it "hands a charged order to the printer" do
+    run = Fulfillment.new(order_id: order.id).traverse
+
+    expect(run).to be_succeeded
+    expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
+  end
+end
+```
+
+The claim is about Active Job's test queue, and holds for as long as the
+hand-off is a job of that class.
 
 `enact(:name, key: value) { |key:| ... }`, called in a stage, hands an effect
 to the world under a name. The keywords are the payload. The block is the
@@ -171,11 +274,33 @@ run.enacted?(:request_printing)   # => true
 ```
 
 On the bench the action is not run. The handover is recorded with its
-payload, and the spec reads the record:
+payload, and the example reads the record:
 
 ```ruby
-expect(run).to have_enacted(:request_printing).with(order_id: 7)
+RSpec.describe Fulfillment, type: :journey do
+  it "hands a charged order to the printer" do
+    order = create_order(total_cents: 1600)
+    provide(:order) { order }
+    accompany(:gateway) { PaymentGateway }
+
+    run = walk(:send_to_printer, given: { order_id: order.id }, expect: :arrive)
+
+    expect(run).to have_enacted(:request_printing).with(order_id: order.id)
+    expect(SubmitPrintJobJob).not_to have_been_enqueued
+  end
+end
 ```
+
+**`have_enacted(:name).with(...)`** reads the record of effects handed over.
+The example states what the journey decided: which effect, with which
+payload. It supplies no `print_queue`, and none is asked for, because the
+block did not run. The last line is there to show that; an example would not
+keep it.
+
+`walk(:send_to_printer)` runs `charge` on its way. That stage still pays and
+files the payment itself, so the example gives it a saved order and the real
+gateway, which in this app is a simulation. The section on `transact` removes
+both.
 
 The name is a symbol, and Ruby does not check a symbol. This stage runs, and
 enqueues the job:
@@ -208,6 +333,8 @@ the same parameters. The declaration generates a second method without the
 bang, `request_printing`, and that is the one the stage calls. The generated
 method does what the inline `enact` did: it hands the action over under the
 name `:request_printing`, with the keywords as the payload.
+
+The example above passes unchanged: the name and the payload are the same.
 
 A misspelt call is now a call to a method that does not exist.
 
@@ -294,6 +421,67 @@ PaymentGateway::Charge.succeeded.count
 The stage calls `charge_card(...)` as it called the `enact`. The call now
 returns `:charged`, on the first ask and on every later one.
 
+### A spec provides the receipt
+
+Chapter 2's example of the charge stubs the gateway and asks the stub what it
+received:
+
+```ruby
+RSpec.describe Fulfillment do
+  let(:order) { create_order(total_cents: 1600) }
+
+  before { allow(PaymentGateway).to receive(:charge).and_return("ch_123") }
+
+  it "charges the order total to the card" do
+    Fulfillment.new(order_id: order.id).traverse
+
+    expect(PaymentGateway).to have_received(:charge).with(amount_cents: 1600, card_token: "tok_visa")
+  end
+end
+```
+
+On the bench a `transact` is not run. The spec provides its receipt, by the
+name of the effect, and the handover is recorded as an `enact`'s is:
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  it "charges the order total to the card" do
+    provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+    provide charge_card: :charged
+
+    run = walk(:charge, given: { order_id: 7 }, expect: :send_to_printer)
+
+    expect(run).to have_enacted(:charge_card).with(order_id: 7, amount_cents: 1600, card_token: "tok_visa")
+  end
+end
+```
+
+`provide charge_card: :charged` is `provide(:charge_card) { :charged }`. The
+gateway is neither stubbed nor accompanied, because the action that calls it
+does not run. The order is unsaved again, because the stage no longer files
+anything on it.
+
+The example of the printer loses its row and its gateway in the same way:
+
+```ruby
+it "hands a charged order to the printer" do
+  provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+  provide charge_card: :charged
+
+  run = walk(:send_to_printer, given: { order_id: 7 }, expect: :arrive)
+
+  expect(run).to have_enacted(:request_printing).with(order_id: 7)
+end
+```
+
+A `transact` that is asked and not provided fails the example. Without the
+`provide charge_card:` line:
+
+```
+Journeys::Journey::UnmetNeed:
+  unprovided transact :charge_card for Fulfillment — provide its answer, or pass it through
+```
+
 `docket to: Symbol` sets options for the declaration that follows it. `to:`
 names the type of the receipt and is required. A receipt records that
 something was done, and is kept small on purpose: it is an `Integer`, a
@@ -335,6 +523,8 @@ order = self.order
 `self.` is there because the stage assigns a local variable of the same name.
 The stage takes the value once and uses it twice, since each call of the
 method is an ask.
+
+The name has not changed, so the examples above pass as they stand.
 
 ## The journey, declared
 
@@ -438,17 +628,10 @@ journey updates its own copy of the row.
 
 ## The test bench
 
-The bench is the gem's RSpec support for journeys. `rails_helper.rb` loads it.
-
-<!-- snippet: examples/smallpress/spec/rails_helper.rb @ refactor-03 -->
-```ruby
-require "journeys/rspec"
-
-JourneyTestBenchSupport.configure { }
-```
-
-`configure` is where an app registers answers that every journey spec starts
-with. Smallpress has none, but the bench requires the call.
+The sections above met the bench one handle at a time: `provide` for a need,
+`accompany` for a companion, `have_enacted` for an effect, `provide` again for
+a `transact`. This section gathers the rules and adds what a whole spec file
+wants.
 
 A group tagged `type: :journey` runs on the bench. Inside such a group:
 
@@ -475,53 +658,11 @@ flowchart LR
     end
 ```
 
-### The spec before
+### The group states it once
 
-At `refactor-02` the journey's spec stubbed the gateway, created rows, and
-read the rows and the job queue back.
-
-<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-02 -->
-```ruby
-RSpec.describe Fulfillment do
-  let(:order) { create_order(total_cents: 1600) }
-
-  before { allow(PaymentGateway).to receive(:charge).and_return("ch_123") }
-
-  it "charges the order total to the card" do
-    Fulfillment.new(order).traverse
-
-    expect(PaymentGateway).to have_received(:charge).with(amount_cents: 1600, card_token: "tok_visa")
-  end
-
-  it "marks the order paid, then hands it to the printer" do
-    freeze_time do
-      run = Fulfillment.new(order).traverse
-
-      expect(run).to be_succeeded
-      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: "ch_123", paid_at: Time.current)
-      expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
-    end
-  end
-  # ...
-  context "when the gateway times out" do
-    before { allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::Timeout) }
-    # ...
-    it "runs the charge again when driven again" do
-      run = Fulfillment.new(order).traverse
-      allow(PaymentGateway).to receive(:charge).and_return("ch_123")
-
-      run.traverse
-
-      expect(run).to be_succeeded
-      expect(run.error).to be_nil
-      expect(order.reload.status).to eq("paid")
-    end
-```
-
-### The spec after
-
-A bench group says what the journey is built with and what its needs answer.
-Each example then lays down the answers its walk reads, and walks.
+Each example above builds the journey with `given: { order_id: 7 }` and
+answers `order` with the same unsaved order. At the group level `given` and
+`provide` say both once, for every walk in the group.
 
 ```ruby
 RSpec.describe Fulfillment, type: :journey do
@@ -557,9 +698,13 @@ RSpec.describe Fulfillment, type: :journey do
 end
 ```
 
-The three examples pass. Each begins with the same line, and every example
-that walks past `charge` will begin with it too. The line says how a walk of
-this journey goes, which is a fact about the group and not about one example.
+The three examples pass. `retrace` drives a run to its end, and
+`retrace(to: :stage)` stops it standing on that stage. A fourth example,
+which the bench adds to the group, fails; it is described below.
+
+Each example begins with the same line, and every example that walks past
+`charge` will begin with it too. The line says how a walk of this journey
+goes, which is a fact about the group and not about one example.
 
 A `travelog` states it once: the story of one whole walk, with each answer
 laid down at the point where the walk reads it.
@@ -623,41 +768,33 @@ RSpec.describe Fulfillment, type: :journey do
 No row is created. Order 7 does not exist; the need for it is answered with an
 unsaved `Order`. The gateway is not stubbed, because the spec never reaches it.
 
-The words the bench adds:
+The words this file adds to those of the earlier sections:
 
-- **`given { { order_id: 7 } }`** names the arguments the journey under test is
-  built with.
-- **`provide(:order) { ... }`** at the group level answers the need named
-  `order` for the walks in this group. Inside an example,
-  `provide charge_card: :charged` answers for that example. A block that
-  raises makes the need or transact raise.
+- **`given { { order_id: 7 } }`** is the `given:` of every walk in the group.
+- **`provide(:order) { ... }`** at the group level answers the need for every
+  walk in the group. A `provide` inside an example answers for that example.
+  A block that raises makes the need or `transact` raise, which is how the
+  declined card is now stated: no gateway is supplied to decline it.
 - **`travelog :default`** is the story of one whole walk: which answers are
   laid down, and when. The answer for `charge_card` is provided once the walk
   stands on `charge`, the stage that asks for it. With no travelog the walk is
   a plain `traverse`, and each example provides what it reads, as above.
-- **`retrace`** replays the travelog and returns the run. `retrace(to: :stage)`
-  stops with the run standing on that stage.
+- **`retrace`** replays the travelog and returns the run.
 - **`walk(:stage, expect:)`** replays the travelog up to a stage, then runs
-  that one stage. `expect:` states how the stage must end: the name of the
-  stage the run moves to, or `be_snagged`, or `be_failed`. The example
-  provides the answers that stage reads.
+  that one stage. The example provides the answers that stage reads, which is
+  why the first example keeps its `provide` line.
 - **`continue(expect:)`** runs the stage the run stands on.
 - **`fail_at(:name, with: Error, once: true)`** makes the named need or effect
   raise the next time it is asked, once. It is called after `retrace`.
-- **`have_enacted(:name).with(...)`** reads the record of effects handed over.
-  A `transact` is recorded there too.
 
-The bench is strict. An example fails if it provides an answer that nothing
-reads, or if a stage asks for something that was not provided:
+The bench is strict. The refusals of the earlier sections are its rule: an
+example fails if it provides an answer that nothing reads, if a stage calls a
+companion the example did not supply, or if a stage asks for an answer that
+was not provided.
 
-```
-Journeys::Journey::UnmetNeed:
-  unprovided transact :charge_card for Fulfillment — provide its answer, or pass it through
-```
-
-The bench also adds one example to every group, "retraces :default to its
-end", which replays the default travelog with the real actions of its `enact`s
-running. In this group it enqueues a real `SubmitPrintJobJob` on the test
+The bench adds one example to a group that has a `given` or a travelog,
+"retraces :default to its end". It replays the default travelog with the real
+actions of its `enact`s running. In this group it enqueues a real `SubmitPrintJobJob` on the test
 queue. It has no example body to provide answers in, so it reads them from the
 travelog. In the group with no travelog, above, it was the one example that
 failed: nothing answered `charge_card`, so the action ran, and looked for
