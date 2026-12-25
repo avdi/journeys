@@ -1,0 +1,33 @@
+<h1>Order zines</h1>
+
+<% if @order.errors.any? %>
+  <ul class="errors">
+    <% @order.errors.full_messages.each do |message| %>
+      <li><%= message %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= form_with scope: :order, url: orders_path do |form| %>
+  <p>
+    <%= form.label :customer_id, "Customer" %>
+    <%= form.collection_select :customer_id, @customers, :id, :name %>
+  </p>
+
+  <table>
+    <% @zines.each do |zine| %>
+      <tr>
+        <td><%= zine.title %> (<%= zine.page_count %> pages)</td>
+        <td><%= number_to_currency(zine.price_cents / 100.0) %></td>
+        <td><%= number_field_tag "order[quantities][#{zine.id}]", 0, min: 0 %></td>
+      </tr>
+    <% end %>
+  </table>
+
+  <p>
+    <%= form.label :card_token, "Card token" %>
+    <%= form.text_field :card_token, value: @order.card_token %>
+  </p>
+
+  <%= form.submit "Place order" %>
+<% end %>
