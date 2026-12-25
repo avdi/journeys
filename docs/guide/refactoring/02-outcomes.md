@@ -324,7 +324,7 @@ The journey's spec states the two outcomes as different outcomes.
     end
 ```
 
-`place_order_spec.rb` no longer doubles `Fulfillment`. A double would have to
+`place_order_spec.rb` does not double `Fulfillment`. A double would have to
 answer `traverse`, `snagged?`, `at_charge?`, `failed?` and `error`
 consistently, which is the journey's job. The spec stubs the gateway and lets a
 real run happen.
