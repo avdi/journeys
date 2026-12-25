@@ -3,10 +3,10 @@
 This chapter finishes the process. `Fulfillment` gains a `ship` stage, which
 buys a shipping label once and files it on the order, and a
 `send_shipping_notice` stage, whose body is one effect and which is then
-declared as that effect. The dockets use
-three options that the earlier chapters did not need: `given:`, `guaranteed:`
-and `payload:`. The status page gains its last sentence. A request spec
-follows one order from the form to the carrier.
+declared as that effect. The dockets use three options that the earlier
+chapters did not need: `given:`, `guaranteed:` and `payload:`. The status
+page gains its last sentence. A request spec follows one order from the form
+to the carrier.
 
 ## The stages
 
@@ -257,10 +257,6 @@ members: it is still in the row after the run has finished.
 => "2026-03-01T09:20:00Z"
 ```
 
-The ledger records that the journey handed something over, and when. It does
-not record what the world did with it. An entry for `send_shipping_notice`
-means the mail was given to the mail queue.
-
 ## The order holds facts
 
 `record_shipment` files three facts on the order. The model has one such
@@ -371,14 +367,12 @@ it, and nothing in the app writes it.
   end
 ```
 
-The page asks two kinds of question. `failed?` and `succeeded?` ask how the
-run ended. `past?(:stage)` asks how far it has got. The tracking number is
-read from the order, because it is a fact about the order.
+`succeeded?` is the page's second question about how the run ended, beside
+`failed?`. The tracking number is read from the order, because it is a fact
+about the order.
 
-Each sentence is tied to a stage by name. `past?(:send_to_printer)` is true
-while the run waits on `await_print`, while it snags there, and at every
-later stage. A stage name that the journey does not declare raises, so a
-renamed stage breaks the page's spec and not the page.
+`past?(:send_to_printer)` is true while the run waits on `await_print`, while
+it snags there, and at every later stage.
 
 ## The specs
 

@@ -211,6 +211,52 @@ classDiagram
 
 ![Route map of Fulfillment with PrintRun as a loop trail off the print stage](../diagrams/route-fulfillment.svg)
 
+### A spec supplies the child
+
+On the bench the child is driven as the parent is, and it asks its needs and
+hands over its effects in the parent's example. Chapter 7's examples of
+`Fulfillment` got a run past printing by answering `submit_print_job`,
+`print_job_id` and `print_status`. With the stages in `PrintRun`, an example
+of `Fulfillment` does the same, and the child reads the answers. The group's
+travelog, shown with the specs below, takes the run as far as `print`.
+
+```ruby
+it "goes on to shipping when printing is done" do
+  retrace(to: :print)
+  provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+
+  continue(expect: be_waiting)
+  elapse 30
+  provide print_status: :done
+
+  continue(expect: :ship)
+end
+```
+
+The example is about the parent, and it has to know what the child asks and
+that the child waits. The bench can put a whole child in the child's place.
+`current_scout` is the scout of the example's walk, and `can` gives it a
+child to answer the named excursion with. The child is not driven.
+
+<!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-08 -->
+```ruby
+    it "does not need the print run's answers when the print run is canned" do
+      retrace(to: :print)
+      current_scout.can(:print_run) { PrintRun.new(order_id: order.id) }
+
+      continue(expect: :ship)
+    end
+```
+
+`:print_run` is the name the bench gives the excursion: the child's class
+name, in snake case. A canned child is taken as finished, whatever it is, so
+canning cannot show the parent failing or waiting; those examples run the
+child.
+
+`provide print_run: ...` does not replace this child. `provide` answers needs,
+and an excursion written `excurse(journey)` or `excurse(Klass, ...)` is not a
+need. One written `excurse(:name) { ... }` is, and is answered with `provide`.
+
 ## Keeping the child across a wait
 
 A child that finishes in one go needs nothing special. `PrintRun` does not: it
@@ -403,6 +449,8 @@ Journeys::Journey.default_diagnostics = :development
 ```
 
 Smallpress does not set a posture.
+[Chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
+covers the diagnostics and the postures.
 
 ### The rule
 
@@ -433,28 +481,34 @@ is a ladder: a piece of work can move from a method to a journey of its own one
 rung at a time, and the call in the stage reads the same on every rung.
 
 ```ruby
-def wrap_parcel(contents) = packer.wrap(contents)             # 1. a method
+def wrap_parcel(contents:) = packer.wrap(contents)             # 1. a method
 
-excursion def wrap_parcel!(contents) = packer.wrap(contents)  # 2. a child with one stage
+excursion def wrap_parcel!(contents:) = packer.wrap(contents)  # 2. a child with one stage
 
-excursion :wrap_parcel, journey {                             # 3. a child with several stages,
-  def initialize(contents:) = @contents = contents            #    written in place
-  stage def wrap = # ...
-  stage def label = # ...
+excursion :wrap_parcel, journey {                              # 3. a child with several stages,
+  def initialize(contents:) = @contents = contents             #    written in place
+
+  stage def wrap
+    # ...
+  end
+
+  stage def label
+    # ...
+  end
 }
 
-excursion :wrap_parcel, ParcelWrapping                        # 4. a child with its own file
+excursion :wrap_parcel, ParcelWrapping                         # 4. a child with its own file
 ```
 
-On each rung the stage calls `wrap_parcel(...)`. On rung 1 the call returns
+On each rung the stage calls `wrap_parcel(contents: zines)`. On rung 1 the call returns
 what the method returns. On rungs 2 to 4 it returns the child, so a stage that
 used the return value changes once, at rung 2. `journey { }` makes an
 anonymous journey class from a block.
 
 A declared excursion called with no arguments is a slot: it keeps its child in
-`@wrap_parcel` and drives that child again when called again, and with
-`snapshot wrap_parcel: ParcelWrapping` the child survives a `find`. A declared
-excursion called with arguments builds a new child on each call, as
+`@wrap_parcel` and, while that child is not finished, drives it again when
+called again. With `snapshot wrap_parcel: ParcelWrapping` the child survives a
+`find`. A declared excursion called with arguments builds a new child on each call, as
 `excurse(Klass, ...)` does. `PrintRun` takes an argument and waits, so
 `Fulfillment` builds it once by hand and holds it, as shown above.
 
@@ -565,27 +619,8 @@ The parent's examples state what the parent does about each way the child can
 end. They do not repeat the child's own examples. `have_enacted` on the parent
 reads the child's handovers too.
 
-**The child is canned.** An example that is not about printing can replace the
-child with a value, and the child is not driven.
-
-<!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-08 -->
-```ruby
-    it "does not need the print run's answers when the print run is canned" do
-      retrace(to: :print)
-      current_scout.can(:print_run) { PrintRun.new(order_id: order.id) }
-
-      continue(expect: :ship)
-    end
-```
-
-`:print_run` is the name the bench gives the excursion: the child's class
-name, in snake case. A canned child is taken as finished, whatever it is, so
-canning cannot show the parent failing or waiting; those examples run the
-child.
-
-`provide print_run: ...` does not replace this child. `provide` answers needs,
-and an excursion written `excurse(journey)` or `excurse(Klass, ...)` is not a
-need. One written `excurse(:name) { ... }` is, and is answered with `provide`.
+**The child is canned.** An example that is not about printing cans the
+child, as the section on the parent showed, and provides none of its answers.
 
 ### A crash inside the child
 

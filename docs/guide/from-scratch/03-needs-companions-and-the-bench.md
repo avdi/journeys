@@ -219,7 +219,7 @@ form with one thing added.
 
 - `need(:@order) { ... }` in a stage is `@order = need(:order) { ... }`: the
   answer is assigned to the instance variable.
-- `need(:print_status, job_id)` asks for one instance of a need, and the
+- `need(:charge_id, reference)` asks for one instance of a need, and the
   default block receives the instance. Chapter 4 has the first.
 - `need(:time_shipped, default_of: :now)` is a class-level need whose default
   is another need's block. Chapter 6 builds it from two needs that repeat a
@@ -282,7 +282,7 @@ Journeys::Journey::UnmetCompanion:
   companion :gateway for Fulfillment: nothing on this isolated scout answers it; register bench.companion(:gateway) { … } in JourneyTestBenchSupport.configure, or accompany(:gateway) { … }
 ```
 
-Its stub is still on `PaymentGateway`, and the stage no longer goes there.
+Its stub is still on `PaymentGateway`, and the stage does not go there.
 The bench calls the run it drives a scout. `accompany` puts an object in a
 companion's place by name:
 
@@ -576,11 +576,11 @@ Journeys::Journey::UnmetCompanion:
 
 The message lists every named thing the run touched on its way, in order:
 needs asked, companions fetched, stages completed. The bench calls these
-seams, and the run that walks them a scout.
+seams.
 
 The bench also adds one example to a group that has a `given` or a travelog,
-"retraces :default to its end", which replays the default travelog with the journey's own companion
-defaults in place.
+"retraces :default to its end", which replays the default travelog with the
+journey's own companion defaults in place.
 
 ### What the bench does not prove
 

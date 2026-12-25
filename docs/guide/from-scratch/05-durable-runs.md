@@ -704,9 +704,9 @@ module Jobs
 end
 ```
 
-## What chapter 2 left missing
+## What chapters 1 and 2 left missing
 
-| Chapter 2 | Now |
+| Before | Now |
 |---|---|
 | Three attempts back to back, inside the request | Five attempts by the queue, with growing waits, after the request |
 | A run still snagged after the last attempt is thrown away | It rests in its row and can be launched again |

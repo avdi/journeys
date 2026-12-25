@@ -5,11 +5,11 @@ with the mailer call in `confirm`, hands it over under a name with `enact`,
 and then declares it, so that the stage calls a method. An effect that must
 happen once gets a `docket`. The charge is an effect whose answer the stage
 needs, and becomes a `transact`, which a run performs once and remembers: in
-the stage first, and then declared. The
-charge carries an idempotency key, and the gateway's charge id is read back as
-a need. With the changes named, the bench records each one, and the journey's
-examples stop looking at tables and mail queues. Each declared change then
-gets one example that runs it for real.
+the stage first, and then declared. The charge carries an idempotency key,
+and the gateway's charge id is read back as a need. With the changes named,
+the bench records each one, and the journey's examples stop looking at tables
+and mail queues. Each declared change then gets one example that runs it for
+real.
 
 ## An effect in a stage
 
@@ -138,13 +138,16 @@ NoMethodError: undefined method 'send_confirmatoin' for an instance of Fulfillme
 Filing the print vendor on the order is declared in the same way. The stage
 does not read the order: each action finds it by the id in its payload.
 
-A call that leaves a payload keyword out is refused before the action runs,
-whether the effect is an `enact` or the `transact` shown below:
+A call that leaves a payload keyword out is refused before the action runs.
+With `send_confirmation` called bare:
 
 ```
 Journeys::Journey::StageError:
-  transact :charge_card for Fulfillment: payload is missing required keyword(s) [:amount_cents, :card_token, :idempotency_key]
+  enact :send_confirmation for Fulfillment: payload is missing required keyword(s) [:order_id]
 ```
+
+A `transact`, which a later section declares, is held to its keywords in the
+same way.
 
 ## An effect that happens once
 
