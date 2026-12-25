@@ -441,6 +441,7 @@ module Journeys
         docketed = journey_declarations.consume_docket
         flattened_names = names.flatten
         journey_reject_doubled_members(flattened_names, options_by_member)
+        journey_reject_options_as_members(flattened_names, options_by_member)
         member_names = (flattened_names + options_by_member.keys).uniq
         member_names.each do |name|
           option = SnapshotMember.options_from(options_by_member.fetch(name, {}))
@@ -590,6 +591,18 @@ module Journeys
         raise ArgumentError,
               "snapshot member #{doubled.first.inspect} named positionally and by " \
               "keyword; declare option-bearing members by keyword only"
+      end
+
+      # `snapshot :label, class: Label` reads as an option on `label` and declares
+      # a member named `class` instead, so the mistake is refused where it is written.
+      def journey_reject_options_as_members(names, options_by_member)
+        misplaced = options_by_member.select {|name, option| SnapshotMember::OPTIONS.include?(name) && !option.is_a?(Hash) }
+        return if misplaced.empty?
+
+        member = names.first || :member
+        raise ArgumentError,
+              "snapshot: #{misplaced.keys.inspect} are options of a member, not members; " \
+              "write `snapshot #{member}: { #{misplaced.map {|name, option| "#{name}: #{option.inspect}" }.join(', ')} }`"
       end
 
       # :reek:ManualDispatch — a plain Ruby `respond_to?` check in place of

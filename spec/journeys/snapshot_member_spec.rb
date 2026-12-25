@@ -31,4 +31,13 @@ RSpec.describe Journeys::Journey::SnapshotMember do
     expect(described_class.options_from(Integer)).to eq(archetype: Integer)
     expect(described_class.options_from(persist: false)).to eq(persist: false)
   end
+
+  it "refuses an option written beside a member as though it were one" do
+    journey = Class.new { include Journeys::Journey }
+
+    expect { journey.snapshot :label, class: String }
+      .to raise_error(ArgumentError, /\[:class\] are options of a member.*`snapshot label: \{ class: String \}`/)
+    expect { journey.snapshot :audio, persist: false }.to raise_error(ArgumentError, /audio: \{ persist: false \}/)
+    expect(journey.journey_snapshot_members).to be_empty
+  end
 end
