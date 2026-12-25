@@ -1,3 +1,8 @@
+PATH
+  remote: ../..
+  specs:
+    journeys (0.1.0)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -257,6 +262,7 @@ PLATFORMS
 
 DEPENDENCIES
   debug
+  journeys!
   puma (>= 5.0)
   rails (~> 8.1.4)
   rspec-rails (~> 8.0)
@@ -292,6 +298,7 @@ CHECKSUMS
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.6) sha256=1df4aee1622ab6666cd0a5ae5ad9ccc77bddd32d6c3a325fa452011ef1e4b9c1
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
+  journeys (0.1.0)
   json (3.3.2) sha256=c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   loofah (2.25.3) sha256=545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c
