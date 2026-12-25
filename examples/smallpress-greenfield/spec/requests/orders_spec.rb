@@ -41,7 +41,7 @@ RSpec.describe "Orders" do
       work_off_due_jobs
       follow_redirect!
 
-      expect(response.body).to include("Something went wrong with your order: The print vendor rejected the job.")
+      expect(response.body).to include("Something went wrong with your order: The print vendor rejected the job. We have refunded your card.")
     end
 
     it "shows a failed order when the card is declined" do
@@ -50,6 +50,8 @@ RSpec.describe "Orders" do
       follow_redirect!
 
       expect(response.body).to include("Something went wrong with your order: The card was declined.")
+      expect(response.body).not_to include("refunded")
+      expect(response.body).not_to include("Cancel order")
     end
 
     it "keeps processing while the gateway times out, then charges once" do
@@ -82,6 +84,38 @@ RSpec.describe "Orders" do
       work_off_due_jobs
       get order_path(order)
       expect(response.body).to include("Tracking number: #{order.reload.tracking_number}")
+    end
+
+    it "offers to cancel only while the order can be cancelled" do
+      get order_path(order_at_the_printer)
+      expect(response.body).to include("Cancel order")
+
+      get order_path(shipped_order)
+      expect(response.body).not_to include("Cancel order")
+    end
+  end
+
+  describe "POST /orders/:id/cancel" do
+    it "cancels the order" do
+      order = order_at_the_printer
+
+      post cancel_order_path(order)
+      follow_redirect!
+      expect(response.body).to include("Your order is being cancelled.")
+      expect(response.body).not_to include("Cancel order")
+
+      work_off_due_jobs
+      get order_path(order)
+      expect(response.body).to include("This order was cancelled.")
+    end
+
+    it "says so when it is too late to cancel" do
+      order = shipped_order
+
+      post cancel_order_path(order)
+      follow_redirect!
+
+      expect(response.body).to include("This order can no longer be cancelled.")
     end
   end
 end
