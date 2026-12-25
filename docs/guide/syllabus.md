@@ -84,6 +84,11 @@ The rules:
 - Each declaration is introduced by the code it replaces, and by the reason
   to move: a second reader, a repeat that must not happen, a spec that wants
   a handle.
+- A name is followed at once by the spec that uses it. The step that adds
+  `need(:order) { }` to a stage is followed by a whole example that answers
+  `:order`, set beside the stub it replaces. The same holds for a companion
+  and `accompany`, and for an enactment and `have_enacted`. The bench is met
+  one handle at a time, and its own section gathers what is left.
 - A form with no inline version is built from the nearest form the reader
   has. `transact` is one: it is taught from `enact`.
 - The code at the end of a chapter is the code at the chapter's tag. The
