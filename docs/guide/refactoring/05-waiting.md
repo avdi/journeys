@@ -4,9 +4,9 @@ This chapter moves printing into `Fulfillment`. The journey submits the print
 job, keeps the vendor's job id in a snapshot member, and asks the vendor for
 the job's status every 30 seconds until it is done. Between asks the run waits
 in its row, and a job wakes it. The order gets a second reader, and the
-needs move from the stages to the class. A rejected print job is a declared failure. An
-unavailable vendor is a snag. `SubmitPrintJob`, `CheckPrintJob` and their two
-jobs are deleted, and four columns leave `orders`.
+needs move from the stages to the class. A rejected print job is a declared
+failure. An unavailable vendor is a snag. `SubmitPrintJob`, `CheckPrintJob`
+and their two jobs are deleted, and four columns leave `orders`.
 
 ## What is replaced
 
@@ -236,7 +236,7 @@ and `need(:print_status, @print_job_id)`.
   idempotency key and answers `:submitted`.
 - The need `print_job_id`, asked for the order's reference, reads the vendor's
   id for that job.
-- Three `enact`s follow: the order's status, and the confirmation email.
+- Two `enact`s follow: the order's status, and the confirmation email.
 
 The ledger keeps a second drive of the stage from submitting again once the
 handover is recorded. The key covers a process that stops between the vendor's
@@ -525,8 +525,8 @@ Three further forms exist, and `Fulfillment` does not need them:
 
 | Form | Use |
 |---|---|
-| `need def quote!(...)` | the default is a method; the stage calls `quote` |
-| `need(:@quote) { }` | the answer is assigned to `@quote` when asked; not available with an instance |
+| `need def quote!` | the default is a method; the stage calls `quote` |
+| `need(:@quote) { }`, in a stage | `@quote = need(:quote) { }`: the answer is assigned to `@quote`; not available with an instance |
 | `need_fresh(:roll)` with `need(:roll, fresh: true) { }` | every ask is a new question, for a value asked more than once in one stage, such as a random draw |
 
 ## The journey
@@ -1073,8 +1073,9 @@ freeze or move the process clock, which a bench example may not do.
 
 `work_off_due_jobs` runs every job whose time has come, and repeats until none
 is left. It moved from the request spec to `spec/support/jobs.rb`. The second
-example loads the run from its row four times, in four jobs, and one print job
-exists at the end. The member column is empty once the run has finished.
+example loads the run from its row in five jobs. Four of them ask the vendor,
+and one print job exists at the end. The member column is empty once the run
+has finished.
 
 ### The mutation from chapter 0
 
@@ -1106,9 +1107,9 @@ provision_unread :print_job_id — nothing ever read it
 Thirty-two of the failures are in `fulfillment_spec.rb`, and the last is the
 request spec of chapter 3. Every example that reaches the vendor's status
 fails, in the journey group and in the model group, and every example that
-provides a job id fails because nothing read it. The job id
-is a value that one stage produces and the next stage asks with, and the
-journey's own spec runs both stages.
+provides a job id fails because nothing read it. The job id is a value that
+one stage produces and the next stage asks with, and the journey's own spec
+runs both stages.
 
 ## State of the app
 

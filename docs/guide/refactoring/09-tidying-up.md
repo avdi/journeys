@@ -264,7 +264,11 @@ A reader of the declarations below the stages would not learn that
 what it did not declare. `Smallpress::Journeying` calls it, so every journey
 of the app is chartered. A bare `charter` covers three things; `charter
 :enactments`, `charter :needs` or `charter :companions` takes them one at a
-time.
+time. The advanced part takes up the charter again with the gem's other
+guardrails: the cops in [chapter 8](../advanced/08-guardrails-the-cops.md),
+the diagnostics in [chapter 9](../advanced/09-guardrails-diagnostics.md), and
+the charter and the sweep in
+[chapter 10](../advanced/10-guardrails-charter-and-sweep.md).
 
 **Needs.** An inline need that no class-level `need` declares is refused when
 it is asked, in every kind of spec and in production. With the line above in
