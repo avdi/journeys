@@ -66,7 +66,7 @@ a journey.
   exactly its journeys. A count never decides where a journey splits; reading its
   itinerary for a real seam does.
 - Split along a seam the code already has:
-  - **An excursion** ([chapter 6](../guide/06-excursions.md)) for a section that takes a
+  - **An excursion** ([chapter 6](../guide/from-scratch/08-excursions.md)) for a section that takes a
     value in and hands a product back. It is a child journey with its own stages, needs and
     effects, testable alone.
   - **A named collaborator** ([ADR-0025](0025-delegation-over-module-extraction.md)) for
