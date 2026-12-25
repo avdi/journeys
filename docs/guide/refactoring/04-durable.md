@@ -472,9 +472,8 @@ made under that key, and hands the id to a second effect.
 ```
 
 The charge id is a need, written in the stage as the order's is. It has one
-more part: `need(:charge_id, order.reference)` asks for one
-instance of the need, the charge id for this reference, and the block
-receives the instance.
+more part: `need(:charge_id, order.reference)` asks for one instance of the
+need, the charge id for this reference, and the block receives the instance.
 
 A spec answers this need as it answers `order`, by name:
 
@@ -510,8 +509,7 @@ Each action is one statement: one call to one collaborator.
 `unique_by: :order_id` enters the handover in the ledger under the order's id.
 A `transact` is answered once for each such entry. A run has one order, so the
 option changes nothing about when the charge happens; it puts the order's id
-in the ledger and in the bench's journal, where `charge_card[12]` says which
-charge was handed over.
+in the ledger, so the entry says which charge was handed over.
 
 ### What stops a second charge
 
@@ -890,8 +888,9 @@ is unchanged and passes. The charge moved from the request to a job, and
 - Journeys: `Fulfillment`, durable, stored in `fulfillments` through
   `Fulfillment::Record`, launched by `PlaceOrder` and driven by
   `Journeys::JourneyJob`. Stages `charge` and `send_to_printer`. Two needs
-  (`order`, `charge_id`), both asked in `charge`, one `transact` (`charge_card`, sent with an
-  idempotency key), two `enact`s (`record_payment`, `request_printing`).
+  (`order`, `charge_id`), both asked in `charge`, one `transact`
+  (`charge_card`, sent with an idempotency key), two `enact`s
+  (`record_payment`, `request_printing`).
 - Service objects: `PlaceOrder` (builds the order, launches the run),
   `SubmitPrintJob`, `CheckPrintJob`, `BuyShippingLabel`, `CancelOrder`.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`, under

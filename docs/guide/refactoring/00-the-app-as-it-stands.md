@@ -258,8 +258,8 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-Six classes write the column. Six read it and branch: each service begins by
-checking that the status is the one it expects, `PlaceOrder` reads it to
+Six classes write the column. Six read it and branch: three services begin
+by checking that the status is the one they expect, `PlaceOrder` reads it to
 decide whether to print, the controller turns it into a sentence, and
 `Order#cancellable?` tests it against a list.
 

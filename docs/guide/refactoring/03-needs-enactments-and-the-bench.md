@@ -4,12 +4,12 @@ This chapter gives a name to every dealing `Fulfillment` has with the world
 outside it. Each dealing starts as a line in a stage: a `find`, a constant, a
 call to the gateway, a call to the job queue. Each is then named where it
 stands, and a name moves to the class as a declaration when there is a reason
-to move it. The order the journey reads becomes a `need`. The classes it calls become `companion`s.
-The hand-off to the print job becomes an `enact`, and the charge becomes a
-`transact`. Each name is followed by an example from the journey's spec,
-rewritten to use it: a stub or a row gives way to an answer by name. The
-examples run on the gem's test bench, which is met one handle at a time. The
-behaviour of the app does not change.
+to move it. The order the journey reads becomes a `need`. The classes it
+calls become `companion`s. The hand-off to the print job becomes an `enact`,
+and the charge becomes a `transact`. Each name is followed by an example from
+the journey's spec, rewritten to use it: a stub or a row gives way to an
+answer by name. The examples run on the gem's test bench, which is met one
+handle at a time. The behaviour of the app does not change.
 
 ## The stage reads the world
 
@@ -592,7 +592,7 @@ in the default of a need or in an action, and nowhere else.
 
 The class reads top to bottom in a fixed order: facts about the whole journey
 (`fail_on`), then the stages, then companions, and effects. The stages come
-first because they are the table of contents.
+before the declarations they call, because they are the table of contents.
 
 ```mermaid
 classDiagram
@@ -673,7 +673,7 @@ flowchart LR
     subgraph bench["type: :journey"]
         S2[stage] --> N2[need :order] --> P2["provide(:order)"]
         S2 --> T2[transact :charge_card] --> P3["provide charge_card: :charged"]
-        T2 --> M2[manifest]
+        T2 --> M2[record of handovers]
         S2 --> E2[enact :request_printing] --> M2
     end
 ```
@@ -814,11 +814,11 @@ was not provided.
 
 The bench adds one example to a group that has a `given` or a travelog,
 "retraces :default to its end". It replays the default travelog with the real
-actions of its `enact`s running. In this group it enqueues a real `SubmitPrintJobJob` on the test
-queue. It has no example body to provide answers in, so it reads them from the
-travelog. In the group with no travelog, above, it was the one example that
-failed: nothing answered `charge_card`, so the action ran, and looked for
-order 7.
+actions of its `enact`s running. In this group it enqueues a real
+`SubmitPrintJobJob` on the test queue. It has no example body to provide
+answers in, so it reads them from the travelog. In the group with no
+travelog, above, it was the one example that failed: nothing answered
+`charge_card`, so the action ran, and looked for order 7.
 
 ### What the bench does not prove
 
@@ -993,8 +993,9 @@ resolves it.
 ## State of the app
 
 - Journeys: `Fulfillment`, in memory, built from an order id. One need
-  (`order`), asked in the `charge` stage, three companions (`orders`, `gateway`, `print_queue`), one
-  `transact` (`charge_card`), one `enact` (`request_printing`).
+  (`order`), asked in the `charge` stage, three companions (`orders`,
+  `gateway`, `print_queue`), one `transact` (`charge_card`), one `enact`
+  (`request_printing`).
 - Service objects: `PlaceOrder`, `SubmitPrintJob`, `CheckPrintJob`,
   `BuyShippingLabel`, `CancelOrder`.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`.
