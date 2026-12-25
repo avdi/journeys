@@ -61,7 +61,7 @@ RSpec.describe "Orders" do
       expect(response.body).to include("We are processing your payment.")
 
       2.times { perform_enqueued_jobs }
-      expect(Order.last.status).to eq("printing")
+      expect(Fulfillment.for_order(Order.last)).to be_past_charge
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
 
@@ -74,39 +74,39 @@ RSpec.describe "Orders" do
   end
 
   describe "GET /orders/:id" do
-    it "describes each status" do
-      order = create_order(status: "printing")
+    it "describes where the fulfillment stands" do
+      order = order_at_the_printer
       get order_path(order)
       expect(response.body).to include("Your zines are being printed.")
 
-      order.update!(status: "shipped", tracking_number: "1ZTRACK")
+      travel PrintVendor.turnaround + 1.minute
+      work_off_due_jobs
       get order_path(order)
-      expect(response.body).to include("Tracking number: 1ZTRACK")
+      expect(response.body).to include("Tracking number: #{order.reload.tracking_number}")
     end
 
     it "offers to cancel only while the order can be cancelled" do
-      get order_path(create_order(status: "paid"))
+      get order_path(order_at_the_printer)
       expect(response.body).to include("Cancel order")
 
-      get order_path(create_order(status: "shipped"))
+      get order_path(shipped_order)
       expect(response.body).not_to include("Cancel order")
     end
   end
 
   describe "POST /orders/:id/cancel" do
     it "cancels the order" do
-      canceller = instance_double(CancelOrder, call: true)
-      order = create_order(status: "paid")
-      allow(CancelOrder).to receive(:new).with(order).and_return(canceller)
+      order = order_at_the_printer
 
       post cancel_order_path(order)
+      follow_redirect!
 
-      expect(canceller).to have_received(:call)
-      expect(response).to redirect_to(order_path(order))
+      expect(response.body).to include("This order was cancelled.")
+      expect(response.body).not_to include("Cancel order")
     end
 
     it "says so when it is too late to cancel" do
-      order = create_order(status: "shipped")
+      order = shipped_order
 
       post cancel_order_path(order)
       follow_redirect!
