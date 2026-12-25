@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">The objects of the service-object Smallpress app</title>
+<desc id="desc">Eighteen bubbles, one per class, joined by a line wherever one refers to another. Nothing in the picture gives the order of the calls.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/>
+  </marker>
+</defs>
+<rect width="960" height="640" fill="#fbfbf8"/>
+<line x1="209.3" y1="73.4" x2="234.8" y2="71.5" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="157.2" y1="105.1" x2="405.3" y2="272.6" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="217.6" y1="73.7" x2="437.1" y2="59.4" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="264.5" y1="350.3" x2="118.5" y2="249.8" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="335.6" y1="351.1" x2="400.1" y2="317.1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="310.6" y1="348.2" x2="474.7" y2="81.0" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="403.1" y1="323.3" x2="129.5" y2="526.1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="393.3" y1="286.8" x2="140.5" y2="237.1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="119.4" y1="523.5" x2="469.8" y2="81.5" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="335.6" y1="226.4" x2="406.1" y2="273.4" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="560.2" y1="214.3" x2="474.9" y2="272.3" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="673.1" y1="385.9" x2="496.0" y2="317.6" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="720.0" y1="378.3" x2="720.0" y2="97.8" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="748.8" y1="287.0" x2="498.0" y2="294.3" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="325.9" y1="94.1" x2="422.9" y2="265.8" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="293.9" y1="92.9" x2="127.0" y2="371.0" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="382.5" y1="73.1" x2="775.0" y2="111.7" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="321.2" y1="92.9" x2="469.5" y2="448.8" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="135.8" y1="106.2" x2="281.6" y2="348.2" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="296.0" y1="347.4" x2="296.0" y2="228.7" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="271.4" y1="226.2" x2="134.3" y2="372.3" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="298.3" y1="401.3" x2="308.0" y2="522.9" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="330.1" y1="522.9" x2="574.6" y2="216.8" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="596.3" y1="217.4" x2="599.7" y2="548.4" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="584.5" y1="218.2" x2="490.4" y2="448.4" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="619.9" y1="166.8" x2="690.5" y2="98.5" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="720.0" y1="97.8" x2="720.0" y2="378.3" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="700.5" y1="431.6" x2="616.7" y2="550.3" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="778.4" y1="431.8" x2="835.6" y2="458.9" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="876.3" y1="455.5" x2="854.3" y2="312.0" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="851.4" y1="260.6" x2="858.3" y2="147.3" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="803.1" y1="308.1" x2="519.4" y2="453.8" stroke="#9a9a9a" stroke-width="1.2"/>
+<ellipse cx="120" cy="80" rx="101" ry="26" fill="#e6e6e6" stroke="#555555" stroke-width="1.4"/>
+<text x="120" y="85" text-anchor="middle" font-size="14" fill="#111111">OrdersController</text>
+
+<ellipse cx="310" cy="66" rx="75" ry="26" fill="#cfe3f7" stroke="#555555" stroke-width="1.4"/>
+<text x="310" y="71" text-anchor="middle" font-size="14" fill="#111111">CancelOrder</text>
+
+<ellipse cx="490" cy="56" rx="58" ry="26" fill="#d3ecd0" stroke="#555555" stroke-width="1.4"/>
+<text x="490" y="61" text-anchor="middle" font-size="14" fill="#111111">Zine</text>
+
+<ellipse cx="720" cy="70" rx="96" ry="26" fill="#fbe0b8" stroke="#555555" stroke-width="1.4"/>
+<text x="720" y="75" text-anchor="middle" font-size="14" fill="#111111">PollPrintJobJob</text>
+
+<ellipse cx="860" cy="120" rx="96" ry="26" fill="#ffffff" stroke="#555555" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="860" y="125" text-anchor="middle" font-size="14" fill="#111111">ShippingCarrier</text>
+
+<ellipse cx="84" cy="226" rx="60" ry="26" fill="#d3ecd0" stroke="#555555" stroke-width="1.4"/>
+<text x="84" y="231" text-anchor="middle" font-size="14" fill="#111111">Customer</text>
+
+<ellipse cx="296" cy="200" rx="70" ry="26" fill="#cfe3f7" stroke="#555555" stroke-width="1.4"/>
+<text x="296" y="205" text-anchor="middle" font-size="14" fill="#111111">ChargeCard</text>
+
+<ellipse cx="440" cy="296" rx="58" ry="34" fill="#d3ecd0" stroke="#555555" stroke-width="1.4"/>
+<text x="440" y="294" text-anchor="middle" font-size="14" fill="#111111">Order</text>
+<text x="440" y="312" text-anchor="middle" font-size="12" font-style="italic" fill="#444444">status</text>
+<ellipse cx="596" cy="190" rx="91" ry="26" fill="#cfe3f7" stroke="#555555" stroke-width="1.4"/>
+<text x="596" y="195" text-anchor="middle" font-size="14" fill="#111111">SubmitPrintJob</text>
+
+<ellipse cx="850" cy="284" rx="101" ry="26" fill="#cfe3f7" stroke="#555555" stroke-width="1.4"/>
+<text x="850" y="289" text-anchor="middle" font-size="14" fill="#111111">BuyShippingLabel</text>
+
+<ellipse cx="112" cy="396" rx="91" ry="26" fill="#ffffff" stroke="#555555" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="112" y="401" text-anchor="middle" font-size="14" fill="#111111">PaymentGateway</text>
+
+<ellipse cx="296" cy="372" rx="70" ry="26" fill="#cfe3f7" stroke="#555555" stroke-width="1.4"/>
+<text x="296" y="377" text-anchor="middle" font-size="14" fill="#111111">PlaceOrder</text>
+
+<ellipse cx="720" cy="404" rx="86" ry="26" fill="#cfe3f7" stroke="#555555" stroke-width="1.4"/>
+<text x="720" y="409" text-anchor="middle" font-size="14" fill="#111111">CheckPrintJob</text>
+
+<ellipse cx="880" cy="480" rx="80" ry="26" fill="#fbe0b8" stroke="#555555" stroke-width="1.4"/>
+<text x="880" y="485" text-anchor="middle" font-size="14" fill="#111111">ShipOrderJob</text>
+
+<ellipse cx="100" cy="548" rx="60" ry="26" fill="#d3ecd0" stroke="#555555" stroke-width="1.4"/>
+<text x="100" y="553" text-anchor="middle" font-size="14" fill="#111111">LineItem</text>
+
+<ellipse cx="310" cy="548" rx="106" ry="26" fill="#fbe0b8" stroke="#555555" stroke-width="1.4"/>
+<text x="310" y="553" text-anchor="middle" font-size="14" fill="#111111">SubmitPrintJobJob</text>
+
+<ellipse cx="480" cy="474" rx="75" ry="26" fill="#e6d7f3" stroke="#555555" stroke-width="1.4"/>
+<text x="480" y="479" text-anchor="middle" font-size="14" fill="#111111">OrderMailer</text>
+
+<ellipse cx="600" cy="574" rx="75" ry="26" fill="#ffffff" stroke="#555555" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="600" y="579" text-anchor="middle" font-size="14" fill="#111111">PrintVendor</text>
+
+
+
+<rect x="24" y="610" width="18" height="14" rx="7" fill="#e6e6e6" stroke="#555555"/>
+<text x="48" y="622" font-size="12" fill="#333333">controller</text>
+<rect x="180" y="610" width="18" height="14" rx="7" fill="#cfe3f7" stroke="#555555"/>
+<text x="204" y="622" font-size="12" fill="#333333">service object</text>
+<rect x="336" y="610" width="18" height="14" rx="7" fill="#fbe0b8" stroke="#555555"/>
+<text x="360" y="622" font-size="12" fill="#333333">job</text>
+<rect x="492" y="610" width="18" height="14" rx="7" fill="#d3ecd0" stroke="#555555"/>
+<text x="516" y="622" font-size="12" fill="#333333">ActiveRecord model</text>
+<rect x="648" y="610" width="18" height="14" rx="7" fill="#e6d7f3" stroke="#555555"/>
+<text x="672" y="622" font-size="12" fill="#333333">mailer</text>
+<rect x="804" y="610" width="18" height="14" rx="7" fill="#ffffff" stroke="#555555" stroke-dasharray="4 3"/>
+<text x="828" y="622" font-size="12" fill="#333333">outside service</text>
+
+</svg>
