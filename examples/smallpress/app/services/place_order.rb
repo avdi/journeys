@@ -9,8 +9,7 @@ class PlaceOrder
     order = build_order
     return order unless order.save
 
-    ChargeCard.new(order).call
-    SubmitPrintJobJob.perform_later(order.id) if order.status == "paid"
+    Fulfillment.new(order).traverse!
     order
   end
 

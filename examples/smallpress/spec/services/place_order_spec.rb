@@ -1,20 +1,13 @@
 RSpec.describe PlaceOrder do
   let(:customer) { create_customer }
   let(:zine) { create_zine(price_cents: 800) }
-  let(:charger) { instance_double(ChargeCard, call: nil) }
+  let(:fulfillment) { instance_double(Fulfillment, traverse!: nil) }
 
   def place_order(quantities: { zine.id.to_s => "2" })
     PlaceOrder.new(customer: customer, card_token: "tok_visa", quantities: quantities).call
   end
 
-  def stub_charge(resulting_status:)
-    allow(ChargeCard).to receive(:new) do |order|
-      order.update!(status: resulting_status)
-      charger
-    end
-  end
-
-  before { stub_charge(resulting_status: "paid") }
+  before { allow(Fulfillment).to receive(:new).and_return(fulfillment) }
 
   it "creates an order with a line item for each requested zine" do
     order = place_order
@@ -32,28 +25,17 @@ RSpec.describe PlaceOrder do
     expect(order.line_items.map(&:zine)).to eq([ zine ])
   end
 
-  it "charges the card" do
-    place_order
-
-    expect(charger).to have_received(:call)
-  end
-
-  it "sends a paid order to the printer" do
+  it "drives a fulfillment for the order" do
     order = place_order
 
-    expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
+    expect(Fulfillment).to have_received(:new).with(order)
+    expect(fulfillment).to have_received(:traverse!)
   end
 
-  it "does not print an order whose payment failed" do
-    stub_charge(resulting_status: "failed")
-
-    expect { place_order }.not_to have_enqueued_job(SubmitPrintJobJob)
-  end
-
-  it "does not charge for an empty order" do
+  it "does not fulfil an empty order" do
     order = place_order(quantities: { zine.id.to_s => "0" })
 
     expect(order).not_to be_persisted
-    expect(ChargeCard).not_to have_received(:new)
+    expect(Fulfillment).not_to have_received(:new)
   end
 end
