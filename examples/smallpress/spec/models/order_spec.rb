@@ -28,18 +28,12 @@ RSpec.describe Order do
     end
   end
 
-  it "lists its zines for the printer" do
-    order = create_order(zine: create_zine(page_count: 24), quantity: 3)
+  it "records the vendor that printed one of its titles" do
+    order = create_order_of(create_zine, create_zine(title: "Night Bus"))
 
-    expect(order.print_items).to eq([ { title: "Moss Atlas", page_count: 24, quantity: 3 } ])
-  end
+    order.record_printing(order.line_items.last.id, "perfect-bound-press")
 
-  it "records the vendor that printed it" do
-    order = create_order
-
-    order.record_printing("perfect-bound-press")
-
-    expect(order.reload.print_vendor).to eq("perfect-bound-press")
+    expect(order.line_items.reload.map(&:print_vendor)).to eq([ nil, "perfect-bound-press" ])
   end
 
   it "records a shipment" do

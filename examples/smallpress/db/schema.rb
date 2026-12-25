@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_01_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_01_000001) do
   create_table "cancellations", force: :cascade do |t|
     t.integer "order_id", null: false
     t.text "log"
@@ -58,9 +58,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_000002) do
     t.text "wake_description"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.text "print_run"
     t.text "print_outages"
-    t.text "reprint_run"
+    t.text "print_runs"
     t.index ["order_id"], name: "index_fulfillments_on_order_id", unique: true
   end
 
@@ -71,6 +70,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_000002) do
     t.integer "unit_price_cents", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "print_vendor"
     t.index ["order_id"], name: "index_line_items_on_order_id"
     t.index ["zine_id"], name: "index_line_items_on_zine_id"
   end
@@ -80,7 +80,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_000002) do
     t.string "card_token", null: false
     t.integer "total_cents", default: 0, null: false
     t.string "payment_charge_id"
-    t.string "print_vendor"
     t.string "label_id"
     t.string "tracking_number"
     t.datetime "paid_at"
