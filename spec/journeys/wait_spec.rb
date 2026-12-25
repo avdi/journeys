@@ -305,14 +305,78 @@ RSpec.describe Journeys::Journey::Wait do
       end.new
     end
 
+    # :reek:UtilityFunction — spec-local fixture builders hold no state.
+    def unwatchable
+      Class.new(Journeys::Journey::Wake) do
+        # :reek:UnusedParameters — a wake that is never due ignores the clock.
+        def due?(now:) = false
+        def description = "the unwatchable"
+      end.new
+    end
+
     it "reports a member nobody can wake as stuck, not arrived" do
-      child = waiting_journey { wait for: 300 }
+      barren = unwatchable
+      child = waiting_journey { wait on: barren }
       owner = party_of(child).tap(&:traverse)
 
       expect(owner.muster.arrived).to be_empty
       expect(owner.muster.troubled.map(&:child)).to eq([child])
-      expect(owner.muster.troubled.first.reason).to be_a(Journeys::Journey::Wait)
+      expect(owner.muster.troubled.first.reason).to be_a(described_class)
       expect(owner.muster.troubled.first).to be_snagged
+    end
+
+    it "parks the owner on the earliest deadline while members of its party wait" do
+      late = waiting_journey { wait for: 300 }
+      early = waiting_journey { wait for: 100 }
+      owner = party_of(late, early).tap(&:traverse)
+
+      expect(owner).to be_waiting
+      expect(owner.muster).to be_nil
+      expect(owner.journey_wait.wake_at).to eq(concierge.now + 100)
+    end
+
+    it "calls the roll again at each wake, and decides it when the last member is in" do
+      late = waiting_journey { wait for: 300 }
+      early = waiting_journey { wait for: 100 }
+      owner = party_of(late, early).tap(&:traverse)
+
+      advance 100
+      owner.traverse
+      expect(early).to be_succeeded
+      expect(owner.journey_wait.wake_at).to eq(concierge.now + 200)
+
+      advance 200
+      owner.traverse
+      expect(owner).to be_succeeded
+      expect(owner.muster).to contain_exactly(late, early)
+    end
+
+    it "decides nothing about a troubled member while another member waits" do
+      failing = waiting_journey { fail!(:refused) }
+      owner = party_of(failing, waiting_journey { wait for: 300 }).tap(&:traverse)
+      expect(owner).to be_waiting
+
+      advance 300
+      owner.traverse
+
+      expect(owner.muster.troubled.map(&:reason)).to eq([:refused])
+      expect(owner.muster.arrived.length).to eq(1)
+    end
+
+    it "parks the owner behind a waiting member when the drive is told not to wait" do
+      outfit_with(concierge: Journeys::Journey::Concierge.new)
+      owner = party_of(waiting_journey { wait for: 300 }).tap { _1.traverse(wait: false) }
+
+      expect(owner).to be_waiting
+      expect(owner.journey_wait.wake_at).to be_within(1).of(Journeys::Journey.now + 300)
+    end
+
+    it "waits behind a member on a deadline though another member is stuck" do
+      barren = unwatchable
+      owner = party_of(waiting_journey { wait on: barren }, waiting_journey { wait for: 300 }).tap(&:traverse)
+
+      expect(owner).to be_waiting
+      expect(owner.journey_wait.wake_at).to eq(concierge.now + 300)
     end
 
     it "keeps driving the round while a sibling is still freeing the waiter" do

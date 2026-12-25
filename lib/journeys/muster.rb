@@ -15,15 +15,6 @@ module Journeys
     # descriptions of them, defines no codec, and never becomes a snapshot
     # member (ADR-0008).
     Muster = Data.define(:arrived, :troubled) do
-      # The roll itself is a collaborator (`RollCall`) rather than a class
-      # method here: calling it is rounds of driving with a stuck report at
-      # the end, and this is the value that reports it.
-      # :reek:BooleanParameter — `waits:` is the drive's own stopping condition,
-      # passed through to the roll rather than decided here.
-      def self.take(party, conveyance:, children: nil, waits: true)
-        RollCall.new(party, conveyance:, children:, waits:).call
-      end
-
       def clean? = troubled.empty?
 
       # What a propagating owner is owed: a failure first, since it is the one

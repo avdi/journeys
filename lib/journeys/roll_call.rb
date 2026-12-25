@@ -33,10 +33,17 @@ module Journeys
         @troubled = []
       end
 
+      # The wait the owner sits out before this roll can be decided, or nil.
+      # A member parked on a wake its concierge could wait out is waiting, not
+      # troubled (ADR-0020): the owner waits with it, on the earliest deadline
+      # in the party, and calls the roll again when that wake comes due.
+      attr_reader :awaited
+
       def call
         parked = @party
         parked = round(parked) until parked.empty? || @stuck
-        @troubled.concat(parked.map {|child| stuck(child) })
+        @awaited = earliest_wait(parked)
+        @troubled.concat(parked.map {|child| stuck(child) }) unless @awaited
         Muster.new(arrived: @arrived, troubled: @troubled)
       end
 
@@ -104,6 +111,12 @@ module Journeys
       end
 
       def stuck(child) = Trouble.new(child:, reason: child.journey_wait, failed: false)
+
+      # A deadline sorts ahead of a wake that names none, which sorts last.
+      def earliest_wait(parked)
+        waits = parked.select {|child| child.journey_attend(blocking: false) == :parked }.map(&:journey_wait)
+        waits.min_by {|wait| wait.wake_at&.to_f || Float::INFINITY }
+      end
 
       # What "anything changed" means: a member committed a stage. Arrival and
       # trouble are already changes — they leave the party — so the mark is only

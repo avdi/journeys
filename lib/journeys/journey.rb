@@ -739,10 +739,17 @@ module Journeys
     # re-driven — which is what makes a parked rejoin resumable. A clean rejoin
     # hands back the children; trouble goes to the owner's condition strategy as
     # a `Muster`, which deconstructs the same way a `Trouble` does.
+    #
+    # An owner blocked on a waiting member is itself waiting (ADR-0020), as it
+    # is behind a waiting excursion: the roll is not decided while a member is
+    # parked on a wake that can be waited out, so nothing reaches the strategy.
     def rejoin(detached, on_error: nil, &handler)
       party = detached.is_a?(Array) ? detached : [detached]
-      muster = Muster.take(party, conveyance: journey_conveyance, children: journey_children,
-                           waits: journey_waits?)
+      roll = RollCall.new(party, conveyance: journey_conveyance, children: journey_children,
+                          waits: journey_waits?)
+      muster = roll.call
+      awaited = roll.awaited
+      throw(:journey_outcome, Outcome.waiting(awaited)) if awaited
       return muster.arrived if muster.clean?
 
       ConditionStrategy.for(on_error:, handler:, journey: self).call(muster)
