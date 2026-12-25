@@ -30,6 +30,15 @@ RSpec.describe PlaceOrder do
     expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
   end
 
+  it "hands the fulfillment to another way of starting it, when given one" do
+    started = []
+
+    order = PlaceOrder.new(customer: customer, card_token: "tok_visa", quantities: { zine.id.to_s => "2" }, start: started.method(:push)).call
+
+    expect(started.sole).to have_attributes(class: Fulfillment, order_id: order.id)
+    expect(Journeys::JourneyJob).not_to have_been_enqueued
+  end
+
   it "leaves the charge to the fulfillment" do
     order = place_order
 

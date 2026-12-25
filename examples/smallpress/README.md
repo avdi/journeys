@@ -36,6 +36,17 @@ The status page shows the order as it moves along; reload it to see progress:
 
 Emails are written to `tmp/mails/`.
 
+### Without the server
+
+`bin/fulfill` places an order for the titles it is given and fulfills it in
+its own process, with no job queue. It sleeps through the print runs, all of
+them at once:
+
+    ../../script/exec PRINT_TURNAROUND_SECONDS=2 PRINT_POLL_SECONDS=3 bin/fulfill "Moss Atlas" "Tide Tables"
+
+`PRINT_POLL_SECONDS` is how long a print run waits before it asks the vendor
+again; it is 30 when not set.
+
 ## Making things go wrong
 
 | To see                                  | Do this                                                             |

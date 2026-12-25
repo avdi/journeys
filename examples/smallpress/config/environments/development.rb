@@ -51,6 +51,7 @@ Rails.application.configure do
   config.active_job.queue_adapter = :async
 
   config.x.print_vendor.turnaround = ENV.fetch("PRINT_TURNAROUND_SECONDS", 20).to_i.seconds
+  config.x.print_run.poll_interval = ENV.fetch("PRINT_POLL_SECONDS", 30).to_f.seconds
 
   # Highlight code that enqueued background job in logs.
   config.active_job.verbose_enqueue_logs = true
