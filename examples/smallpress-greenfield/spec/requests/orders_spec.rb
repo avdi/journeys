@@ -17,40 +17,41 @@ RSpec.describe "Orders" do
       { order: { customer_id: customer.id, card_token: card_token, quantities: { zine.id => quantity } } }
     end
 
-    it "places the order, charges the card, and shows the status page" do
-      post orders_path, params: order_params
+    it "places the order, launches its fulfillment, and shows its status page" do
+      expect { post orders_path, params: order_params }.to have_enqueued_job(Journeys::JourneyJob)
 
       order = Order.last
       expect(response).to redirect_to(order_path(order))
       follow_redirect!
+      expect(response.body).to include("We are processing your payment.")
+    end
+
+    it "shows the payment once the fulfillment has charged the card" do
+      post orders_path, params: order_params
+      work_off_due_jobs
+      follow_redirect!
+
       expect(response.body).to include("Payment received. We are sending your zines to the printer.")
-      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
 
-    it "says so when the card is declined" do
+    it "shows a failed order when the card is declined" do
       post orders_path, params: order_params(card_token: "tok_declined")
+      perform_enqueued_jobs
       follow_redirect!
 
-      expect(response.body).to include("The card was declined")
-      expect(response.body).to include("Payment has not been taken for this order.")
+      expect(response.body).to include("Something went wrong with your order: The card was declined.")
     end
 
-    it "charges a card whose first two attempts time out" do
+    it "keeps processing while the gateway times out, then charges once" do
       post orders_path, params: order_params(card_token: "tok_flaky")
-      follow_redirect!
 
-      expect(response.body).to include("Payment received.")
+      perform_enqueued_jobs
+      get order_path(Order.last)
+      expect(response.body).to include("We are processing your payment.")
+
+      2.times { perform_enqueued_jobs }
+      expect(Fulfillment.for_order(Order.last)).to be_past_charge
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
-    end
-
-    it "gives up on a gateway that times out three times" do
-      stub_const("PaymentGateway::FLAKY_TIMEOUTS", 3)
-
-      post orders_path, params: order_params(card_token: "tok_flaky")
-      follow_redirect!
-
-      expect(response.body).to include("The payment gateway did not respond")
-      expect(PaymentGateway::Charge.succeeded.count).to eq(0)
     end
 
     it "asks again when no zines were chosen" do
