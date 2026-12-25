@@ -1,16 +1,9 @@
 class Fulfillment
-  include Journeys::Journey::Durable
-
-  field :order_id, required: true
+  include Smallpress::OrderJourney
 
   snapshot print_run: PrintRun
 
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
-
-  def self.for_order(order)
-    record = Record.find_by(order_id: order.id)
-    record && find(record.id)
-  end
 
   def cancellable? = !over?
 
@@ -23,7 +16,8 @@ class Fulfillment
   stage def charge
     order = self.order
     charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
-    record_payment(order_id:, charge_id: need(:charge_id, order.reference))
+    charge_id = need(:charge_id, order.reference) or error!(:charge_not_found)
+    record_payment(order_id:, charge_id:)
   end
 
   stage def confirm
@@ -41,25 +35,22 @@ class Fulfillment
   stage def ship
     order = self.order
     buy_label(order_id:, to: order.customer.shipping_address, weight_grams: order.weight_grams, idempotency_key: order.reference)
-    label = need(:label, order.reference)
+    label = need(:label, order.reference) or error!(:label_not_found)
     record_shipment(order_id:, label_id: label.id, tracking_number: label.tracking_number, shipped_at: time_shipped)
   end
 
   docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
   stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
 
-  need(:order) { orders.find(order_id) }
   need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
   need(:label) { |idempotency_key| carrier.find_label(idempotency_key) }
 
-  need(:now) { Time.current }
   need(:time_shipped, default_of: :now)
 
-  companion(:orders) { Order }
-  companion(:gateway) { PaymentGateway }
-  companion(:mailer) { OrderMailer }
-  companion(:carrier) { ShippingCarrier }
-  companion(:cancellations) { Cancellation }
+  companion(:gateway, queries: %i[find_charge], transactions: %i[charge]) { PaymentGateway }
+  companion(:carrier, queries: %i[find_label], transactions: %i[buy_label]) { ShippingCarrier }
+  companion(:mailer, commands: %i[confirmation shipped]) { OrderMailer }
+  companion(:cancellations, commands: %i[start]) { Cancellation }
 
   docket unique_by: :order_id, to: Symbol
   transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)

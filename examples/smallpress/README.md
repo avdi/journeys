@@ -44,5 +44,5 @@ Emails are written to `tmp/mails/`.
 | A gateway timeout                       | Pay with a token starting `tok_flaky`; its first 2 charges time out |
 | A job the printer will not take         | Order "Misprint" (10 pages; page counts must be multiples of 4)     |
 | A print vendor outage                   | `PrintVendor.simulate_outage(calls: 3)` in `bin/rails console`      |
-| A job rejected after the vendor took it | `PrintVendor.reject(order.print_job_id)`                            |
+| A job rejected after the vendor took it | `PrintVendor.reject(PrintVendor::Job.last.reference)`               |
 | A rate-limited carrier                  | `ShippingCarrier.simulate_rate_limit(calls: 2)`                     |

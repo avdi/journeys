@@ -20,3 +20,4 @@ checks each one against the repository.
 6. [Shipping](06-shipping.md)
 7. [Excursions](07-excursions.md)
 8. [Cancellation](08-cancellation.md)
+9. [Tidying up](09-tidying-up.md)

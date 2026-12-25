@@ -1,7 +1,5 @@
 class Order < ApplicationRecord
-  STATUSES = %w[pending paid printing printed shipped cancelled].freeze
   SADDLE_STITCH_PAGE_LIMIT = 48
-  CANCELLABLE_STATUSES = %w[paid printing printed].freeze
 
   belongs_to :customer
   has_many :line_items, dependent: :destroy
