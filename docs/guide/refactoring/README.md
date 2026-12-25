@@ -19,3 +19,4 @@ checks each one against the repository.
 5. [Waiting](05-waiting.md)
 6. [Shipping](06-shipping.md)
 7. [Excursions](07-excursions.md)
+8. [Cancellation](08-cancellation.md)
