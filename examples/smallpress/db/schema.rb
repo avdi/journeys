@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_01_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_01_000001) do
   create_table "cancellations", force: :cascade do |t|
     t.integer "order_id", null: false
     t.text "log"
@@ -60,6 +60,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_01_000001) do
     t.datetime "updated_at", null: false
     t.text "print_outages"
     t.text "print_runs"
+    t.text "print_tally"
     t.index ["order_id"], name: "index_fulfillments_on_order_id", unique: true
   end
 

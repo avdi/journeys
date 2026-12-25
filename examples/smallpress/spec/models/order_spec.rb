@@ -28,6 +28,12 @@ RSpec.describe Order do
     end
   end
 
+  it "counts the titles that have been printed" do
+    order = create_order_of(create_zine, create_zine(title: "Night Bus"))
+
+    expect { order.record_printing(order.line_items.first.id, "staple-and-fold") }.to change { order.reload.titles_printed }.from(0).to(1)
+  end
+
   it "records the vendor that printed one of its titles" do
     order = create_order_of(create_zine, create_zine(title: "Night Bus"))
 

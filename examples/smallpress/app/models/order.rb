@@ -13,6 +13,10 @@ class Order < ApplicationRecord
     update!(payment_charge_id: charge_id, paid_at: Time.current)
   end
 
+  def titles_printed
+    line_items.count { |item| item.print_vendor.present? }
+  end
+
   def record_printing(line_item_id, vendor)
     line_items.find(line_item_id).update!(print_vendor: vendor)
   end

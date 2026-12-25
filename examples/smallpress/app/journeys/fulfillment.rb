@@ -6,7 +6,7 @@ class Fulfillment
   OUTAGES_ALLOWED = 2
   LABEL_RETRIES = { reason: :rate_limited, times: 3 }.freeze
 
-  snapshot :print_outages, print_runs: [ PrintRun ]
+  snapshot :print_outages, print_runs: [ PrintRun ], print_tally: PrintTally
 
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
 
@@ -32,17 +32,20 @@ class Fulfillment
   stage def print
     @print_runs ||= order.line_item_ids.map { |line_item_id| detach(PrintRun, line_item_id:, vendor: FIRST_VENDOR) }
 
-    case rejoin(@print_runs, on_error: :return)
+    @print_tally ||= detach(PrintTally, order_id:, titles: @print_runs.size)
+    @print_runs.each { |print_run| print_run.report_to = @print_tally.journey_handle }
+
+    case rejoin([ *@print_runs, @print_tally ], on_error: :return)
     in Muster(troubled:)
       troubled.each { |trouble| answer(trouble) }
       stage :print
-    in Array => print_runs
-      print_runs.each { |print_run| record_printing(order_id:, line_item_id: print_run.line_item_id, vendor: print_run.vendor) }
+    in Array then nil
     end
   end
 
   def answer(trouble)
     case trouble
+    in Trouble(child: PrintTally, reason: Wait) then error!(:print_report_lost) if @print_runs.all?(&:over?)
     in Trouble(failed: true, reason: :print_rejected, child:) if child.vendor == FIRST_VENDOR then send_elsewhere(child)
     in Trouble(failed: true, reason:) then call_off(reason)
     in Trouble(reason: PrintVendor::Unavailable => outage, child:) if child.vendor == FIRST_VENDOR && child.at?(:submit) then sit_out(outage, child)
@@ -87,7 +90,6 @@ class Fulfillment
   end
 
   enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
-  enact def record_printing!(order_id:, line_item_id:, vendor:) = orders.find(order_id).record_printing(line_item_id, vendor)
 
   docket given: { label_id: String, tracking_number: String, shipped_at: Time }
   enact def record_shipment!(order_id:, label_id:, tracking_number:, shipped_at:)
