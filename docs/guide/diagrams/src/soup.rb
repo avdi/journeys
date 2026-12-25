@@ -23,12 +23,12 @@ Bubble = Data.define(:name, :kind, :x, :y, :note) do
 end
 
 FILLS = {
-  controller: "#e6e6e6", service: "#cfe3f7", job: "#fbe0b8",
+  controller: "#e6e6e6", service: "#cfe3f7", job: "#fbe0b8", journey: "#f6d6d0",
   model: "#d3ecd0", mailer: "#e6d7f3", vendor: "#ffffff"
 }.freeze
 
 LEGEND = {
-  controller: "controller", service: "service object", job: "job",
+  controller: "controller", service: "service object", job: "job", journey: "journey",
   model: "ActiveRecord model", mailer: "mailer", vendor: "outside service"
 }.freeze
 
@@ -80,19 +80,19 @@ OTHER_REFERENCES = [
   %i[CancelOrder OrderMailer]
 ].freeze
 
-def segment(from, to)
-  a = BUBBLES.fetch(from)
-  b = BUBBLES.fetch(to)
+def segment(from, to, bubbles = BUBBLES)
+  a = bubbles.fetch(from)
+  b = bubbles.fetch(to)
   [*a.edge_toward(b), *b.edge_toward(a)].map { it.round(1) }
 end
 
-def reference_line((from, to), colour)
-  x1, y1, x2, y2 = segment(from, to)
+def reference_line((from, to), colour, bubbles = BUBBLES)
+  x1, y1, x2, y2 = segment(from, to, bubbles)
   %(<line x1="#{x1}" y1="#{y1}" x2="#{x2}" y2="#{y2}" stroke="#{colour}" stroke-width="1.2"/>)
 end
 
-def route_arrow((from, to), number)
-  x1, y1, x2, y2 = segment(from, to)
+def route_arrow((from, to), number, bubbles = BUBBLES)
+  x1, y1, x2, y2 = segment(from, to, bubbles)
   badge_x = (x1 + (x2 - x1) * 0.42).round(1)
   badge_y = (y1 + (y2 - y1) * 0.42).round(1)
   <<~SVG
@@ -113,8 +113,8 @@ def bubble(b)
   SVG
 end
 
-def legend
-  LEGEND.each_with_index.map do |(kind, label), index|
+def legend(kinds = LEGEND.keys - [:journey])
+  LEGEND.slice(*kinds).each_with_index.map do |(kind, label), index|
     x = 24 + index * 156
     dash = kind == :vendor ? %( stroke-dasharray="4 3") : ""
     <<~SVG
@@ -146,7 +146,72 @@ def svg(title:, description:, traced:)
   SVG
 end
 
+# The finished app: the same classes, less the eight that only passed the
+# process along, plus the three journeys that now hold it.
+GONE = %i[CancelOrder PollPrintJobJob ChargeCard SubmitPrintJob BuyShippingLabel CheckPrintJob ShipOrderJob SubmitPrintJobJob].freeze
+
+AFTER = BUBBLES.except(*GONE).merge(
+  Fulfillment: Bubble.new("Fulfillment", :journey, 520, 170, "charge · confirm · print · ship · send_shipping_notice"),
+  PrintRun: Bubble.new("PrintRun", :journey, 690, 400, "submit · await_print"),
+  Cancellation: Bubble.new("Cancellation", :journey, 330, 540, "end_fulfillment · refund · void · close"),
+  Order: Bubble.new("Order", :model, 300, 280, nil),
+  PlaceOrder: Bubble.new("PlaceOrder", :service, 250, 170, nil),
+  OrderMailer: Bubble.new("OrderMailer", :mailer, 480, 420, nil),
+  PrintVendor: Bubble.new("PrintVendor", :vendor, 850, 540, nil),
+  ShippingCarrier: Bubble.new("ShippingCarrier", :vendor, 850, 250, nil),
+  PaymentGateway: Bubble.new("PaymentGateway", :vendor, 112, 420, nil)
+).freeze
+
+AFTER_ROUTE = [%i[OrdersController PlaceOrder], %i[PlaceOrder Fulfillment], %i[Fulfillment PrintRun]].freeze
+
+AFTER_REFERENCES = [
+  %i[Fulfillment PaymentGateway], %i[Fulfillment ShippingCarrier], %i[Fulfillment OrderMailer], %i[Fulfillment Order],
+  %i[PrintRun PrintVendor], %i[Cancellation PaymentGateway], %i[Cancellation ShippingCarrier], %i[Cancellation OrderMailer],
+  %i[Cancellation Order], %i[Cancellation Fulfillment], %i[OrdersController Cancellation], %i[OrdersController Order],
+  %i[OrdersController Zine], %i[PlaceOrder Order], %i[PlaceOrder Customer], %i[Order Customer], %i[Order LineItem], %i[LineItem Zine]
+].freeze
+
+def ghost(b)
+  <<~SVG
+    <ellipse cx="#{b.x}" cy="#{b.y}" rx="#{b.rx.round}" ry="#{b.ry}" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="2 4"/>
+    <text x="#{b.x}" y="#{b.y + 5}" text-anchor="middle" font-size="13" fill="#aaaaaa" text-decoration="line-through">#{b.name}</text>
+  SVG
+end
+
+def journey_bubble(b)
+  half = [b.note.length * 3.2 + 16, b.rx].max.round
+  <<~SVG
+    <rect x="#{b.x - half}" y="#{b.y - 30}" width="#{half * 2}" height="60" rx="30" fill="#{FILLS.fetch(:journey)}" stroke="#c0392b" stroke-width="2.4"/>
+    <text x="#{b.x}" y="#{b.y - 5}" text-anchor="middle" font-size="15" font-weight="bold" fill="#111111">#{b.name}</text>
+    <text x="#{b.x}" y="#{b.y + 15}" text-anchor="middle" font-size="12" fill="#333333">#{b.note}</text>
+  SVG
+end
+
+def after_svg
+  ghosts = BUBBLES.slice(*GONE).values.map { ghost(it) }
+  # Ghosts keep their old places, so the living bubbles are drawn over them.
+  living = AFTER.values.map { it.kind == :journey ? journey_bubble(it) : bubble(it) }
+  <<~SVG
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 #{WIDTH} #{HEIGHT}" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+    <title id="title">The objects of Smallpress after the refactoring</title>
+    <desc id="desc">Thirteen bubbles. Three are journeys and list their stages: Fulfillment (charge, confirm, print, ship, send_shipping_notice), PrintRun (submit, await_print) and Cancellation (end_fulfillment, refund, void, close). Three numbered arrows: 1 OrdersController to PlaceOrder, 2 PlaceOrder to Fulfillment, 3 Fulfillment to PrintRun. Eight classes of the service-object app appear as struck-out dotted outlines: #{GONE.join(', ')}.</desc>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/>
+      </marker>
+    </defs>
+    <rect width="#{WIDTH}" height="#{HEIGHT}" fill="#fbfbf8"/>
+    #{ghosts.join}
+    #{AFTER_REFERENCES.map { reference_line(it, "#b5b5b5", AFTER) }.join("\n")}
+    #{living.join}
+    #{AFTER_ROUTE.each_with_index.map { |call, index| route_arrow(call, index + 1, AFTER) }.join}
+    #{legend(%i[controller service journey model mailer vendor])}
+    </svg>
+  SVG
+end
+
 out = File.expand_path("..", __dir__)
+File.write File.join(out, "soup-after.svg"), after_svg
 File.write File.join(out, "soup.svg"), svg(
   traced: false,
   title: "The objects of the service-object Smallpress app",

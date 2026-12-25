@@ -296,7 +296,7 @@ stateDiagram-v2
     end note
 ```
 
-<!-- diagram: traveler : A side view of a road with signposts embark, charge, send_to_printer, arrive. A traveler sits on a bench beside the charge signpost, not moving; a small warning triangle on the signpost is labelled "PaymentGateway::Timeout". Behind the traveler, the embark stretch of road is ticked. Below the road, a ledger book lies open and empty, labelled "enacted: {}". Above the scene, three job tokens are drawn in a row on a timeline: the first two crossed out and labelled "attempt 1: Timeout" and "attempt 2: Timeout", the third approaching and labelled "attempt 3, in 18 s". Caption: "A snagged run rests in its row between job attempts." -->
+![Side view: a snagged run resting at charge between job attempts](../diagrams/side-view-refactor-04-snagged.svg)
 
 ## The row, boundary by boundary
 

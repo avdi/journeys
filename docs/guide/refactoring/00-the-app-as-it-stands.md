@@ -184,7 +184,11 @@ sequenceDiagram
     BL->>O: status shipped, label_id, tracking_number
 ```
 
-<!-- diagram: soup : A field of loose bubbles in no particular arrangement, one per class: OrdersController, PlaceOrder, ChargeCard, SubmitPrintJobJob, SubmitPrintJob, PollPrintJobJob, CheckPrintJob, ShipOrderJob, BuyShippingLabel, CancelOrder, OrderMailer, Order, Customer, LineItem, Zine, PaymentGateway, PrintVendor, ShippingCarrier. A single bold line threads through them in the order the process really runs: OrdersController, PlaceOrder, ChargeCard, PaymentGateway, Order, SubmitPrintJobJob, SubmitPrintJob, PrintVendor, Order, OrderMailer, PollPrintJobJob, CheckPrintJob, PrintVendor, Order, (a loop back to PollPrintJobJob), ShipOrderJob, BuyShippingLabel, ShippingCarrier, Order, OrderMailer. The line passes through the Order bubble four times. CancelOrder sits off the line with a dotted arrow to Order. Number the line's segments 1 to 5 and caption them charge, print, wait, ship, notify. -->
+![The objects of the service-object app, joined wherever one refers to another](../diagrams/soup.svg)
+
+The same objects, with the calls that fulfil one order numbered in the order they happen:
+
+![Order fulfillment traced through the objects in fourteen numbered calls](../diagrams/soup-traced.svg)
 
 ## The six problems
 

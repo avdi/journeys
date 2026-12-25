@@ -194,7 +194,7 @@ classDiagram
     PrintRun ..> Order : orders
 ```
 
-<!-- diagram: route-map : A main horizontal route line labelled "Fulfillment" with seven stops, left to right: embark (small hollow dot), charge, confirm, print, ship, send_shipping_notice (solid dots), arrive (small hollow dot), ending in a terminus bar "finished". At the print stop the main line has an interchange symbol. From it a branch line, drawn in a second colour and labelled "PrintRun", drops below the main line, runs left to right through four stops of its own, embark (small hollow dot), submit (solid dot), await_print (solid dot), arrive (small hollow dot), and curves back up to rejoin the main line at the same print stop. At the branch's await_print stop a small loop track leaves the stop and returns to it, labelled "wait 30 s, stage :await_print". Under the branch's submit and await_print stops, spurs to a box "PrintVendor". A dead-end siding from the branch's submit and await_print stops leads to a buffer stop "failed: print_rejected, print_overdue", with a dotted line from that buffer stop up to a buffer stop on the main line beside print labelled "Fulfillment failed, same reason". A caption beside the interchange: "the parent stands on print for as long as the child is on the branch". -->
+![Route map of Fulfillment with PrintRun as a loop trail off the print stage](../diagrams/route-fulfillment.svg)
 
 ## Keeping the child across a wait
 

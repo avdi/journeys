@@ -60,7 +60,7 @@ class RouteMap
 
   def names = [:embark, *@stages.map { it[:name] }, :arrive]
   def width = MARGIN * 2 + SPACING * (names.length - 1)
-  def height = @stages.any? { it[:loop] } ? 420 : (@stages.any? { it[:exit] } ? 380 : (@stages.any? { it[:note] } ? 380 : 260))
+  def height = @stages.any? { it[:loop] || it[:exit] } ? 440 : (@stages.any? { it[:note] } ? 380 : 260)
 
   def points
     names.each_index.map { |index| [MARGIN + index * SPACING, MIDLINE + (index.odd? ? -SWING : SWING)] }
@@ -84,7 +84,7 @@ class RouteMap
       (halo(x, y) if name == @here),
       %(<circle cx="#{x}" cy="#{y}" r="11" fill="#ffffff" stroke="#{INK}" stroke-width="2.4"/>),
       Picture.text(x, y - 22, name, size: 15, weight: "bold"),
-      (camp(x, y, stage[:camp]) if stage[:camp]),
+      (camp(x - 70, y - 78, stage[:camp]) if stage[:camp]),
       (spur(stage[:loop] ? x + 270 : x, y, stage[:exit], from: x) if stage[:exit]),
       (side_loop(x, y, stage[:loop]) if stage[:loop]),
       (note(x, y, stage[:note]) if stage[:note])
@@ -255,6 +255,113 @@ class SideView
   end
 end
 
+# Time runs left to right. Each lane holds waits (hatched bars), moments of
+# work (blocks) and marks (ticks with a label). A cut is a line across all lanes.
+#
+# lanes: [{ name:, waits: [[from, to, label]], work: [[at, label, level]], marks: [[at, label, level]],
+#           ends_at: seconds }]
+class Timeline
+  include Picture
+
+  LEFT = 150
+  RIGHT = 40
+  LANE = 150
+  TOP = 70
+
+  def initialize(title:, seconds:, tick:, lanes:, cuts: [], width: 1000)
+    @title = title
+    @seconds = seconds
+    @tick = tick
+    @lanes = lanes
+    @cuts = cuts
+    @width = width
+  end
+
+  def to_svg
+    Picture.document(width: @width, height:, title: @title, description:, body: [
+      %(<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#{CAMP}" stroke-width="3"/></pattern></defs>),
+      Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"),
+      axis, *@lanes.each_with_index.map { |lane, index| lane(lane, TOP + index * LANE + 70) }, *@cuts.map { cut(*it) }
+    ].join("\n"))
+  end
+
+  private
+
+  def height = TOP + @lanes.length * LANE + 60
+  def x_of(second) = LEFT + (second.to_f / @seconds) * (@width - LEFT - RIGHT)
+  def clock(second) = format("%d:%02d", second / 60, second % 60)
+
+  def axis
+    y = height - 34
+    ticks = (0..@seconds).step(@tick).map do |second|
+      [%(<line x1="#{x_of(second)}" y1="#{TOP}" x2="#{x_of(second)}" y2="#{y}" stroke="#e2e2e2"/>),
+       Picture.text(x_of(second), y + 18, clock(second), size: 12, fill: "#555555")].join("\n")
+    end
+    [*ticks, %(<line x1="#{LEFT}" y1="#{y}" x2="#{@width - RIGHT}" y2="#{y}" stroke="#888888"/>)].join("\n")
+  end
+
+  def lane(lane, y)
+    ends = lane[:ends_at] || @seconds
+    [Picture.text(20, y + 5, lane[:name], anchor: "start", weight: "bold"),
+     %(<line x1="#{LEFT}" y1="#{y}" x2="#{x_of(ends)}" y2="#{y}" stroke="#bbbbbb" stroke-width="2"/>),
+     (%(<line x1="#{x_of(ends)}" y1="#{y - 12}" x2="#{x_of(ends)}" y2="#{y + 12}" stroke="#{INK}" stroke-width="4"/>) if lane[:ends_at]),
+     *lane.fetch(:waits, []).map { |from, to, label| wait(from, to, label, y) },
+     *lane.fetch(:work, []).map { |at, label, level| moment(at, label, level || 1, y, INK, block: true) },
+     *lane.fetch(:marks, []).map { |at, label, level| moment(at, label, level || 1, y, TROUBLE, block: false) }].compact.join("\n")
+  end
+
+  def wait(from, to, label, y)
+    [%(<rect x="#{x_of(from)}" y="#{y - 9}" width="#{x_of(to) - x_of(from)}" height="18" fill="url(#hatch)" stroke="#{CAMP}" stroke-width="1.2" fill-opacity="0.55"/>),
+     Picture.text((x_of(from) + x_of(to)) / 2, y + 28, label, size: 11, fill: CAMP)].join("\n")
+  end
+
+  # A label sits above the lane; higher levels clear their neighbours.
+  def moment(at, label, level, y, colour, block:)
+    x = x_of(at)
+    top = y - 14 - level * 17
+    shape = block ? %(<rect x="#{x - 4}" y="#{y - 13}" width="8" height="26" fill="#{colour}"/>) : %(<path d="M #{x} #{y - 9} l 6 9 l -6 9 l -6 -9 z" fill="#{colour}"/>)
+    [%(<line x1="#{x}" y1="#{y - 13}" x2="#{x}" y2="#{top + 4}" stroke="#{colour}" stroke-width="1"/>), shape,
+     Picture.text(x + 4, top, label, size: 11, anchor: "start", fill: colour)].join("\n")
+  end
+
+  def cut(at, label)
+    [%(<line x1="#{x_of(at)}" y1="#{TOP - 8}" x2="#{x_of(at)}" y2="#{height - 34}" stroke="#{TROUBLE}" stroke-width="2.5"/>),
+     Picture.text(x_of(at) + 6, TOP - 12, label, size: 12, anchor: "start", fill: TROUBLE, weight: "bold")].join("\n")
+  end
+
+  def description
+    lanes = @lanes.map do |lane|
+      events = [*lane.fetch(:work, []).map { |at, label, _| [at, label] }, *lane.fetch(:marks, []).map { |at, label, _| [at, label] },
+                *lane.fetch(:waits, []).map { |from, to, label| [from, "#{label} until #{clock(to)}"] }].sort_by(&:first)
+      "#{lane[:name]}: #{events.map { |at, label| "#{clock(at)} #{label}" }.join('; ')}"
+    end
+    "A timeline of #{@seconds} seconds. #{lanes.join('. ')}.#{@cuts.map { |at, label| " At #{clock(at)}, #{label}." }.join}"
+  end
+end
+
+# Several route maps drawn one under another, as one network.
+class Network
+  def initialize(title:, routes:)
+    @title = title
+    @routes = routes
+  end
+
+  def to_svg
+    offset = 0
+    width = 0
+    groups = @routes.map do |route|
+      inner = route.to_svg
+      route_width, route_height = inner.match(/viewBox="0 0 (\d+) (\d+)"/).captures.map(&:to_i)
+      width = [width, route_width].max
+      group = %(<g transform="translate(0 #{offset})">#{inner.sub(/\A<svg[^>]*>/, '').sub(%r{</svg>\s*\z}, '').gsub(/<title.*?<\/title>|<desc.*?<\/desc>/m, '').gsub(/ id="[^"]*"/, '')}</g>)
+      offset += route_height - 30
+      group
+    end
+    Picture.document(width:, height: offset + 30, title: @title,
+                     description: @routes.map { it.to_svg[%r{<desc id="desc">(.*?)</desc>}m, 1] }.join(" "), body: groups.join("\n"))
+  end
+end
+
 PICTURES = {
   "route-fulfillment" => RouteMap.new(
     title: "Fulfillment: the route",
@@ -290,13 +397,75 @@ PICTURES = {
     cards: [["fulfillments row", ["stage: charge", "error_message: PaymentGateway::Timeout", "enacted: {}"], Picture::INK],
             ["JourneyJob attempts", ["attempt 1: Timeout", "attempt 2: Timeout", "attempt 3: in 18 s"], Picture::TROUBLE]]
   ),
+  "route-refactor-06" => RouteMap.new(
+    title: "Fulfillment after chapter 6",
+    stages: [
+      { name: :charge, exit: "failed: card_declined" },
+      { name: :send_to_printer, exit: "failed: print_rejected" },
+      { name: :await_print, camp: "wait 30 s, then await_print again", exit: "failed: print_rejected, print_overdue" },
+      { name: :ship },
+      { name: :send_shipping_notice }
+    ]
+  ),
+  "timeline-polling-the-printer" => Timeline.new(
+    title: "Polling the printer: the run waits in its row, and a job wakes it",
+    seconds: 105, tick: 15,
+    lanes: [
+      { name: "Fulfillment run", ends_at: 96,
+        waits: [[0, 30, "waiting, wake_at 0:30"], [30, 60, "waiting, wake_at 1:00"], [60, 90, "waiting, wake_at 1:30"]],
+        work: [[0, "send_to_printer; await_print: wait for 30 s", 1], [30, "print_status queued; stage :await_print", 1],
+               [60, "print_status printing; stage :await_print", 1], [90, "print_status done; ship", 1]],
+        marks: [[45, "driven early: still waiting on 1:00", 2]] },
+      { name: "job queue",
+        work: [[0, "JourneyJob", 1], [30, "JourneyJob, set for wake_at", 1], [60, "JourneyJob, set for wake_at", 1], [90, "JourneyJob, set for wake_at", 1]] }
+    ]
+  ),
+  "timeline-cancelling-mid-print" => Timeline.new(
+    title: "Cancelling an order while it prints",
+    seconds: 120, tick: 15,
+    cuts: [[70, "abandon!(:cancelled)"]],
+    lanes: [
+      { name: "Fulfillment", ends_at: 70,
+        waits: [[4, 70, "waiting on print (PrintRun polls every 30 s)"]],
+        work: [[0, "charge, confirm, print", 1]],
+        marks: [[34, "wake", 1], [64, "wake", 1], [94, "wake: run over, nothing done", 1]] },
+      { name: "Cancellation", ends_at: 100,
+        marks: [[52, "customer clicks Cancel", 1]],
+        work: [[70, "end_fulfillment", 4], [78, "refund: PaymentGateway", 3], [86, "void: no label to void", 2], [94, "close: email", 1]] }
+    ]
+  ),
+  "network-finished" => Network.new(
+    title: "The finished app: two durable journeys and a child",
+    routes: [
+      RouteMap.new(
+        title: "Fulfillment",
+        stages: [
+          { name: :charge, exit: "failed: card_declined" },
+          { name: :confirm },
+          { name: :print, exit: "failed: print_rejected, print_overdue",
+            loop: { name: "PrintRun", stages: [{ name: :submit }, { name: :await_print, camp: "wait 30 s" }] } },
+          { name: :ship },
+          { name: :send_shipping_notice }
+        ]
+      ),
+      RouteMap.new(
+        title: "Cancellation",
+        stages: [
+          { name: :end_fulfillment, note: ["abandon!(:cancelled)", "on the Fulfillment"] },
+          { name: :refund, note: ["PaymentGateway"] },
+          { name: :void, note: ["ShippingCarrier"] },
+          { name: :close, note: ["OrderMailer"] }
+        ]
+      )
+    ]
+  ),
   "side-view-waiting-on-print" => SideView.new(
     title: "A Fulfillment run waiting on the printer",
-    stages: %i[embark charge confirm print ship notify arrive],
+    stages: %i[embark charge confirm print ship send_shipping_notice arrive],
     here: :print,
     mood: "waiting, wake in 30 s",
-    pack: { charge_id: 501, print_run: "PrintRun at await_print" },
-    ledger: ["charge_card → 501", "send_confirmation"],
+    pack: { print_run: "PrintRun at await_print" },
+    ledger: ["charge_card → :charged", "record_payment", "record_printing", "send_confirmation"],
     registers: { stage: ":print", log: "embark, charge, confirm, print", error: "nil" }
   )
 }.freeze

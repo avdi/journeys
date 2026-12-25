@@ -405,7 +405,7 @@ stateDiagram-v2
     end note
 ```
 
-<!-- diagram: timeline : A horizontal time axis in seconds from 0 to 100, with one lane labelled "Fulfillment run" and one lane below labelled "job queue". On the run lane: at t=0 a short solid block "send_to_printer" ending in a boundary tick; immediately after, a thin tick "await_print: wait for 30 s" followed by a long hatched bar from t=0 to t=30 labelled "waiting, wake_at = 0:30"; at t=30 a short solid block "wait passes, print_status = queued, stage :await_print" ending in a boundary tick; immediately after, a hatched bar from t=30 to t=60 labelled "waiting, wake_at = 1:00"; at t=60 a short solid block "print_status = printing, stage :await_print"; a hatched bar from t=60 to t=90 labelled "waiting, wake_at = 1:30"; at t=90 a short solid block "print_status = done" followed by a solid block "send_to_shipping" and a terminus bar "finished". On the job queue lane: a token "JourneyJob" at t=0 with an arrow up to the first block, and tokens at t=30, t=60 and t=90, each labelled "JourneyJob, scheduled for wake_at" with an arrow up to the solid block above it. Between tokens the queue lane is empty, captioned "no worker is held". A small marker at t=45 on the run lane, labelled "driven early: stops on the same wake_at", points at the second hatched bar without breaking it. -->
+![Timeline: the run waits in its row in 30 second stretches, and a job wakes it at each wake_at](../diagrams/timeline-polling-the-printer.svg)
 
 ### A diversion
 

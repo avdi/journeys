@@ -246,7 +246,7 @@ sequenceDiagram
     Note over F: 30 s later the booked JourneyJob finds the run over
 ```
 
-<!-- diagram: timeline : Two horizontal lanes on one time axis. Upper lane "Fulfillment": stops charge, confirm, print in sequence, then a long hatched bar "waiting on print (PrintRun polls every 30 s)" with three small tick marks labelled "wake"; the bar is cut by a vertical red line labelled "abandon!(:cancelled)"; after the cut the lane continues as a thin grey line ending in a buffer stop "failed: cancelled", with one more tick after the cut labelled "wake: over, nothing done" and the stops ship and send_shipping_notice drawn greyed out beyond it. Lower lane "Cancellation": begins at a marker "customer clicks Cancel" slightly before the red line, then stops end_fulfillment (joined to the red line by a vertical arrow pointing up at the upper lane), refund (arrow down to a box "PaymentGateway: refund"), void (arrow down to a box "ShippingCarrier: no label", drawn dashed), close (arrow down to a box "OrderMailer: cancelled"), ending in a terminus bar "finished". -->
+![Timeline: a Cancellation ends a Fulfillment that is waiting on the printer, then refunds and emails](../diagrams/timeline-cancelling-mid-print.svg)
 
 ## What there is to undo
 

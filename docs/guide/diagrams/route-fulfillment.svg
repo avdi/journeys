@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 420" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 440" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
 <title id="title">Fulfillment: the route</title>
 <desc id="desc">A trail through embark, then charge, then confirm, then print, then ship, then notify, then arrive. charge can end the run as failed: card_declined. print can end the run as failed: print_rejected; print drives the child journey PrintRun through submit, await_print.</desc>
-<rect width="1240" height="420" fill="#fbfbf8"/>
+<rect width="1240" height="440" fill="#fbfbf8"/>
 <text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Fulfillment: the route</text>
 <path d="M 110 204 C 195 204, 195 136, 280 136 C 365 136, 365 204, 450 204 C 535 204, 535 136, 620 136 C 705 136, 705 204, 790 204 C 875 204, 875 136, 960 136 C 1045 136, 1045 204, 1130 204" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
 <path d="M 110 204 L 110 170 L 132 177 L 110 184" fill="#ffffff" stroke="#222222" stroke-width="2"/>
