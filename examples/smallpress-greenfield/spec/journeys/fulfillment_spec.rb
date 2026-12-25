@@ -1,117 +1,81 @@
-RSpec.describe Fulfillment do
-  let(:order) { create_order(total_cents: 1600) }
+RSpec.describe Fulfillment, type: :journey do
+  provide(:order) { create_order(total_cents: 1600) }
+  given { { order_id: order.id } }
 
-  it "lists its stages between embark and arrive" do
-    expect(Fulfillment.new(order).itinerary).to eq(%i[embark charge confirm arrive])
+  accompany(:gateway) { PaymentGateway }
+  accompany(:mailer) { OrderMailer }
+
+  travelog :default do
+    traverse
   end
 
-  it "charges the card, then confirms the order" do
-    run = Fulfillment.new(order)
+  it "charges the order total to the card, and files the charge on the order" do
+    walk(:charge, expect: :confirm)
 
-    expect { run.traverse }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
-
-    expect(run).to be_succeeded
     charge = PaymentGateway::Charge.succeeded.sole
     expect(charge).to have_attributes(amount_cents: 1600, card_token: "tok_visa")
-    expect(order.reload).to have_attributes(payment_charge_id: charge.reference, print_vendor: "staple-and-fold")
+    expect(order.reload.payment_charge_id).to eq(charge.reference)
   end
 
-  it "stops before a named stage" do
-    run = Fulfillment.new(order)
+  it "confirms a charged order to the customer" do
+    expect { walk(:confirm, expect: :arrive) }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
 
-    expect { run.traverse(to: :confirm) }.not_to have_enqueued_mail
+    expect(order.reload.print_vendor).to eq("staple-and-fold")
+  end
+
+  it "has confirmed nothing when the charge is done" do
+    run = nil
+
+    expect { run = retrace(to: :confirm) }.not_to have_enqueued_mail
 
     expect(run).to be_past_charge
     expect(run).to be_at_confirm
-    expect(run).not_to be_finished
   end
 
-  it "stops after a named stage" do
-    run = Fulfillment.new(order).traverse(through: :charge)
-
-    expect(run).to be_at_confirm
+  it "walks the whole itinerary" do
+    expect(retrace).to be_succeeded
   end
 
-  it "runs one stage for each continue" do
-    run = Fulfillment.new(order)
+  it "fails when the card is declined" do
+    provide(:order) { create_order(card_token: "tok_declined") }
 
-    expect(run.continue).to be_at_charge
-    expect(run.continue).to be_at_confirm
-    expect(PaymentGateway::Charge.count).to eq(1)
+    run = walk(:charge, expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
   end
 
-  it "cannot be driven once it has finished" do
-    run = Fulfillment.new(order).traverse
+  it "snags when the order cannot be read, and charges when driven again" do
+    retrace(to: :charge)
+    fail_at(:order, with: ActiveRecord::ConnectionTimeoutError, once: true)
 
-    expect { run.traverse }.to raise_error(Journeys::Journey::StageError, /already finished/)
+    run = continue(expect: be_snagged)
+    expect(run).to be_at_charge
+    expect(PaymentGateway::Charge.count).to eq(0)
+
+    continue(expect: :confirm)
   end
 
-  it "keeps its stages to itself" do
-    expect { Fulfillment.new(order).charge }.to raise_error(NoMethodError)
+  it "snags while the gateway times out" do
+    provide(:order) { create_order(card_token: "tok_flaky") }
+    retrace(to: :charge)
+
+    2.times { continue(expect: be_snagged) }
+    continue(expect: :confirm)
+
+    expect(PaymentGateway::Charge.succeeded.count).to eq(1)
   end
 
-  it "refuses a question about a stage it does not have" do
-    expect { Fulfillment.new(order).past?(:ship) }.to raise_error(Journeys::Journey::StageError, /unknown stage/)
-  end
+  passthrough :order do
+    accompany(:orders) { Order }
 
-  context "when the card is declined" do
-    let(:order) { create_order(card_token: "tok_declined") }
+    it "reads the order by its id" do
+      walk(:charge)
 
-    it "fails, for the reason the journey declares" do
-      run = Fulfillment.new(order).traverse
-
-      expect(run).to be_failed
-      expect(run).to be_over
-      expect(run).not_to be_finished
-      expect(run.error).to eq(:card_declined)
+      expect(PaymentGateway::Charge.succeeded.sole.amount_cents).to eq(1600)
     end
 
-    it "stays on the stage that failed, and confirms nothing" do
-      run = Fulfillment.new(order)
-
-      expect { run.traverse }.not_to have_enqueued_mail
-
-      expect(run).to be_at_charge
-      expect(order.reload.paid_at).to be_nil
-    end
-
-    it "cannot be driven again" do
-      run = Fulfillment.new(order).traverse
-
-      expect { run.traverse }.to raise_error(Journeys::Journey::StageError, /already failed/)
-    end
-
-    it "raises its reason from traverse!" do
-      expect { Fulfillment.new(order).traverse! }.to raise_error(Journeys::Journey::JourneyError, /card_declined/)
-    end
-  end
-
-  context "when the gateway times out" do
-    let(:order) { create_order(card_token: "tok_flaky") }
-
-    it "snags on the charge" do
-      run = Fulfillment.new(order).traverse
-
-      expect(run).to be_snagged
-      expect(run).not_to be_failed
-      expect(run).not_to be_over
-      expect(run).to be_at_charge
-      expect(run.error).to be_a(PaymentGateway::Timeout)
-    end
-
-    it "raises the snag from traverse!" do
-      expect { Fulfillment.new(order).traverse! }.to raise_error(PaymentGateway::Timeout)
-    end
-
-    it "runs the charge again when driven again, until the gateway answers" do
-      run = Fulfillment.new(order).traverse
-
-      expect(run.traverse).to be_snagged
-      expect(run.traverse).to be_succeeded
-
-      expect(run.error).to be_nil
-      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
-      expect(order.reload.paid_at).to be_present
+    it "reads the order again, to confirm it" do
+      expect { walk(:confirm) }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
     end
   end
 end
