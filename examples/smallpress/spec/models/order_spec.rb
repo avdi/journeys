@@ -35,7 +35,8 @@ RSpec.describe Order do
     end
   end
 
-  it "can be cancelled until it ships" do
+  it "can be cancelled once it is paid, until it ships" do
+    expect(create_order(status: "pending")).not_to be_cancellable
     expect(create_order(status: "printing")).to be_cancellable
     expect(create_order(status: "shipped")).not_to be_cancellable
     expect(create_order(status: "cancelled")).not_to be_cancellable

@@ -1,4 +1,6 @@
 class OrdersController < ApplicationController
+  PAYMENT_FAILURES = { card_declined: "The card was declined" }.freeze
+
   def new
     @order = Order.new(card_token: "tok_visa")
     load_form_options
@@ -21,7 +23,7 @@ class OrdersController < ApplicationController
 
   def show
     @order = Order.find(params[:id])
-    @status_message = status_message(@order)
+    @status_message = status_message(@order, Fulfillment.for_order(@order))
   end
 
   def cancel
@@ -45,7 +47,9 @@ class OrdersController < ApplicationController
     @zines = Zine.order(:title)
   end
 
-  def status_message(order)
+  def status_message(order, fulfillment)
+    return payment_message(fulfillment) if fulfillment && !fulfillment.past_charge?
+
     case order.status
     when "pending" then "We are processing your payment."
     when "paid" then "Payment received. We are sending your zines to the printer."
@@ -54,6 +58,14 @@ class OrdersController < ApplicationController
     when "shipped" then "Your order is on its way. Tracking number: #{order.tracking_number}"
     when "failed" then "Something went wrong with your order: #{order.failure_reason}"
     when "cancelled" then "This order was cancelled."
+    end
+  end
+
+  def payment_message(fulfillment)
+    if fulfillment.failed?
+      "Something went wrong with your order: #{PAYMENT_FAILURES.fetch(fulfillment.error)}"
+    else
+      "We are processing your payment."
     end
   end
 end

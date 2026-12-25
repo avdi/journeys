@@ -17,24 +17,40 @@ RSpec.describe "Orders" do
       { order: { customer_id: customer.id, card_token: card_token, quantities: { zine.id => quantity } } }
     end
 
-    it "places the order and shows its status page" do
-      expect { post orders_path, params: order_params }.to have_enqueued_job(SubmitPrintJobJob)
+    it "places the order, launches its fulfillment, and shows its status page" do
+      expect { post orders_path, params: order_params }.to have_enqueued_job(Journeys::JourneyJob)
 
       order = Order.last
-      expect(order.status).to eq("paid")
       expect(response).to redirect_to(order_path(order))
+      follow_redirect!
+      expect(response.body).to include("We are processing your payment.")
+    end
+
+    it "shows a paid order once the fulfillment has charged the card" do
+      post orders_path, params: order_params
+      perform_enqueued_jobs
+      follow_redirect!
+
+      expect(response.body).to include("Payment received. We are sending your zines to the printer.")
     end
 
     it "shows a failed order when the card is declined" do
       post orders_path, params: order_params(card_token: "tok_declined")
+      perform_enqueued_jobs
       follow_redirect!
 
       expect(response.body).to include("Something went wrong with your order: The card was declined")
+      expect(response.body).not_to include("Cancel order")
     end
 
-    it "charges a card whose first two attempts time out" do
+    it "keeps processing while the gateway times out, then charges once" do
       post orders_path, params: order_params(card_token: "tok_flaky")
 
+      perform_enqueued_jobs
+      get order_path(Order.last)
+      expect(response.body).to include("We are processing your payment.")
+
+      2.times { perform_enqueued_jobs }
       expect(Order.last.status).to eq("paid")
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end

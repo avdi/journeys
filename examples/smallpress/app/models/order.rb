@@ -1,6 +1,6 @@
 class Order < ApplicationRecord
   STATUSES = %w[pending paid printing printed shipped failed cancelled].freeze
-  CANCELLABLE_STATUSES = %w[pending paid printing printed].freeze
+  CANCELLABLE_STATUSES = %w[paid printing printed].freeze
 
   belongs_to :customer
   has_many :line_items, dependent: :destroy

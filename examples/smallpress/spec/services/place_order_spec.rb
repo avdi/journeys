@@ -2,8 +2,8 @@ RSpec.describe PlaceOrder do
   let(:customer) { create_customer }
   let(:zine) { create_zine(price_cents: 800) }
 
-  def place_order(card_token: "tok_visa", quantities: { zine.id.to_s => "2" })
-    PlaceOrder.new(customer: customer, card_token: card_token, quantities: quantities).call
+  def place_order(quantities: { zine.id.to_s => "2" })
+    PlaceOrder.new(customer: customer, card_token: "tok_visa", quantities: quantities).call
   end
 
   it "creates an order with a line item for each requested zine" do
@@ -22,41 +22,25 @@ RSpec.describe PlaceOrder do
     expect(order.line_items.map(&:zine)).to eq([ zine ])
   end
 
-  it "fulfils the order as far as the printer" do
+  it "launches a fulfillment for the order" do
     order = place_order
 
-    expect(order.status).to eq("paid")
-    expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
+    run = Fulfillment.for_order(order)
+    expect(run).not_to be_started
+    expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
   end
 
-  it "records a declined card on the order" do
-    order = place_order(card_token: "tok_declined")
+  it "leaves the charge to the fulfillment" do
+    order = place_order
 
-    expect(order).to have_attributes(status: "failed", failure_reason: "The card was declined")
-    expect(SubmitPrintJobJob).not_to have_been_enqueued
-  end
-
-  it "tries the charge again when the gateway times out" do
-    order = place_order(card_token: "tok_flaky")
-
-    expect(PaymentGateway::Charge.timed_out.count).to eq(2)
-    expect(order.status).to eq("paid")
-    expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
-  end
-
-  it "fails the order when every attempt times out" do
-    stub_const("PlaceOrder::CHARGE_ATTEMPTS", 2)
-
-    order = place_order(card_token: "tok_flaky")
-
-    expect(order).to have_attributes(status: "failed", failure_reason: "The payment gateway did not respond")
-    expect(SubmitPrintJobJob).not_to have_been_enqueued
+    expect(order.status).to eq("pending")
+    expect(PaymentGateway::Charge.count).to eq(0)
   end
 
   it "does not fulfil an empty order" do
     order = place_order(quantities: { zine.id.to_s => "0" })
 
     expect(order).not_to be_persisted
-    expect(PaymentGateway::Charge.count).to eq(0)
+    expect(Fulfillment::Record.count).to eq(0)
   end
 end

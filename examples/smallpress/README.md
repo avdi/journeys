@@ -28,7 +28,8 @@ adapter), so keep it running until the order ships.
 Open http://localhost:3000, choose a quantity for a zine, and place the order.
 The status page shows the order as it moves along; reload it to see progress:
 
-1. The card is charged during the request, and the order is sent to the printer.
+1. The order is saved and its fulfillment is launched. A job charges the card
+   and sends the order to the printer.
 2. The print job is checked every 30 seconds. With a 10 second turnaround the
    first check finds it done.
 3. A shipping label is bought and the order is shipped, with a tracking number.

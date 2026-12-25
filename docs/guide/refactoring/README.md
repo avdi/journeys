@@ -15,3 +15,4 @@ checks each one against the repository.
 1. [Name the process](01-name-the-process.md)
 2. [Outcomes](02-outcomes.md)
 3. [Needs, enactments and the bench](03-needs-enactments-and-the-bench.md)
+4. [Durable](04-durable.md)

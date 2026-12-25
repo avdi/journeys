@@ -1,0 +1,709 @@
+# 4. Durable
+
+This chapter stores each run of `Fulfillment` in a database table and drives
+it from a job. `PlaceOrder` saves the order and launches a run; it does not
+charge the card. A job finds the run, drives it, and is retried while the run
+is snagged. The status page reads the run for the part of the process that
+the journey owns. The retry loop in `PlaceOrder` is deleted. The charge now
+happens after the request, so a new order is `pending` for a moment that a
+customer can see.
+
+## What durable means
+
+A durable run is written to its table when it is launched, and again each time
+a stage ends: when it completes, when it snags, and when the run fails. A run
+that is at rest is always in the table. Any process can load it by id and
+drive it from the stage it stands on.
+
+The run of chapter 3 lived in one web request. The run of this chapter lives
+in a row. The request, the job that charges, and the job that retries are
+separate processes that each load the same run.
+
+## The journey
+
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-03 -->
+```ruby
+class Fulfillment
+  include Journeys::Journey
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
+  def initialize(order_id:)
+    @order_id = order_id
+  end
+```
+
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
+```ruby
+class Fulfillment
+  include Journeys::Journey::Durable
+
+  field :order_id, required: true
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
+  def self.for_order(order)
+    record = Record.find_by(order_id: order.id)
+    record && find(record.id)
+  end
+
+  private
+
+  stage def charge
+    order = self.order
+    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token)
+  end
+
+  stage def send_to_printer
+    request_printing(order_id:)
+  end
+
+  need(:order) { orders.find(order_id) }
+```
+
+`Journeys::Journey::Durable` includes `Journeys::Journey` and adds storage.
+
+`field :order_id, required: true` replaces `initialize`. A field is an input
+the run is built with and keeps for its whole life. It has a column in the
+run's table. The class is built with fields as keywords, and has no
+`initialize` of its own:
+
+```ruby
+Fulfillment.new(order_id: 12)
+Fulfillment.new
+# ArgumentError: Fulfillment requires order_id
+```
+
+`order_id` is a reader the field defines, so the stages read `order_id` where
+they read `@order_id`.
+
+`Fulfillment.find(id)` loads a stored run. `for_order` is the app's own finder:
+it looks the row up by its order and loads the run by id.
+
+The needs, companions and effects are unchanged.
+
+A journey that hands a value from one stage to a later one in an instance
+variable declares it with `snapshot :name`, and the table has a column for it.
+`Fulfillment` holds nothing between `charge` and `send_to_printer`, so it
+declares none. Chapter 5 adds the first.
+
+## The table and its record
+
+<!-- snippet: examples/smallpress/db/migrate/20260201000001_create_fulfillments.rb @ refactor-04 -->
+```ruby
+class CreateFulfillments < ActiveRecord::Migration[8.1]
+  def change
+    create_table :fulfillments do |t|
+      t.references :order, null: false, foreign_key: true, index: { unique: true }
+      Journeys::ActiveRecordHaven.columns(t)
+      t.timestamps
+    end
+  end
+end
+```
+
+The table has one column for each field, the columns the gem needs, and
+timestamps. The unique index allows one fulfillment for an order.
+
+`Journeys::ActiveRecordHaven.columns(t)` adds the gem's columns:
+
+| Column | Holds |
+|---|---|
+| `stage` | the stage the run stands on |
+| `log` | the stages that have completed, in order |
+| `error_message` | the class name of the error a snagged run holds, or the reason of a failed one |
+| `failed`, `abandonment_reason` | whether the run failed, and its reason |
+| `enacted` | the ledger of effects handed over, with each `transact`'s receipt |
+| `ended_at` | when the run finished or failed |
+| `wake_key`, `wake_at`, `wake_description` | a wait, for chapter 5 |
+| `lock_version` | optimistic locking, so two processes cannot both advance one run |
+| `snapshot_schema_version` | the version of the stored members, for a journey that changes shape |
+
+The record class is an ordinary model that names the journey it stores.
+
+<!-- snippet: examples/smallpress/app/journeys/fulfillment/record.rb @ refactor-04 -->
+```ruby
+class Fulfillment::Record < ApplicationRecord
+  include Journeys::ActiveRecordHaven::Record
+
+  self.table_name = "fulfillments"
+  persists "Fulfillment"
+end
+```
+
+The app queries it like any model. The module adds three scopes:
+`journey_in_flight`, `journey_ended` and `journey_due_to_wake`.
+
+The first time a `Fulfillment` is built or found, the gem compares the
+journey's fields with the table's columns and raises
+`Journeys::Journey::ConfigurationError` if a column is missing.
+
+## The initializer
+
+A haven is the place a journey class is stored. The initializer registers one
+for `Fulfillment` and says how a launched run gets driven.
+
+<!-- snippet: examples/smallpress/config/initializers/journeys.rb @ refactor-04 -->
+```ruby
+require "journeys/active_record_haven"
+require "journeys/active_job"
+
+Journeys::Journey.havens.register "Fulfillment", Journeys::ActiveRecordHaven.new(record: "Fulfillment::Record")
+Journeys::Journey.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
+
+Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
+```
+
+Both classes are named as strings, so the initializer does not load them.
+
+`ActiveJobLaunchStrategy` enqueues a `Journeys::JourneyJob` for a launched run.
+The last line gives that job a retry rule; the next section explains why it
+names `StandardError`.
+
+## Launching
+
+<!-- snippet: examples/smallpress/app/services/place_order.rb @ refactor-03 -->
+```ruby
+  def call
+    order = build_order
+    return order unless order.save
+
+    run = drive(Fulfillment.new(order_id: order.id))
+    order.reload
+    order.update!(status: "failed", failure_reason: failure_reason(run)) if run.at_charge?
+    order
+  end
+```
+
+<!-- snippet: examples/smallpress/app/services/place_order.rb @ refactor-04 -->
+```ruby
+  def call
+    order = build_order
+    return order unless order.save
+
+    Fulfillment.new(order_id: order.id).launch
+    order
+  end
+```
+
+`launch` writes the run's row, then hands the run to the launch strategy, which
+enqueues the job. No stage runs in the request. `launch` raises
+`Journeys::Journey::LaunchRefused` if the job cannot be enqueued.
+
+`launch` does not return the run. Code that needs the run's id keeps the run in
+a variable, or writes `Fulfillment.new(order_id:).tap(&:launch)`.
+
+`CHARGE_ATTEMPTS`, `FAILURE_REASONS`, `drive` and `failure_reason` are deleted
+from `PlaceOrder`. It builds an order and launches a run.
+
+## The job
+
+`Journeys::JourneyJob` takes a class name and an id.
+
+<!-- snippet: lib/journeys/active_job.rb -->
+```ruby
+def perform(journey_class_name, journey_id)
+  journey = journey_class_name.constantize.find(journey_id)
+  return if journey.over?
+
+  journey.traverse(wait: false)
+  settle(journey.journey_last)
+end
+```
+
+It loads the run. If the run is already finished or failed, it does nothing, so
+a job delivered twice is harmless. Otherwise it drives the run as far as it
+will go. Then:
+
+- a run that **finished** needs nothing more;
+- a run that **failed** needs nothing more: its row says why, and the job
+  completes without an error;
+- a run that **snagged** makes the job raise the snag's error, so that the
+  queue's retry rule applies.
+
+`JourneyJob` has no retry rule for snags of its own. The app gives it one, in
+the initializer:
+
+```ruby
+Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
+```
+
+This is the rule `ApplicationJob` has, and in chapter 0 it was the cause of
+problem 5: it retried errors that could not go away. Here it is correct. The
+journey has already sorted its errors. An error that reaches the job is a snag,
+and a snag is by definition worth another try. An error that is an answer was
+declared with `fail_on`, ended the run, and never reaches the job.
+
+```mermaid
+sequenceDiagram
+    actor Customer
+    participant PO as PlaceOrder
+    participant R as fulfillments row
+    participant Q as job queue
+    participant J as JourneyJob
+    participant F as Fulfillment
+    participant G as PaymentGateway
+
+    Customer->>PO: POST /orders
+    PO->>R: launch: insert, stage embark
+    PO->>Q: JourneyJob("Fulfillment", id)
+    PO-->>Customer: redirect to the status page
+
+    Q->>J: perform
+    J->>R: find
+    J->>F: traverse
+    F->>R: embark done, stage charge
+    F->>G: charge
+    G--xF: Timeout
+    F->>R: snagged at charge
+    J--xQ: raises Timeout, retried in 3 s
+
+    Q->>J: perform
+    J->>R: find
+    J->>F: traverse
+    F->>G: charge
+    G-->>F: ch_123
+    F->>R: charge done, ledger has charge_card
+    F->>Q: send_to_printer: SubmitPrintJobJob
+    F->>R: finished
+```
+
+After five attempts the job gives up and raises. The run does not change: it
+rests in its row, snagged on `charge`. Launching it again enqueues a new job:
+
+```ruby
+Fulfillment.find(id).launch
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> at_embark: launch writes the row
+    at_embark --> at_charge: job: embark returns
+    at_charge --> snagged: charge raises
+    snagged --> snagged: job retried, charge raises again
+    snagged --> at_send_to_printer: job retried, charge returns
+    at_charge --> at_send_to_printer: charge returns
+    at_charge --> failed: CardDeclined
+    snagged --> failed: job retried, CardDeclined
+    at_send_to_printer --> finished: send_to_printer and arrive return
+    finished --> [*]
+    failed --> [*]
+
+    note right of snagged
+        the row holds stage charge
+        and the error's class name
+    end note
+    note right of failed
+        failed is true
+        abandonment_reason is card_declined
+    end note
+```
+
+<!-- diagram: traveler : A side view of a road with signposts embark, charge, send_to_printer, arrive. A traveler sits on a bench beside the charge signpost, not moving; a small warning triangle on the signpost is labelled "PaymentGateway::Timeout". Behind the traveler, the embark stretch of road is ticked. Below the road, a ledger book lies open and empty, labelled "enacted: {}". Above the scene, three job tokens are drawn in a row on a timeline: the first two crossed out and labelled "attempt 1: Timeout" and "attempt 2: Timeout", the third approaching and labelled "attempt 3, in 18 s". Caption: "A snagged run rests in its row between job attempts." -->
+
+## The row, boundary by boundary
+
+These are the gem's columns of one run, for an order paid with a card whose
+first charge times out.
+
+| After | `stage` | `log` | `error_message` | `enacted` |
+|---|---|---|---|---|
+| `launch` | `embark` | `[]` | | `{}` |
+| job 1: `charge` times out | `charge` | `["embark"]` | `PaymentGateway::Timeout` | `{}` |
+| job 2: `charge`, `send_to_printer`, `arrive` | `finished` | `["embark", "charge", "send_to_printer", "arrive"]` | | `{"charge_card": ["2026-12-25T19:05:37Z", "charged"], "request_printing": "2026-12-25T19:05:37Z"}` |
+
+The `enacted` column is the ledger. Each effect that was handed over has the
+time of the handover, and `charge_card` has its receipt beside it.
+
+For a declined card the row ends as `stage: "charge"`, `failed: true`,
+`abandonment_reason: "card_declined"`.
+
+A loaded run answers the same predicates as a run in memory. Its `error` is
+read from the row: the reason, as a symbol, for a failed run, and the error's
+class name, as a string, for a snagged one. The exception object does not
+survive the process that raised it.
+
+```ruby
+run = Fulfillment.find(id)
+run.snagged?   # => true
+run.at_charge? # => true
+run.error      # => "PaymentGateway::Timeout"
+```
+
+## The status page reads the run
+
+Until now `PlaceOrder` copied the outcome of the charge onto the order, and
+the status page read the order. The run is in the database now, so the page
+reads it.
+
+<!-- snippet: examples/smallpress/app/controllers/orders_controller.rb @ refactor-03 -->
+```ruby
+  def show
+    @order = Order.find(params[:id])
+    @status_message = status_message(@order)
+  end
+```
+
+<!-- snippet: examples/smallpress/app/controllers/orders_controller.rb @ refactor-04 -->
+```ruby
+class OrdersController < ApplicationController
+  PAYMENT_FAILURES = { card_declined: "The card was declined" }.freeze
+  # ...
+  def show
+    @order = Order.find(params[:id])
+    @status_message = status_message(@order, Fulfillment.for_order(@order))
+  end
+  # ...
+  def status_message(order, fulfillment)
+    return payment_message(fulfillment) if fulfillment && !fulfillment.past_charge?
+
+    case order.status
+    when "pending" then "We are processing your payment."
+    when "paid" then "Payment received. We are sending your zines to the printer."
+    when "printing" then "Your zines are being printed."
+    when "printed" then "Your zines are printed and waiting for a shipping label."
+    when "shipped" then "Your order is on its way. Tracking number: #{order.tracking_number}"
+    when "failed" then "Something went wrong with your order: #{order.failure_reason}"
+    when "cancelled" then "This order was cancelled."
+    end
+  end
+
+  def payment_message(fulfillment)
+    if fulfillment.failed?
+      "Something went wrong with your order: #{PAYMENT_FAILURES.fetch(fulfillment.error)}"
+    else
+      "We are processing your payment."
+    end
+  end
+```
+
+Until the run is past `charge`, the page describes the run: failed, with the
+sentence for its reason, or still being charged. Once the run is past
+`charge`, the rest of the process is still the service objects', and the page
+reads `orders.status` as before.
+
+Nothing writes `status: "failed"` or `failure_reason` for a declined card. The
+order of a declined card stays `pending`, and the run says what happened.
+`CheckPrintJob` still writes both columns for a print failure.
+
+One rule changes with this. `pending` was a status no customer saw, because
+the charge ran inside the request. It can now last several seconds, or
+minutes while a snagged charge is retried. An order in that state has a run
+that is about to charge the card, and `CancelOrder` knows nothing about runs,
+so a `pending` order cannot be cancelled.
+
+<!-- snippet: examples/smallpress/app/models/order.rb @ refactor-04 -->
+```ruby
+  CANCELLABLE_STATUSES = %w[paid printing printed].freeze
+```
+
+Chapter 8 makes cancelling a journey that can end a run in flight.
+
+## What the receipt guarantees
+
+Problem 4 in chapter 0 was a crash window: the card is charged, the record of
+the charge is lost, and the retry charges again. The charge is a `transact`,
+and its receipt is in a durable ledger. This section says what that closes and
+what it leaves open.
+
+The action, and the points where it can stop:
+
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
+```ruby
+  docket to: Symbol
+  transact def charge_card!(order_id:, amount_cents:, card_token:)
+    charge_id = gateway.charge(amount_cents:, card_token:)
+    orders.find(order_id).record_payment(charge_id)
+    :charged
+  end
+```
+
+```mermaid
+sequenceDiagram
+    participant F as Fulfillment, stage charge
+    participant G as PaymentGateway
+    participant O as orders row
+    participant R as fulfillments row
+
+    F->>G: gateway.charge
+    G-->>F: ch_123
+    Note over F,R: A. a stop here: the card is charged, nothing records it
+    F->>O: record_payment(ch_123)
+    Note over F,R: B. a stop here: the order records it, the ledger does not
+    F->>R: stage boundary: ledger has charge_card
+    Note over F,R: C. from here on, the charge is never repeated
+```
+
+**From C on, the charge is not repeated.** The receipt is written with the
+stage boundary. Once it is written, no drive of this run executes
+`charge_card!` again. That covers:
+
+- a job delivered twice, or a run launched twice;
+- a run driven again after `send_to_printer` snagged;
+- a snag later in the `charge` stage, after `charge_card` returned. The snag is
+  a stage boundary, the ledger is written with it, and the retry reads the
+  receipt.
+
+The suite checks the first:
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-04 -->
+```ruby
+  it "does not charge again when the job is delivered twice" do
+    run = launch
+
+    2.times { Journeys::JourneyJob.perform_now("Fulfillment", run.id) }
+
+    expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+  end
+```
+
+The third can be shown by making the stage raise once after the handover.
+This example passes:
+
+```ruby
+it "does not charge again when the stage snags after the handover" do
+  run = Fulfillment.new(order_id: order.id).tap(&:launch)
+  failures = [ ActiveRecord::ConnectionTimeoutError ]
+  allow_any_instance_of(Fulfillment).to receive(:charge_card).and_wrap_original do |original, **payload|
+    original.call(**payload).tap { (failure = failures.shift) && raise(failure) }
+  end
+
+  2.times { perform_enqueued_jobs }
+
+  expect(Fulfillment.find(run.id)).to be_succeeded
+  expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+end
+```
+
+**At A and B, the charge is repeated.** A receipt is recorded when the action
+returns, and written when the stage ends. If the action raises after the
+gateway call, there is no receipt. If the process dies before the stage
+boundary, the receipt was never written. In both cases the row says the run
+stands on `charge` with an empty ledger, and the next attempt charges again.
+This example also passes, and it is chapter 0's reproduction moved to the new
+code:
+
+```ruby
+it "charges twice when the payment is not recorded on the order" do
+  run = Fulfillment.new(order_id: order.id).tap(&:launch)
+  failures = [ ActiveRecord::ConnectionTimeoutError ]
+  allow_any_instance_of(Order).to receive(:record_payment).and_wrap_original do |original, *arguments|
+    (failure = failures.shift) ? raise(failure) : original.call(*arguments)
+  end
+
+  2.times { perform_enqueued_jobs }
+
+  expect(Fulfillment.find(run.id)).to be_succeeded
+  expect(PaymentGateway::Charge.succeeded.count).to eq(2)
+end
+```
+
+So the window is narrower in one respect and the same in another. In chapter
+0 the guard against a second charge was `return if order.payment_charge_id`, a
+column that the step itself wrote, and anything that ran the step twice
+depended on it. Now a completed charge is on the run's own ledger, and the
+position of the run keeps a completed stage from running again. But the time
+between the gateway's answer and the first durable record of it is as long as
+it was. A `transact` is at-least-once across that interval.
+
+The interval would be shorter if the receipt could carry the charge id. The
+stage could then hand the charge over, take the id as the receipt, and record
+it on the order with a separate `enact`; a failure in that write would be a
+snag after the handover, which the ledger covers. A receipt cannot be a
+`String`, and the gateway's ids are strings, so the id is filed inside the
+action, and a failure there is a failure of the action.
+
+No ledger on the app's side can close A. Only the gateway knows that it
+charged. The remedy is an idempotency key: the app sends a key it can compute
+again, such as the order's reference, with every attempt, and the gateway
+answers a repeated key with the first charge. The simulated `PaymentGateway`
+takes no such key. A real one does, and a `transact` that charges money should
+send it.
+
+## The specs
+
+### The bench keeps runs in memory
+
+A durable journey writes its row wherever it runs, the bench included. The
+isolated examples build `Fulfillment` for order 7, which does not exist, and
+the table has a foreign key. A support file gives each `type: :journey`
+example a haven that keeps runs in memory, so those examples still touch no
+table.
+
+<!-- snippet: examples/smallpress/spec/support/journey_bench.rb @ refactor-04 -->
+```ruby
+RSpec.configure do |config|
+  config.around(type: :journey) do |example|
+    in_memory = Journeys::Journey::HavenRegistry.new(described_class.name => Journeys::Journey::MemoryHaven.new)
+    Journeys::Journey.with_havens(in_memory) { example.run }
+  end
+end
+```
+
+The `type: :journey` group of `fulfillment_spec.rb` is unchanged from chapter
+3. Becoming durable changed where the run is kept, not what it does.
+
+### A model group for what the row must do
+
+A second group in the same file, `type: :model`, uses the real table, the real
+job and the simulated gateway.
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-04 -->
+```ruby
+RSpec.describe Fulfillment, type: :model do
+  let(:order) { create_order(total_cents: 1600) }
+
+  def launch
+    Fulfillment.new(order_id: order.id).tap(&:launch)
+  end
+
+  def stored_run
+    Fulfillment.for_order(order)
+  end
+
+  it "is stored when launched, before any stage runs" do
+    run = launch
+
+    expect(Fulfillment::Record.find(run.id)).to have_attributes(order_id: order.id, stage: "embark")
+    expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
+    expect(PaymentGateway::Charge.count).to eq(0)
+  end
+
+  it "is driven to its end by the job" do
+    launch
+
+    perform_enqueued_jobs
+
+    expect(stored_run).to be_succeeded
+    expect(order.reload.status).to eq("paid")
+    expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
+  end
+  # ...
+  context "when the card is declined" do
+    let(:order) { create_order(card_token: "tok_declined") }
+
+    it "ends failed, with its reason in the row, and is not retried" do
+      run = launch
+
+      perform_enqueued_jobs
+
+      expect(stored_run).to be_failed
+      expect(stored_run.error).to eq(:card_declined)
+      expect(Fulfillment::Record.find(run.id)).to have_attributes(failed: true, abandonment_reason: "card_declined", stage: "charge")
+      expect(enqueued_jobs).to be_empty
+    end
+  end
+
+  context "when the gateway times out" do
+    let(:order) { create_order(card_token: "tok_flaky") }
+
+    it "rests snagged on the charge, and the job is retried" do
+      run = launch
+
+      perform_enqueued_jobs
+
+      expect(stored_run).to be_snagged
+      expect(stored_run).to be_at_charge
+      expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
+    end
+
+    it "charges once the gateway answers" do
+      launch
+
+      3.times { perform_enqueued_jobs }
+
+      expect(stored_run).to be_succeeded
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+  end
+end
+```
+
+Each example loads the run again with `stored_run`, as another process would.
+
+### `PlaceOrder` and the requests
+
+`place_order_spec.rb` loses its examples about declined and flaky cards.
+`PlaceOrder` does not see the charge.
+
+<!-- snippet: examples/smallpress/spec/services/place_order_spec.rb @ refactor-04 -->
+```ruby
+  it "launches a fulfillment for the order" do
+    order = place_order
+
+    run = Fulfillment.for_order(order)
+    expect(run).not_to be_started
+    expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
+  end
+
+  it "leaves the charge to the fulfillment" do
+    order = place_order
+
+    expect(order.status).to eq("pending")
+    expect(PaymentGateway::Charge.count).to eq(0)
+  end
+```
+
+The request specs run the jobs between the post and the page.
+
+<!-- snippet: examples/smallpress/spec/requests/orders_spec.rb @ refactor-03 -->
+```ruby
+    it "shows a failed order when the card is declined" do
+      post orders_path, params: order_params(card_token: "tok_declined")
+      follow_redirect!
+
+      expect(response.body).to include("Something went wrong with your order: The card was declined")
+    end
+```
+
+<!-- snippet: examples/smallpress/spec/requests/orders_spec.rb @ refactor-04 -->
+```ruby
+    it "shows a failed order when the card is declined" do
+      post orders_path, params: order_params(card_token: "tok_declined")
+      perform_enqueued_jobs
+      follow_redirect!
+
+      expect(response.body).to include("Something went wrong with your order: The card was declined")
+      expect(response.body).not_to include("Cancel order")
+    end
+
+    it "keeps processing while the gateway times out, then charges once" do
+      post orders_path, params: order_params(card_token: "tok_flaky")
+
+      perform_enqueued_jobs
+      get order_path(Order.last)
+      expect(response.body).to include("We are processing your payment.")
+
+      2.times { perform_enqueued_jobs }
+      expect(Order.last.status).to eq("paid")
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+```
+
+`fulfilling_an_order_spec.rb`, the walk from the form to the tracking number,
+is unchanged and passes. The charge moved from the request to a job, and
+`work_off_due_jobs` runs it with the others.
+
+## What chapter 2 left missing
+
+| Chapter 2 | Now |
+|---|---|
+| Three attempts back to back, inside the request | Five attempts by the queue, with growing waits, after the request |
+| A run still snagged after the last attempt is thrown away | It rests in its row and can be launched again |
+| A snag on `send_to_printer` leaves a paid order with no run | The run rests on `send_to_printer` and is retried |
+| If the process stops, nothing says which stage was running | The row holds the stage and the log |
+| The charge can repeat if its record is lost | Still true between the gateway's answer and the stage boundary |
+
+## State of the app
+
+- Journeys: `Fulfillment`, durable, stored in `fulfillments` through
+  `Fulfillment::Record`, launched by `PlaceOrder` and driven by
+  `Journeys::JourneyJob`. Stages `charge` and `send_to_printer`.
+- Service objects: `PlaceOrder` (builds the order, launches the run),
+  `SubmitPrintJob`, `CheckPrintJob`, `BuyShippingLabel`, `CancelOrder`.
+- Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`, under
+  `ApplicationJob`'s retry rule.
+- `orders.status`: written by `Order#record_payment` (`paid`) and by the
+  remaining services. Not written for a declined card. `pending` orders cannot
+  be cancelled.
+- Specs: 89 examples.
