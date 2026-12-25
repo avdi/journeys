@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">A run after traverse(to: :send_to_printer)</title>
+<desc id="desc">A traveler stands at the send_to_printer signpost; signposts embark, charge, send_to_printer, arrive run left to right. The run answers: past?(:charge)  true; at?(:send_to_printer)  true; finished?  false. </desc>
+<rect width="760" height="320" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">A run after traverse(to: :send_to_printer)</text>
+<path d="M 0 260 L 90 250 L 240 236 L 390 220 L 540 232 L 760 226 L 760 300 L 0 300 z" fill="#e9e4d4" stroke="#8a6d3b" stroke-width="2"/>
+<line x1="90" y1="250" x2="90" y2="154" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="54.8" y="132" width="70.4" height="24" rx="3" fill="#4f8a4b" stroke="#222222" stroke-width="1.6"/>
+<text x="90" y="149" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal">embark</text>
+<line x1="240" y1="236" x2="240" y2="140" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="204.8" y="118" width="70.4" height="24" rx="3" fill="#4f8a4b" stroke="#222222" stroke-width="1.6"/>
+<text x="240" y="135" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal">charge</text>
+<line x1="390" y1="220" x2="390" y2="124" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="317.0" y="102" width="146.0" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="390" y="119" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">send_to_printer</text>
+<line x1="540" y1="232" x2="540" y2="136" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="504.8" y="114" width="70.4" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="540" y="131" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">arrive</text>
+<rect x="329" y="174" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="346" cy="163" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 346 172 L 346 198 M 346 198 l -8 26 M 346 198 l 9 26 M 346 180 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="117.0" y="44" width="213.0" height="61" rx="8" fill="#ffffff" stroke="#222222" stroke-width="1.4"/>
+<path d="M 300.0 105 L 340 144 L 314.0 105" fill="#ffffff" stroke="#222222" stroke-width="1.4"/>
+<text x="223.5" y="63" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">past?(:charge)  true</text>
+<text x="223.5" y="80" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">at?(:send_to_printer)  true</text>
+<text x="223.5" y="97" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">finished?  false</text>
+</svg>

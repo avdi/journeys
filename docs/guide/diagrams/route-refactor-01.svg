@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 380" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">Fulfillment after chapter 1</title>
+<desc id="desc">A trail through embark, then charge, then send_to_printer, then arrive. </desc>
+<rect width="730" height="380" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Fulfillment after chapter 1</text>
+<path d="M 110 204 C 195 204, 195 136, 280 136 C 365 136, 365 204, 450 204 C 535 204, 535 136, 620 136" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+<path d="M 110 204 L 110 170 L 132 177 L 110 184" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<circle cx="110" cy="204" r="5" fill="#222222"/>
+<text x="110" y="228" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">embark</text>
+<circle cx="280" cy="136" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="280" y="114" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">charge</text>
+<line x1="280" y1="147" x2="280" y2="196" stroke="#999999" stroke-width="1.5"/>
+<rect x="179.60000000000002" y="196" width="200.79999999999998" height="44" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="280" y="216" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">calls ChargeCard,</text>
+<text x="280" y="232" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">which calls PaymentGateway</text>
+<circle cx="450" cy="204" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="450" y="182" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">send_to_printer</text>
+<line x1="450" y1="215" x2="450" y2="264" stroke="#999999" stroke-width="1.5"/>
+<rect x="342.8" y="264" width="214.4" height="60" rx="4" fill="#f0f0f0" stroke="#999999"/>
+<text x="450" y="284" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">enqueues SubmitPrintJobJob;</text>
+<text x="450" y="300" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">print, wait, ship and notify</text>
+<text x="450" y="316" text-anchor="middle" font-size="12" fill="#555555" font-weight="normal" font-style="normal">are still services and jobs</text>
+<path d="M 620 136 L 620 102 L 642 109 L 620 116" fill="#4f8a4b" stroke="#222222" stroke-width="2"/>
+<circle cx="620" cy="136" r="5" fill="#222222"/>
+<text x="620" y="160" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">arrive</text>
+</svg>
