@@ -1053,7 +1053,7 @@ module Journeys
       defaults = declarations.need_defaults
       klass.journey_needs.each_key { defaults.block_for(_1) }
       return unless journey_over?
-      raise StageError, "journey already finished (#{journey_class_label})"
+      raise StageError, "journey already #{journey_failed? ? "failed" : "finished"} (#{journey_class_label})"
     end
 
     # :reek:BooleanParameter — see `journey_traverse`.

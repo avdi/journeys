@@ -27,6 +27,10 @@ RSpec.describe Journeys::Journey do
   describe "a declared error" do
     subject(:journey) { journey_class(FailOnProbeError, raising: FailOnProbeError).new.traverse }
 
+    it "refuses a further drive, saying the run failed" do
+      expect { journey.traverse }.to raise_error(Journeys::Journey::StageError, /already failed/)
+    end
+
     it "ends the run terminally" do
       expect(journey).to be_failed
       expect(journey).to be_over
