@@ -34,7 +34,7 @@ module Journeys
       def to_journey_snapshot
         snap = journey_snapshot
         { "cursor" => snap.cursor.to_s, "log" => snap.log.to_a,
-          "error" => snap.error, "failed" => snap.failed,
+          "error" => snap.error, "reason" => journey_error.is_a?(Symbol), "failed" => snap.failed,
           "members" => snap.members.transform_keys(&:to_s),
           "version" => snap.version, "enacted" => snap.enacted.to_data,
           "wait" => snap.wait&.to_data }
