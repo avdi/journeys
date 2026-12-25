@@ -26,6 +26,16 @@ module Factories
     )
   end
 
+  def create_order_of(*zines, **attributes)
+    Order.create!(
+      customer: create_customer,
+      card_token: "tok_visa",
+      total_cents: zines.sum(&:price_cents),
+      line_items: zines.map { |zine| LineItem.new(zine: zine, quantity: 1, unit_price_cents: zine.price_cents) },
+      **attributes
+    )
+  end
+
   def order_at_the_printer(**attributes)
     create_order(**attributes).tap do |order|
       Fulfillment.new(order_id: order.id).launch

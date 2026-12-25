@@ -1,5 +1,6 @@
 RSpec.describe Fulfillment, type: :journey do
   provide(:order) { create_order(total_cents: 1600) }
+  provide(:line_item) { order.line_items.sole }
   given { { order_id: order.id } }
 
   let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
@@ -45,7 +46,7 @@ RSpec.describe Fulfillment, type: :journey do
   end
 
   describe "printing" do
-    it "drives a print run for the order, and waits while the print run waits" do
+    it "detaches a print run for the order's title, and waits while the print run waits" do
       run = retrace(to: :waiting_for_the_printer)
 
       expect(run).to be_waiting
@@ -65,14 +66,14 @@ RSpec.describe Fulfillment, type: :journey do
     it "records the vendor that printed the order" do
       run = retrace(to: :ship)
 
-      expect(run).to have_enacted(:record_printing).with(order_id: order.id, vendor: "staple-and-fold")
+      expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: line_item.id, vendor: "staple-and-fold")
     end
 
     it "turns to the second vendor when the first rejects the job" do
       retrace(to: :print)
       fail_at(:submit_print_job, with: PrintVendor::Rejected, once: true)
 
-      run = continue(expect: :reprint)
+      run = continue(expect: :print)
 
       expect(run).not_to have_enacted(:start_cancellation)
     end
@@ -81,19 +82,19 @@ RSpec.describe Fulfillment, type: :journey do
       retrace(to: :print)
       fail_at(:submit_print_job, with: PrintVendor::Rejected, once: true)
       provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at, print_status: :done
-      continue(expect: :reprint)
+      continue(expect: :print)
 
       continue(expect: be_waiting)
       elapse 30
       run = continue(expect: :ship)
 
-      expect(run).to have_enacted(:record_printing).with(order_id: order.id, vendor: "perfect-bound-press")
+      expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: line_item.id, vendor: "perfect-bound-press")
     end
 
     it "fails for the print run's reason, and starts a cancellation, when the second vendor rejects the job too" do
       retrace(to: :print)
       provide(:submit_print_job) { raise PrintVendor::Rejected }
-      continue(expect: :reprint)
+      continue(expect: :print)
 
       run = continue(expect: be_failed)
 
@@ -119,7 +120,7 @@ RSpec.describe Fulfillment, type: :journey do
 
       2.times { continue(expect: be_snagged) }
 
-      continue(expect: :reprint)
+      continue(expect: :print)
     end
 
     it "stays with the first vendor when it goes down after taking the job" do
@@ -134,11 +135,80 @@ RSpec.describe Fulfillment, type: :journey do
       end
     end
 
-    it "does not need the print run's answers when the print run is canned" do
-      retrace(to: :print)
-      current_scout.can(:print_run) { PrintRun.new(order_id: order.id, vendor: "staple-and-fold") }
+    context "with two titles" do
+      provide(:order) { create_order_of(create_zine, create_zine(title: "Night Bus")) }
 
-      continue(expect: :ship)
+      let(:moss_atlas) { order.line_items.first }
+      let(:night_bus) { order.line_items.last }
+
+      before do
+        [ moss_atlas, night_bus ].each do |item|
+          provide(:line_item, item.id) { item }
+          provide(:print_job_id, item.reference) { "pj_#{item.id}" }
+        end
+        provide submit_print_job: :submitted, time_print_requested: requested_at
+      end
+
+      def status(item, answer) = provide(:print_status, "pj_#{item.id}") { answer }
+
+      def submission_of(item)
+        { line_item_id: item.id, order_reference: order.reference, items: [ item.print_item ], idempotency_key: item.reference }
+      end
+
+      it "detaches a print run for each title, and waits once for both" do
+        retrace(to: :print)
+
+        run = continue(expect: be_waiting)
+
+        expect(run).to have_enacted(:submit_print_job).with(**submission_of(moss_atlas))
+        expect(run).to have_enacted(:submit_print_job).with(**submission_of(night_bus))
+        expect(run.waiting_on.wake_at).to eq(clock.now + 30)
+      end
+
+      it "goes on waiting while one title is still at the printer" do
+        retrace(to: :print)
+        continue(expect: be_waiting)
+        elapse 30
+        status(moss_atlas, :done)
+        status(night_bus, :printing)
+        provide time_print_checked: requested_at + 30
+
+        run = continue(expect: be_waiting)
+
+        expect(run).to be_at_print
+        expect(run).not_to have_enacted(:record_printing)
+      end
+
+      it "records a vendor for each title when both are printed" do
+        retrace(to: :print)
+        continue(expect: be_waiting)
+        elapse 30
+        status(moss_atlas, :done)
+        status(night_bus, :done)
+
+        run = continue(expect: :ship)
+
+        expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: moss_atlas.id, vendor: "staple-and-fold")
+        expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: night_bus.id, vendor: "staple-and-fold")
+      end
+
+      it "sends a rejected title to the second vendor, and keeps the title that printed" do
+        retrace(to: :print)
+        continue(expect: be_waiting)
+        elapse 30
+        status(moss_atlas, :done)
+        status(night_bus, :rejected)
+        continue(expect: :print)
+
+        continue(expect: be_waiting)
+        elapse 30
+        status(night_bus, :done)
+        run = continue(expect: :ship)
+
+        expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: moss_atlas.id, vendor: "staple-and-fold")
+        expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: night_bus.id, vendor: "perfect-bound-press")
+        expect(run).not_to have_enacted(:start_cancellation)
+      end
     end
   end
 
@@ -328,7 +398,7 @@ RSpec.describe Fulfillment, type: :journey do
     accompany(:cancellations) { Cancellation }
     retrace(to: :print)
     provide(:submit_print_job) { raise PrintVendor::Rejected }
-    continue(expect: :reprint)
+    continue(expect: :print)
 
     continue(expect: be_failed)
 
@@ -341,7 +411,7 @@ RSpec.describe Fulfillment, type: :journey do
     it "records which vendor printed the order" do
       retrace(to: :ship)
 
-      expect(order.reload.print_vendor).to eq("staple-and-fold")
+      expect(line_item.reload.print_vendor).to eq("staple-and-fold")
     end
   end
 
@@ -407,6 +477,10 @@ RSpec.describe Fulfillment, type: :model do
   let(:zine) { create_zine }
   let(:order) { create_order(zine: zine, total_cents: 1600) }
 
+  def held_print_runs
+    JSON.parse(row.print_runs)
+  end
+
   def launch
     Fulfillment.new(order_id: order.id).tap(&:launch)
   end
@@ -436,7 +510,7 @@ RSpec.describe Fulfillment, type: :model do
       expect(stored_run).to be_waiting
       expect(stored_run).to be_at_print
       expect(row.wake_at).to eq(30.seconds.from_now)
-      expect(JSON.parse(row.print_run)).to include("cursor" => "await_print", "members" => include("job_id" => PrintVendor::Job.sole.reference))
+      expect(held_print_runs.sole).to include("cursor" => "await_print", "members" => include("job_id" => PrintVendor::Job.sole.reference))
       expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id).at(30.seconds.from_now)
     end
   end
@@ -456,7 +530,7 @@ RSpec.describe Fulfillment, type: :model do
 
     expect(stored_run).to be_succeeded
     expect(PrintVendor::Job.count).to eq(1)
-    expect(row.print_run).to be_nil
+    expect(row.print_runs).to be_nil
   end
 
   it "holds its print run across wakes, each in a run loaded afresh" do
@@ -467,7 +541,7 @@ RSpec.describe Fulfillment, type: :model do
       travel 31.seconds
       reloaded = Fulfillment.find(run.id).traverse(wait: false)
       expect(reloaded).to be_waiting
-      expect(JSON.parse(row.print_run).fetch("log")).to include("submit")
+      expect(held_print_runs.sole.fetch("log")).to include("submit")
     end
 
     travel PrintVendor.turnaround
@@ -593,7 +667,7 @@ RSpec.describe Fulfillment, type: :model do
       work_off_due_jobs
 
       expect(stored_run).to be_waiting
-      expect(stored_run).to be_at_reprint
+      expect(stored_run).to be_at_print
       expect(PrintVendor.jobs.count).to eq(0)
       expect(PerfectBoundPress.jobs.count).to eq(1)
       expect(enqueued_jobs.map { |job| job["arguments"].first }).to eq([ "Fulfillment" ])
@@ -605,12 +679,12 @@ RSpec.describe Fulfillment, type: :model do
 
       travel 31.seconds
       expect(Fulfillment.find(run.id).traverse(wait: false)).to be_waiting
-      expect(JSON.parse(row.reprint_run)).to include("cursor" => "await_print", "members" => include("vendor" => "perfect-bound-press"))
+      expect(held_print_runs.sole).to include("cursor" => "await_print", "members" => include("vendor" => "perfect-bound-press"))
 
       travel PrintVendor.turnaround
       expect(Fulfillment.find(run.id).traverse(wait: false)).to be_succeeded
       expect(PerfectBoundPress.jobs.count).to eq(1)
-      expect(order.reload.print_vendor).to eq("perfect-bound-press")
+      expect(order.line_items.reload.sole.print_vendor).to eq("perfect-bound-press")
     end
   end
 
@@ -638,7 +712,7 @@ RSpec.describe Fulfillment, type: :model do
       work_off_due_jobs
 
       expect(stored_run).to be_waiting
-      expect(stored_run).to be_at_reprint
+      expect(stored_run).to be_at_print
       expect(PerfectBoundPress.jobs.count).to eq(1)
     end
   end
@@ -656,10 +730,59 @@ RSpec.describe Fulfillment, type: :model do
 
       perform_enqueued_jobs
       expect(stored_run).to be_waiting
-      expect(stored_run).to be_at_reprint
+      expect(stored_run).to be_at_print
       expect(row.print_outages).to eq("3")
       expect(PrintVendor.jobs.count).to eq(0)
       expect(PerfectBoundPress.jobs.count).to eq(1)
+    end
+  end
+
+  context "with three titles, one of which the first vendor rejects" do
+    let(:order) { create_order_of(create_zine, create_zine(title: "Misprint", page_count: 10), create_zine(title: "Night Bus", page_count: 40)) }
+
+    def wake
+      Fulfillment.find(stored_run.id).traverse(wait: false)
+    end
+
+    it "submits a job for each title the vendor takes, in one job of its own, and parks once" do
+      launch
+
+      work_off_due_jobs
+
+      expect(stored_run).to be_waiting
+      expect(PrintVendor.jobs.pluck(:order_reference)).to eq([ order.reference, order.reference ])
+      expect(held_print_runs.map { |held| [ held["cursor"], held["failed"] ] })
+        .to eq([ [ "await_print", false ], [ "submit", true ], [ "await_print", false ] ])
+      expect(enqueued_jobs.map { |job| job["arguments"] }).to eq([ [ "Fulfillment", stored_run.id ] ])
+    end
+
+    it "holds the refusal, with its reason, until the other titles are printed" do
+      launch
+      work_off_due_jobs
+
+      travel 31.seconds
+      expect(wake).to be_waiting
+
+      expect(PerfectBoundPress.jobs.count).to eq(0)
+      expect(Fulfillment.find(stored_run.id).instance_variable_get(:@print_runs).map(&:error)).to eq([ nil, :print_rejected, nil ])
+    end
+
+    it "sends the rejected title to the second vendor, keeps the two that printed, and ships all three" do
+      launch
+      work_off_due_jobs
+
+      travel PrintVendor.turnaround + 1.second
+      expect(wake).to be_waiting
+      expect(held_print_runs.map { |held| [ held["cursor"], held.dig("members", "vendor") ] })
+        .to eq([ [ "finished", "staple-and-fold" ], [ "await_print", "perfect-bound-press" ], [ "finished", "staple-and-fold" ] ])
+
+      travel PrintVendor.turnaround + 1.second
+      expect(wake).to be_succeeded
+
+      expect(order.line_items.reload.map(&:print_vendor)).to eq(%w[staple-and-fold perfect-bound-press staple-and-fold])
+      expect(PrintVendor.jobs.count).to eq(2)
+      expect(PerfectBoundPress.jobs.count).to eq(1)
+      expect(ShippingCarrier::Label.count).to eq(1)
     end
   end
 

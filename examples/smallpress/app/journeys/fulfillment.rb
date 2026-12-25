@@ -6,7 +6,7 @@ class Fulfillment
   OUTAGES_ALLOWED = 2
   LABEL_RETRIES = { reason: :rate_limited, times: 3 }.freeze
 
-  snapshot :print_outages, print_run: PrintRun, reprint_run: PrintRun
+  snapshot :print_outages, print_runs: [ PrintRun ]
 
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
 
@@ -30,25 +30,33 @@ class Fulfillment
   end
 
   stage def print
-    case excurse(@print_run ||= PrintRun.new(order_id:, vendor: FIRST_VENDOR), on_error: :return)
-    in Trouble(failed: true, reason: :print_rejected) then stage :reprint
-    in Trouble(failed: true, reason:) then call_off(reason)
-    in Trouble(reason: PrintVendor::Unavailable => outage, child:) if child.at?(:submit) then sit_out(outage)
-    in Trouble(reason:) then error!(reason)
-    in PrintRun => print_run then record_printing(order_id:, vendor: print_run.vendor)
+    @print_runs ||= order.line_item_ids.map { |line_item_id| detach(PrintRun, line_item_id:, vendor: FIRST_VENDOR) }
+
+    case rejoin(@print_runs, on_error: :return)
+    in Muster(troubled:)
+      troubled.each { |trouble| answer(trouble) }
+      stage :print
+    in Array => print_runs
+      print_runs.each { |print_run| record_printing(order_id:, line_item_id: print_run.line_item_id, vendor: print_run.vendor) }
     end
   end
 
-  diversion def reprint
-    reprint_run = excurse(@reprint_run ||= PrintRun.new(order_id:, vendor: SECOND_VENDOR))
-    record_printing(order_id:, vendor: reprint_run.vendor)
-  rescue ChildFailed => failure
-    call_off(failure.reason)
+  def answer(trouble)
+    case trouble
+    in Trouble(failed: true, reason: :print_rejected, child:) if child.vendor == FIRST_VENDOR then send_elsewhere(child)
+    in Trouble(failed: true, reason:) then call_off(reason)
+    in Trouble(reason: PrintVendor::Unavailable => outage, child:) if child.vendor == FIRST_VENDOR && child.at?(:submit) then sit_out(outage, child)
+    in Trouble(reason:) then error!(reason)
+    end
   end
 
-  def sit_out(outage)
+  def send_elsewhere(print_run)
+    @print_runs[@print_runs.index(print_run)] = detach(PrintRun, line_item_id: print_run.line_item_id, vendor: SECOND_VENDOR)
+  end
+
+  def sit_out(outage, print_run)
     @print_outages = @print_outages.to_i + 1
-    @print_outages > OUTAGES_ALLOWED ? stage(:reprint) : error!(outage)
+    @print_outages > OUTAGES_ALLOWED ? send_elsewhere(print_run) : error!(outage)
   end
 
   def call_off(reason)
@@ -79,7 +87,7 @@ class Fulfillment
   end
 
   enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
-  enact def record_printing!(order_id:, vendor:) = orders.find(order_id).record_printing(vendor)
+  enact def record_printing!(order_id:, line_item_id:, vendor:) = orders.find(order_id).record_printing(line_item_id, vendor)
 
   docket given: { label_id: String, tracking_number: String, shipped_at: Time }
   enact def record_shipment!(order_id:, label_id:, tracking_number:, shipped_at:)

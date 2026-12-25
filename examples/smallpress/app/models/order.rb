@@ -13,8 +13,8 @@ class Order < ApplicationRecord
     update!(payment_charge_id: charge_id, paid_at: Time.current)
   end
 
-  def record_printing(vendor)
-    update!(print_vendor: vendor)
+  def record_printing(line_item_id, vendor)
+    line_items.find(line_item_id).update!(print_vendor: vendor)
   end
 
   def record_shipment(label_id:, tracking_number:, shipped_at:)
@@ -23,10 +23,6 @@ class Order < ApplicationRecord
 
   def record_cancellation(cancelled_at)
     update!(cancelled_at:)
-  end
-
-  def print_items
-    line_items.map { |item| { title: item.zine.title, page_count: item.zine.page_count, quantity: item.quantity } }
   end
 
   def weight_grams

@@ -1,7 +1,7 @@
 # Smallpress
 
 A print-on-demand zine shop. A customer orders zines; the shop charges the
-card, sends the job to a print vendor, waits for the vendor to finish, buys a
+card, sends each title to a print vendor, waits for them all to finish, buys a
 shipping label, and emails the customer. An order can be cancelled and
 refunded until it ships.
 
@@ -29,9 +29,9 @@ Open http://localhost:3000, choose a quantity for a zine, and place the order.
 The status page shows the order as it moves along; reload it to see progress:
 
 1. The order is saved and its fulfillment is launched. A job charges the card
-   and sends the order to the printer.
-2. The print job is checked every 30 seconds. With a 10 second turnaround the
-   first check finds it done.
+   and sends each title to the printer as a job of its own.
+2. The print jobs are checked every 30 seconds. With a 10 second turnaround
+   the first check finds them done.
 3. A shipping label is bought and the order is shipped, with a tracking number.
 
 Emails are written to `tmp/mails/`.
@@ -44,6 +44,7 @@ Emails are written to `tmp/mails/`.
 | A gateway timeout                       | Pay with a token starting `tok_flaky`; its first 2 charges time out |
 | A job the first printer will not take   | Order "Misprint" (10 pages; the first vendor prints multiples of 4) |
 | A job neither printer will take         | Order "Errata Slip" (7 pages; the second vendor prints even counts) |
+| One title rejected among several        | Order "Misprint" with other zines; the others stay with the first vendor |
 | An outage at the first print vendor     | `PrintVendor.simulate_outage(calls: 1)` in `bin/rails console`      |
 | An outage the first vendor stays in     | `PrintVendor.simulate_outage(calls: 5)`                             |
 | A job rejected after the vendor took it | `PrintVendor.reject(PrintVendor.jobs.last.reference)`               |

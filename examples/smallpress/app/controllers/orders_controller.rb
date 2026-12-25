@@ -58,7 +58,7 @@ class OrdersController < ApplicationController
     if FAILURES.key?(fulfillment.error) then failure_message(fulfillment.error, refunded: cancellation&.succeeded?)
     elsif cancellation then cancellation_message(cancellation)
     elsif fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
-    elsif fulfillment.at?(:reprint) then "Your zines are being printed."
+    elsif fulfillment.at?(:print) then "Your zines are being printed."
     elsif fulfillment.past?(:print) then "Your zines are printed and waiting for a shipping label."
     elsif fulfillment.past?(:confirm) then "Your zines are being printed."
     elsif fulfillment.past?(:charge) then "Payment received. We are sending your zines to the printer."
