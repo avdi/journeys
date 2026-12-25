@@ -39,6 +39,7 @@ module Journeys
 
         journey = @journey
         successor.journey_succession.took_over_from(journey)
+        journey.journey_pass_drive_terms(successor)
         @successor = successor
         journey.journey_notify(:succeeded_by, successor:)
       end
