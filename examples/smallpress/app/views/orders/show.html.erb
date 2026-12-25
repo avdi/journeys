@@ -23,6 +23,6 @@
   </tr>
 </table>
 
-<% if @run.cancellable? && !@cancellation %>
+<% if @run&.cancellable? && !@cancellation %>
   <%= button_to "Cancel order", cancel_order_path(@order) %>
 <% end %>

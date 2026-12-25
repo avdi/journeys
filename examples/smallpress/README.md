@@ -67,3 +67,5 @@ again; it is 30 when not set.
 | A parcel with a copy missing            | `PackingScale.simulate_missing_copy` before the titles are printed  |
 | A rate limit the fulfillment rides out  | `ShippingCarrier.simulate_rate_limit(calls: 3)`                     |
 | A rate limit that snags the fulfillment | `ShippingCarrier.simulate_rate_limit(calls: 4)`                     |
+| An account closed with orders in flight | `AccountClosure.start(customer_id: Customer.first.id)`              |
+| The rows of runs long over, deleted     | `bin/rails runs:archive DAYS=0`                                     |

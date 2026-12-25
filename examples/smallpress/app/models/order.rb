@@ -5,6 +5,7 @@ class Order < ApplicationRecord
 
   validates :card_token, presence: true
   validates :line_items, presence: true
+  validate(on: :create) { errors.add(:base, "This account is closed.") if customer&.closed_at }
 
   def reference
     format("SP-%06d", id)

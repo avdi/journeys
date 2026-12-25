@@ -10,7 +10,26 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
+  create_table "account_closures", force: :cascade do |t|
+    t.integer "customer_id", null: false
+    t.text "log"
+    t.string "stage"
+    t.text "error_message"
+    t.string "abandonment_reason"
+    t.boolean "failed", default: false, null: false
+    t.text "enacted"
+    t.integer "snapshot_schema_version"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "ended_at"
+    t.text "wake_key"
+    t.datetime "wake_at"
+    t.text "wake_description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_account_closures_on_customer_id", unique: true
+  end
+
   create_table "cancellations", force: :cascade do |t|
     t.integer "order_id", null: false
     t.text "log"
@@ -59,6 +78,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000001) do
     t.string "country", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "closed_at"
   end
 
   create_table "fulfillments", force: :cascade do |t|
@@ -175,6 +195,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000001) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "account_closures", "customers"
   add_foreign_key "cancellations", "orders"
   add_foreign_key "checkouts", "orders"
   add_foreign_key "fulfillments", "orders"

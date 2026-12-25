@@ -137,4 +137,45 @@ RSpec.describe "Mail", type: :model do
       expect(Inbox.find(inbox.id)).to be_succeeded
     end
   end
+
+  describe "a run that is abandoned while it waits for a letter" do
+    let(:waiter) do
+      Class.new do
+        include Journeys::Journey
+
+        stage def look = wait(mail: Symbol)
+      end.new
+    end
+
+    let(:sender) do
+      Class.new do
+        include Journeys::Journey
+
+        def initialize(to:) = @to = to
+
+        stage def write = post(:too_late, to: @to)
+      end
+    end
+
+    def hearing(event)
+      heard = []
+      listener = ->(name, _journey, **payload) { heard << payload[:mail_class] if name == event }
+      outfit = Journeys::Journey.ambient_outfit
+      Journeys::Journey.outfitted(outfit.with(listeners: outfit.listeners + [ listener ])) { yield }
+      heard
+    end
+
+    it "leaves its letters with the courier, and each is announced as unclaimed" do
+      waiter.traverse(wait: false)
+      courier.post(:hello, to: waiter.journey_handle)
+
+      unclaimed = hearing(:mail_unclaimed) do
+        waiter.abandon!(:called_off)
+        sender.new(to: waiter.journey_handle).traverse
+      end
+
+      expect(unclaimed).to eq([ Symbol, Symbol ])
+      expect(courier.held_for(waiter.journey_handle)).to eq(%i[hello too_late])
+    end
+  end
 end

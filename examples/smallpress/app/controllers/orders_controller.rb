@@ -37,7 +37,7 @@ class OrdersController < ApplicationController
   def cancel
     order = Order.find(params[:id])
 
-    if run_for(order).cancellable?
+    if run_for(order)&.cancellable?
       Cancellation.start(order_id: order.id)
       redirect_to order, notice: "Your order is being cancelled."
     else
@@ -61,10 +61,18 @@ class OrdersController < ApplicationController
   end
 
   def status_message(order, run, cancellation)
-    if FAILURES.key?(run.error) then failure_message(run.error, refunded: cancellation&.succeeded?)
+    if run.nil? then archived_message(order)
+    elsif FAILURES.key?(run.error) then failure_message(run.error, refunded: cancellation&.succeeded?)
     elsif cancellation then cancellation_message(cancellation)
     elsif run.is_a?(Checkout) then checkout_message(run)
     else fulfillment_message(order, run)
+    end
+  end
+
+  def archived_message(order)
+    if order.cancelled_at then "This order was cancelled."
+    elsif order.shipped_at then "Your order is on its way. Tracking number: #{order.tracking_number}"
+    else "This order is closed."
     end
   end
 

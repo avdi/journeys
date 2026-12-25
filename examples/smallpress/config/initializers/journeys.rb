@@ -4,6 +4,7 @@ require "journeys/active_job"
 Journeys::Journey.havens.register "Checkout", Journeys::ActiveRecordHaven.new(record: "Checkout::Record")
 Journeys::Journey.havens.register "Fulfillment", Journeys::ActiveRecordHaven.new(record: "Fulfillment::Record")
 Journeys::Journey.havens.register "Cancellation", Journeys::ActiveRecordHaven.new(record: "Cancellation::Record")
+Journeys::Journey.havens.register "AccountClosure", Journeys::ActiveRecordHaven.new(record: "AccountClosure::Record")
 Journeys::Journey.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
 Journeys::Journey.default_diagnostics = Rails.env.production? ? :guarded : :development
 
