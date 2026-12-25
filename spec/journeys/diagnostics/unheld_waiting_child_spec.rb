@@ -45,6 +45,30 @@ module UnheldWaitingChildSpec
     excursion :poll_run, Poll
     stage def poll = poll_run
   end
+
+  class Linger
+    include Journeys::Journey
+
+    stage def ask = wait(for: 30)
+  end
+
+  class Scattered
+    include Journeys::Journey::Durable
+
+    stage def poll = rejoin([detach(Linger), detach(Linger)])
+  end
+
+  class Gathered
+    include Journeys::Journey::Durable
+
+    snapshot polls: [Linger], straggler: Linger
+
+    stage def poll
+      @polls ||= [detach(Linger)]
+      @straggler ||= detach(Linger)
+      rejoin([*@polls, @straggler])
+    end
+  end
 end
 
 RSpec.describe Journeys::Journey::Diagnostics::UnheldWaitingChildListener do
@@ -72,6 +96,20 @@ RSpec.describe Journeys::Journey::Diagnostics::UnheldWaitingChildListener do
     drive(UnheldWaitingChildSpec::Namesake)
 
     expect(findings.map(&:to_s)).to contain_exactly(a_string_matching(/Namesake waits at :ask behind/))
+  end
+
+  it "reports each detached child that no snapshot member holds, when the parent parks" do
+    drive(UnheldWaitingChildSpec::Scattered)
+
+    expect(findings.map(&:to_s)).to contain_exactly(
+      *Array.new(2) { a_string_matching(/Scattered waits at :poll with a detached .*Linger that no snapshot member/) }
+    )
+  end
+
+  it "says nothing when a member holds the detached child, alone or in a list" do
+    drive(UnheldWaitingChildSpec::Gathered)
+
+    expect(findings).to be_empty
   end
 
   it "says nothing when a member holds the child, by hand or through the excursion macro" do
