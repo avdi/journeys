@@ -46,6 +46,16 @@ class Fulfillment
     end
   end
 
+  stage def ship
+    order = self.order
+    buy_label(order_id:, to: order.customer.shipping_address, weight_grams: order.weight_grams, idempotency_key: order.reference)
+    label = need(:label, order.reference)
+    record_shipment(order_id:, label_id: label.id, tracking_number: label.tracking_number, shipped_at: time_shipped)
+  end
+
+  docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
+  stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
+
   def check_again
     fail!(:print_overdue) if time_print_checked - @print_requested_at > PRINT_ALLOWANCE
     stage :await_print
@@ -55,15 +65,18 @@ class Fulfillment
   need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
   need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
   need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
+  need(:label) { |idempotency_key| carrier.find_label(idempotency_key) }
 
   need(:now) { Time.current }
   need(:time_print_requested, default_of: :now)
   need(:time_print_checked, default_of: :now)
+  need(:time_shipped, default_of: :now)
 
   companion(:orders) { Order }
   companion(:gateway) { PaymentGateway }
   companion(:mailer) { OrderMailer }
   companion(:print_vendor) { PrintVendor }
+  companion(:carrier) { ShippingCarrier }
 
   docket unique_by: :order_id, to: Symbol
   transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
@@ -75,8 +88,18 @@ class Fulfillment
     print_vendor.submit(order_reference:, items:, idempotency_key:).then { :submitted }
   end
 
+  docket unique_by: :order_id, to: Symbol
+  transact def buy_label!(order_id:, to:, weight_grams:, idempotency_key:)
+    carrier.buy_label(to:, weight_grams:, idempotency_key:).then { :bought }
+  end
+
   enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
   enact def record_printing!(order_id:) = orders.find(order_id).record_printing
+
+  docket given: { label_id: String, tracking_number: String, shipped_at: Time }
+  enact def record_shipment!(order_id:, label_id:, tracking_number:, shipped_at:)
+    orders.find(order_id).record_shipment(label_id:, tracking_number:, shipped_at:)
+  end
 
   docket unique_by: :order_id
   enact def send_confirmation!(order_id:) = mailer.confirmation(orders.find(order_id)).deliver_later

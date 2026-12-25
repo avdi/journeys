@@ -5,6 +5,8 @@ RSpec.describe Fulfillment, type: :journey do
   let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
   let(:job_id) { "pj_123" }
   let(:print_items) { [ { title: "Moss Atlas", page_count: 24, quantity: 2 } ] }
+  let(:purchased_label) { ShippingCarrier::PurchasedLabel.new(id: "lbl_123", tracking_number: "1ZTRACK") }
+  let(:shipped_at) { Time.utc(2026, 3, 1, 9, 30) }
 
   travelog :default do
     traverse to: :charge
@@ -16,6 +18,8 @@ RSpec.describe Fulfillment, type: :journey do
     checkpoint :waiting_for_the_printer
     elapse 30
     provide print_status: :done
+    traverse to: :ship
+    provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
     traverse
   end
 
@@ -86,12 +90,12 @@ RSpec.describe Fulfillment, type: :journey do
       expect(run.waiting_on.wake_at).to eq(clock.now + 30)
     end
 
-    it "moves on when the vendor is done" do
+    it "moves on to shipping when the vendor is done" do
       retrace(to: :waiting_for_the_printer)
       elapse 30
       provide(:print_status, "pj_123") { :done }
 
-      continue(expect: :arrive)
+      continue(expect: :ship)
     end
 
     it "fails when the vendor rejects the job after taking it" do
@@ -124,15 +128,49 @@ RSpec.describe Fulfillment, type: :journey do
       continue(expect: be_snagged)
       continue(expect: be_waiting)
       elapse 30
-      continue(expect: :arrive)
+      continue(expect: :ship)
     end
   end
 
-  it "finishes once the vendor is done" do
+  it "buys a label addressed to the customer, under the order's reference" do
+    provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+
+    run = walk(:ship, expect: :send_shipping_notice)
+
+    expect(run).to have_enacted(:buy_label).with(
+      order_id: order.id, to: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference
+    )
+  end
+
+  it "files the label and its tracking number on the order" do
+    provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+
+    run = walk(:ship, expect: :send_shipping_notice)
+
+    expect(run).to have_enacted(:record_shipment)
+      .with(order_id: order.id, label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
+  end
+
+  it "snags when the carrier limits its rate, and has bought nothing" do
+    provide(:buy_label) { raise ShippingCarrier::RateLimited }
+
+    run = walk(:ship, expect: be_snagged)
+
+    expect(run).not_to have_enacted(:record_shipment)
+  end
+
+  it "tells the customer once the order has shipped" do
     run = retrace
 
     expect(run).to be_succeeded
-    expect(run).to have_enacted(:submit_print_job).once
+    expect(run).to have_enacted(:send_shipping_notice).with(order_id: order.id)
+  end
+
+  it "has told the customer nothing before the label is bought" do
+    run = retrace(to: :ship)
+
+    expect(run).to have_enacted(:send_confirmation)
+    expect(run).not_to have_enacted(:send_shipping_notice)
   end
 
   it "fails when the card is declined" do
@@ -174,6 +212,16 @@ RSpec.describe Fulfillment, type: :journey do
 
       expect(run).to have_enacted(:submit_print_job)
         .with(order_id: order.id, order_reference: order.reference, items: print_items, idempotency_key: order.reference)
+    end
+
+    it "reads the order by its id, to ship it" do
+      provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+
+      run = walk(:ship)
+
+      expect(run).to have_enacted(:buy_label).with(
+        order_id: order.id, to: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference
+      )
     end
   end
 
@@ -272,7 +320,7 @@ RSpec.describe Fulfillment, type: :journey do
       elapse 30
       provide(:print_status, job_id) { :done }
 
-      continue(expect: :arrive)
+      continue(expect: :ship)
     end
   end
 
@@ -287,7 +335,7 @@ RSpec.describe Fulfillment, type: :journey do
       retrace(to: :waiting_for_the_printer)
       elapse 30
 
-      continue(expect: :arrive)
+      continue(expect: :ship)
     end
   end
 
@@ -307,6 +355,78 @@ RSpec.describe Fulfillment, type: :journey do
 
     it "emails the order confirmation" do
       expect { walk(:confirm) }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
+    end
+  end
+
+  passthrough :buy_label do
+    accompany(:carrier) { ShippingCarrier }
+
+    it "buys one label from the carrier" do
+      provide label: purchased_label, time_shipped: shipped_at
+
+      walk(:ship)
+
+      expect(ShippingCarrier::Label.sole)
+        .to have_attributes(recipient: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference)
+    end
+
+    it "buys one label when recording the shipment raises" do
+      provide label: purchased_label, time_shipped: shipped_at
+      retrace(to: :ship)
+      fail_at(:record_shipment, with: ActiveRecord::ConnectionTimeoutError, once: true)
+
+      continue(expect: be_snagged)
+      run = continue(expect: :send_shipping_notice)
+
+      expect(run).to have_enacted(:buy_label).once
+      expect(ShippingCarrier::Label.count).to eq(1)
+    end
+
+    it "buys one label when the process dies before the stage ends" do
+      provide label: purchased_label, time_shipped: shipped_at
+      retrace(to: :ship)
+
+      resumed = crash_in(:ship, after: :buy_label).resume
+      resumed.continue
+
+      expect(resumed).to have_enacted(:buy_label).exactly(2).times
+      expect(ShippingCarrier::Label.count).to eq(1)
+    end
+  end
+
+  passthrough :label do
+    accompany(:carrier) { ShippingCarrier }
+
+    let!(:label) { ShippingCarrier.buy_label(to: "anywhere", weight_grams: 96, idempotency_key: order.reference) }
+
+    it "reads the label back from the carrier by the order's reference" do
+      provide buy_label: :bought, time_shipped: shipped_at
+
+      run = walk(:ship)
+
+      expect(run).to have_enacted(:record_shipment)
+        .with(order_id: order.id, label_id: label.id, tracking_number: label.tracking_number, shipped_at: shipped_at)
+    end
+  end
+
+  passthrough :record_shipment do
+    accompany(:orders) { Order }
+
+    it "files the shipment on the order" do
+      provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+
+      walk(:ship)
+
+      expect(order.reload).to have_attributes(label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
+    end
+  end
+
+  passthrough :send_shipping_notice do
+    accompany(:orders) { Order }
+    accompany(:mailer) { OrderMailer }
+
+    it "emails the shipping notice" do
+      expect { walk(:send_shipping_notice) }.to have_enqueued_mail(OrderMailer, :shipped).with(order)
     end
   end
 end
@@ -364,6 +484,36 @@ RSpec.describe Fulfillment, type: :model do
     expect(stored_run).to be_succeeded
     expect(PrintVendor::Job.count).to eq(1)
     expect(row.print_job_id).to be_nil
+  end
+
+  it "ships a printed order and tells the customer" do
+    launch
+    work_off_due_jobs
+    travel PrintVendor.turnaround + 1.minute
+
+    work_off_due_jobs
+
+    label = ShippingCarrier::Label.sole
+    expect(order.reload).to have_attributes(label_id: label.reference, tracking_number: label.tracking_number)
+    expect(ActionMailer::Base.deliveries.last.subject).to eq("Your order #{order.reference} is on its way")
+    expect(stored_run.enacted?(:send_shipping_notice, order_id: order.id)).to be(true)
+  end
+
+  context "when the carrier limits its rate" do
+    it "snags on ship, is retried, and buys one label" do
+      launch
+      work_off_due_jobs
+      travel PrintVendor.turnaround + 1.minute
+      ShippingCarrier.simulate_rate_limit(calls: 1)
+
+      perform_enqueued_jobs(at: Time.current)
+      expect(stored_run).to be_snagged
+      expect(stored_run).to be_at_ship
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_succeeded
+      expect(ShippingCarrier::Label.count).to eq(1)
+    end
   end
 
   it "does not charge again when the job is delivered twice" do

@@ -74,16 +74,14 @@ RSpec.describe "Orders" do
 
   describe "GET /orders/:id" do
     it "describes where the fulfillment stands" do
-      post orders_path, params: { order: { customer_id: customer.id, card_token: "tok_visa", quantities: { zine.id => 2 } } }
-      order = Order.last
-      work_off_due_jobs
+      order = order_at_the_printer
       get order_path(order)
       expect(response.body).to include("Your zines are being printed.")
 
       travel PrintVendor.turnaround + 1.minute
       work_off_due_jobs
       get order_path(order)
-      expect(response.body).to include("Your zines are printed and waiting for a shipping label.")
+      expect(response.body).to include("Tracking number: #{order.reload.tracking_number}")
     end
   end
 end

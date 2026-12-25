@@ -25,4 +25,18 @@ module Factories
       **attributes
     )
   end
+
+  def order_at_the_printer(**attributes)
+    create_order(**attributes).tap do |order|
+      Fulfillment.new(order_id: order.id).launch
+      work_off_due_jobs
+    end.reload
+  end
+
+  def shipped_order
+    order_at_the_printer.tap do
+      travel PrintVendor.turnaround + 1.minute
+      work_off_due_jobs
+    end.reload
+  end
 end
