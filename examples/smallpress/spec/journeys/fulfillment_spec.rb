@@ -17,7 +17,7 @@ RSpec.describe Fulfillment, type: :journey do
     elapse 30
     provide print_status: :done
     traverse to: :ship
-    provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+    provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
     traverse
   end
 
@@ -143,7 +143,7 @@ RSpec.describe Fulfillment, type: :journey do
   end
 
   it "buys a label addressed to the customer, under the order's reference" do
-    provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+    provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
 
     run = walk(:ship, expect: :send_shipping_notice)
 
@@ -153,7 +153,7 @@ RSpec.describe Fulfillment, type: :journey do
   end
 
   it "files the label and its tracking number on the order" do
-    provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+    provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
 
     run = walk(:ship, expect: :send_shipping_notice)
 
@@ -161,11 +161,24 @@ RSpec.describe Fulfillment, type: :journey do
       .with(order_id: order.id, label_id: "lbl_123", tracking_number: "1ZTRACK", shipped_at: shipped_at)
   end
 
-  it "snags when the carrier limits its rate, and has bought nothing" do
-    provide(:buy_label) { raise ShippingCarrier::RateLimited }
+  it "buys the label at the second attempt when the carrier limits its rate once" do
+    provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
+    retrace(to: :ship)
+    fail_at(:buy_label, with: ShippingCarrier::RateLimited, once: true)
+
+    run = continue(expect: :send_shipping_notice)
+
+    expect(run).to have_enacted(:record_shipment).once
+  end
+
+  it "snags after four attempts while the carrier goes on limiting its rate, and has bought nothing" do
+    attempts = 0
+    provide(:buy_label) { (attempts += 1) && raise(ShippingCarrier::RateLimited) }
 
     run = walk(:ship, expect: be_snagged)
 
+    expect(attempts).to eq(4)
+    expect(run.error).to eq(:rate_limited)
     expect(run).not_to have_enacted(:record_shipment)
   end
 
@@ -216,7 +229,7 @@ RSpec.describe Fulfillment, type: :journey do
     end
 
     it "reads the order by its id, to ship it" do
-      provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+      provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
 
       run = walk(:ship)
 
@@ -341,32 +354,23 @@ RSpec.describe Fulfillment, type: :journey do
     end
   end
 
-  passthrough :buy_label do
+  passthrough enact: :buy_label do
     accompany(:carrier) { ShippingCarrier }
 
-    it "buys one label from the carrier" do
-      provide label: purchased_label, time_shipped: shipped_at
-
-      walk(:ship)
-
-      expect(ShippingCarrier::Label.sole)
-        .to have_attributes(recipient: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference)
-    end
-
     it "buys one label when recording the shipment raises" do
-      provide label: purchased_label, time_shipped: shipped_at
+      provide bought_label: purchased_label, time_shipped: shipped_at
       retrace(to: :ship)
       fail_at(:record_shipment, with: ActiveRecord::ConnectionTimeoutError, once: true)
 
       continue(expect: be_snagged)
       run = continue(expect: :send_shipping_notice)
 
-      expect(run).to have_enacted(:buy_label).once
+      expect(run).to have_enacted(:buy_label).exactly(2).times
       expect(ShippingCarrier::Label.count).to eq(1)
     end
 
     it "buys one label when the process dies before the stage ends" do
-      provide label: purchased_label, time_shipped: shipped_at
+      provide bought_label: purchased_label, time_shipped: shipped_at
       retrace(to: :ship)
 
       resumed = crash_in(:ship, after: :buy_label).resume
@@ -377,36 +381,11 @@ RSpec.describe Fulfillment, type: :journey do
     end
   end
 
-  passthrough :label do
-    accompany(:carrier) { ShippingCarrier }
-
-    let!(:label) { ShippingCarrier.buy_label(to: "anywhere", weight_grams: 96, idempotency_key: order.reference) }
-
-    it "reads the label back from the carrier by the order's reference" do
-      provide buy_label: :bought, time_shipped: shipped_at
-
-      run = walk(:ship)
-
-      expect(run).to have_enacted(:record_shipment)
-        .with(order_id: order.id, label_id: label.id, tracking_number: label.tracking_number, shipped_at: shipped_at)
-    end
-
-    it "snags, and files nothing, while the carrier does not show the label" do
-      ShippingCarrier::Label.delete_all
-      provide buy_label: :bought
-
-      run = walk(:ship, expect: be_snagged)
-
-      expect(run.error).to eq(:label_not_found)
-      expect(run).not_to have_enacted(:record_shipment)
-    end
-  end
-
   passthrough :record_shipment do
     accompany(:orders) { Order }
 
     it "files the shipment on the order" do
-      provide buy_label: :bought, label: purchased_label, time_shipped: shipped_at
+      provide buy_label: :bought, bought_label: purchased_label, time_shipped: shipped_at
 
       walk(:ship)
 
@@ -510,15 +489,29 @@ RSpec.describe Fulfillment, type: :model do
   end
 
   context "when the carrier limits its rate" do
-    it "snags on ship, is retried, and buys one label" do
+    before do
       launch
       work_off_due_jobs
       travel PrintVendor.turnaround + 1.minute
-      ShippingCarrier.simulate_rate_limit(calls: 1)
+    end
+
+    it "buys the label in the job that met the limit" do
+      ShippingCarrier.simulate_rate_limit(calls: 3)
+
+      perform_enqueued_jobs(at: Time.current)
+
+      expect(stored_run).to be_succeeded
+      expect(ShippingCarrier::Label.count).to eq(1)
+      expect(enqueued_jobs.map { |job| job["job_class"] }).not_to include("Journeys::JourneyJob")
+    end
+
+    it "snags on ship when four attempts meet the limit, and buys one label in the job's retry" do
+      ShippingCarrier.simulate_rate_limit(calls: 4)
 
       perform_enqueued_jobs(at: Time.current)
       expect(stored_run).to be_snagged
       expect(stored_run).to be_at_ship
+      expect(row.error_message).to eq("rate_limited")
 
       perform_enqueued_jobs
       expect(stored_run).to be_succeeded

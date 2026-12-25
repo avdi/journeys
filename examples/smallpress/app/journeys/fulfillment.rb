@@ -4,6 +4,7 @@ class Fulfillment
   FIRST_VENDOR = "staple-and-fold"
   SECOND_VENDOR = "perfect-bound-press"
   OUTAGES_ALLOWED = 2
+  LABEL_RETRIES = { reason: :rate_limited, times: 3 }.freeze
 
   snapshot :print_outages, print_run: PrintRun, reprint_run: PrintRun
 
@@ -56,33 +57,25 @@ class Fulfillment
   end
 
   stage def ship
-    order = self.order
-    buy_label(order_id:, to: order.customer.shipping_address, weight_grams: order.weight_grams, idempotency_key: order.reference)
-    label = need(:label, order.reference) or error!(:label_not_found)
+    label = excurse(LabelPurchase, order_id:, retry_on: LABEL_RETRIES).label
     record_shipment(order_id:, label_id: label.id, tracking_number: label.tracking_number, shipped_at: time_shipped)
+  rescue ChildFailed => failure
+    error!(failure.reason)
   end
 
   docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
   stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
 
   need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
-  need(:label) { |idempotency_key| carrier.find_label(idempotency_key) }
-
   need(:time_shipped, default_of: :now)
 
   companion(:gateway, queries: %i[find_charge], transactions: %i[charge]) { PaymentGateway }
-  companion(:carrier, queries: %i[find_label], transactions: %i[buy_label]) { ShippingCarrier }
   companion(:mailer, commands: %i[confirmation shipped]) { OrderMailer }
   companion(:cancellations, commands: %i[start]) { Cancellation }
 
   docket unique_by: :order_id, to: Symbol
   transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
     gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
-  end
-
-  docket unique_by: :order_id, to: Symbol
-  transact def buy_label!(order_id:, to:, weight_grams:, idempotency_key:)
-    carrier.buy_label(to:, weight_grams:, idempotency_key:).then { :bought }
   end
 
   enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
