@@ -6,7 +6,8 @@ charge the card. A job finds the run, drives it, and is retried while the run
 is snagged. The status page reads the run for the part of the process that
 the journey owns. The retry loop in `PlaceOrder` is deleted. The charge now
 happens after the request, so a new order is `pending` for a moment that a
-customer can see.
+customer can see. The charge carries an idempotency key, and with the stored
+ledger that closes the crash window of problem 4 for the card.
 
 ## What durable means
 
@@ -47,13 +48,7 @@ class Fulfillment
     record && find(record.id)
   end
 
-  private
-
-  stage def charge
-    order = self.order
-    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token)
-  end
-
+  # ...
   stage def send_to_printer
     request_printing(order_id:)
   end
@@ -80,7 +75,9 @@ they read `@order_id`.
 `Fulfillment.find(id)` loads a stored run. `for_order` is the app's own finder:
 it looks the row up by its order and loads the run by id.
 
-The needs, companions and effects are unchanged.
+The `send_to_printer` stage, the `order` need and the companions are
+unchanged. The `charge` stage and its effects change too; they are the subject
+of [Charging once](#charging-once) below.
 
 A journey that hands a value from one stage to a later one in an instance
 variable declares it with `snapshot :name`, and the table has a column for it.
@@ -310,10 +307,11 @@ first charge times out.
 |---|---|---|---|---|
 | `launch` | `embark` | `[]` | | `{}` |
 | job 1: `charge` times out | `charge` | `["embark"]` | `PaymentGateway::Timeout` | `{}` |
-| job 2: `charge`, `send_to_printer`, `arrive` | `finished` | `["embark", "charge", "send_to_printer", "arrive"]` | | `{"charge_card": ["2026-12-25T19:05:37Z", "charged"], "request_printing": "2026-12-25T19:05:37Z"}` |
+| job 2: `charge`, `send_to_printer`, `arrive` | `finished` | `["embark", "charge", "send_to_printer", "arrive"]` | | `{"charge_card": {"12": ["2026-12-25T19:05:37Z", "charged"]}, "record_payment": "2026-12-25T19:05:37Z", "request_printing": "2026-12-25T19:05:37Z"}` |
 
 The `enacted` column is the ledger. Each effect that was handed over has the
-time of the handover, and `charge_card` has its receipt beside it.
+time of the handover. `charge_card` is entered under the order's id, 12, with
+its receipt beside the time.
 
 For a declined card the row ends as `stage: "charge"`, `failed: true`,
 `abandonment_reason: "card_declined"`.
@@ -399,16 +397,13 @@ so a `pending` order cannot be cancelled.
 
 Chapter 8 makes cancelling a journey that can end a run in flight.
 
-## What the receipt guarantees
+## Charging once
 
 Problem 4 in chapter 0 was a crash window: the card is charged, the record of
-the charge is lost, and the retry charges again. The charge is a `transact`,
-and its receipt is in a durable ledger. This section says what that closes and
-what it leaves open.
+the charge is lost, and the retry charges again. At `refactor-03` the action
+had the same window inside it.
 
-The action, and the points where it can stop:
-
-<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-03 -->
 ```ruby
   docket to: Symbol
   transact def charge_card!(order_id:, amount_cents:, card_token:)
@@ -418,6 +413,56 @@ The action, and the points where it can stop:
   end
 ```
 
+The action does two things to the world, and the receipt is recorded only if
+both succeed. If `record_payment` raises, the card is charged and the ledger
+has no entry, so the next attempt charges again. The gateway accepts an
+idempotency key, and the action sends none.
+
+The stage now does the two things one at a time.
+
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
+```ruby
+  stage def charge
+    order = self.order
+    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
+    record_payment(order_id:, charge_id: need(:charge_id, order.reference))
+  end
+  # ...
+  need(:order) { orders.find(order_id) }
+  need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
+  # ...
+  docket unique_by: :order_id, to: Symbol
+  transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
+    gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
+  end
+
+  enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
+```
+
+Each action is one statement: one call to one collaborator.
+
+- **`charge_card`** charges the card and answers `:charged`. It sends the
+  order's reference, `SP-000012`, as the idempotency key. The gateway answers a
+  key it has seen with the charge it already made, and takes no more money.
+- **`need(:charge_id, order.reference)`** reads the gateway's id for that
+  charge. A receipt is a `Symbol`, an `Integer` or a small `Data`; the charge
+  id is a `String`, and a fact the gateway can tell again, so the journey asks
+  for it as a need. The second argument is the need's instance: it says which
+  charge id is asked for, and the default block receives it. The ask is
+  written in the stage because it takes an argument the stage holds.
+- **`record_payment`** files the id on the order. It is an `enact`: the
+  journey reads nothing back from it.
+
+`unique_by: :order_id` enters the handover in the ledger under the order's id.
+A `transact` is answered once for each such entry. A run has one order, so the
+option changes nothing about when the charge happens; it puts the order's id
+in the ledger and in the bench's journal, where `charge_card[12]` says which
+charge was handed over.
+
+### What stops a second charge
+
+Two mechanisms stop a second charge, and each covers a different interval.
+
 ```mermaid
 sequenceDiagram
     participant F as Fulfillment, stage charge
@@ -425,26 +470,93 @@ sequenceDiagram
     participant O as orders row
     participant R as fulfillments row
 
-    F->>G: gateway.charge
+    F->>G: charge_card: charge, key SP-000012
     G-->>F: ch_123
-    Note over F,R: A. a stop here: the card is charged, nothing records it
+    Note over F,R: A. a stop here: the card is charged, the ledger is not written
+    F->>G: need charge_id: find_charge(SP-000012)
+    G-->>F: ch_123
     F->>O: record_payment(ch_123)
-    Note over F,R: B. a stop here: the order records it, the ledger does not
+    Note over F,R: B. a raise here is a snag: the ledger is written with it
     F->>R: stage boundary: ledger has charge_card
-    Note over F,R: C. from here on, the charge is never repeated
+    Note over F,R: C. from here on the ledger answers
 ```
 
-**From C on, the charge is not repeated.** The receipt is written with the
-stage boundary. Once it is written, no drive of this run executes
-`charge_card!` again. That covers:
+**The ledger stops a second call once the handover is recorded.** A receipt is
+recorded in memory when the action returns, and written to the row at the next
+stage boundary. A snag is a stage boundary. Once the row has the receipt, no
+drive of this run calls the gateway for this charge again. That covers:
 
 - a job delivered twice, or a run launched twice;
 - a run driven again after `send_to_printer` snagged;
-- a snag later in the `charge` stage, after `charge_card` returned. The snag is
-  a stage boundary, the ledger is written with it, and the retry reads the
-  receipt.
+- a snag later in the `charge` stage, after `charge_card` returned: point B.
+  If `record_payment` raises, the run snags on `charge` with `charge_card` in
+  its ledger. The retry runs the stage from its first line, `charge_card`
+  answers `:charged` from the ledger, the need reads the id again, and
+  `record_payment` files it.
 
-The suite checks the first:
+**The key covers a stop between the gateway's answer and that record.** If the
+process dies at A, nothing is written. The row says the run stands on `charge`
+with an empty ledger, and the next job hands `charge_card` over again. The
+gateway finds the key, answers with the first charge, and the stage goes on as
+if it had charged.
+
+| Stop | Ledger in the row | The retry | Charges |
+|---|---|---|---|
+| A: the process dies after the gateway answers | empty | calls the gateway again, with the same key | 1 |
+| B: `record_payment` raises | has `charge_card` | does not call the gateway | 1 |
+| C: any later stage snags | has `charge_card` | does not run `charge` | 1 |
+
+Neither mechanism is enough alone. Without the key, A charges twice. Without
+the ledger, every retry of every later failure calls the gateway again and
+depends on the gateway remembering the key, which gateways do for a limited
+time.
+
+The suite holds both cases. They are in the `passthrough :charge_card` group,
+where the action runs against the simulated gateway and the charges can be
+counted.
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-04 -->
+```ruby
+  passthrough :charge_card do
+    accompany(:gateway) { PaymentGateway }
+    # ...
+    it "charges once when filing the charge id raises" do
+      provide charge_id: "ch_123"
+      retrace(to: :charge)
+      fail_at(:record_payment, with: ActiveRecord::ConnectionTimeoutError, once: true)
+
+      continue(expect: be_snagged)
+      run = continue(expect: :send_to_printer)
+
+      expect(run).to have_enacted(:charge_card).once
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
+    it "charges once when the process dies before the stage ends" do
+      provide charge_id: "ch_123"
+      retrace(to: :charge)
+
+      resumed = crash_in(:charge, after: :charge_card).resume
+      resumed.continue
+
+      expect(resumed).to have_enacted(:charge_card).exactly(2).times
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+  end
+```
+
+The first example is case B. `fail_at` makes `record_payment` raise once. The
+stage snags and is driven again, and `charge_card` was handed over once: the
+ledger answered the second time.
+
+The second is case A. `crash_in(:charge, after: :charge_card)` runs the stage
+on which the run stands and stops it dead as soon as `charge_card` has been
+handed over. Nothing is written: no snag, no boundary. `resume` loads the run
+again from its haven, as the next job would, and returns it. The resumed run
+hands `charge_card` over a second time, the gateway is called twice, and one
+charge exists.
+
+The job-level example from the model group covers a job delivered twice:
 
 <!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-04 -->
 ```ruby
@@ -457,78 +569,20 @@ The suite checks the first:
   end
 ```
 
-The third can be shown by making the stage raise once after the handover.
-This example passes:
-
-```ruby
-it "does not charge again when the stage snags after the handover" do
-  run = Fulfillment.new(order_id: order.id).tap(&:launch)
-  failures = [ ActiveRecord::ConnectionTimeoutError ]
-  allow_any_instance_of(Fulfillment).to receive(:charge_card).and_wrap_original do |original, **payload|
-    original.call(**payload).tap { (failure = failures.shift) && raise(failure) }
-  end
-
-  2.times { perform_enqueued_jobs }
-
-  expect(Fulfillment.find(run.id)).to be_succeeded
-  expect(PaymentGateway::Charge.succeeded.count).to eq(1)
-end
-```
-
-**At A and B, the charge is repeated.** A receipt is recorded when the action
-returns, and written when the stage ends. If the action raises after the
-gateway call, there is no receipt. If the process dies before the stage
-boundary, the receipt was never written. In both cases the row says the run
-stands on `charge` with an empty ledger, and the next attempt charges again.
-This example also passes, and it is chapter 0's reproduction moved to the new
-code:
-
-```ruby
-it "charges twice when the payment is not recorded on the order" do
-  run = Fulfillment.new(order_id: order.id).tap(&:launch)
-  failures = [ ActiveRecord::ConnectionTimeoutError ]
-  allow_any_instance_of(Order).to receive(:record_payment).and_wrap_original do |original, *arguments|
-    (failure = failures.shift) ? raise(failure) : original.call(*arguments)
-  end
-
-  2.times { perform_enqueued_jobs }
-
-  expect(Fulfillment.find(run.id)).to be_succeeded
-  expect(PaymentGateway::Charge.succeeded.count).to eq(2)
-end
-```
-
-So the window is narrower in one respect and the same in another. In chapter
-0 the guard against a second charge was `return if order.payment_charge_id`, a
-column that the step itself wrote, and anything that ran the step twice
-depended on it. Now a completed charge is on the run's own ledger, and the
-position of the run keeps a completed stage from running again. But the time
-between the gateway's answer and the first durable record of it is as long as
-it was. A `transact` is at-least-once across that interval.
-
-The interval would be shorter if the receipt could carry the charge id. The
-stage could then hand the charge over, take the id as the receipt, and record
-it on the order with a separate `enact`; a failure in that write would be a
-snag after the handover, which the ledger covers. A receipt cannot be a
-`String`, and the gateway's ids are strings, so the id is filed inside the
-action, and a failure there is a failure of the action.
-
-No ledger on the app's side can close A. Only the gateway knows that it
-charged. The remedy is an idempotency key: the app sends a key it can compute
-again, such as the order's reference, with every attempt, and the gateway
-answers a repeated key with the first charge. The simulated `PaymentGateway`
-takes no such key. A real one does, and a `transact` that charges money should
-send it.
+In chapter 0 the guard against a second charge was
+`return if order.payment_charge_id`, a column that the step itself wrote after
+the charge. Here the guard for a completed charge is the run's own ledger, and
+the guard for an interrupted one is a key the gateway holds. The print job and
+the shipping label take the same shape in chapters 5 and 6.
 
 ## The specs
 
 ### The bench keeps runs in memory
 
-A durable journey writes its row wherever it runs, the bench included. The
-isolated examples build `Fulfillment` for order 7, which does not exist, and
-the table has a foreign key. A support file gives each `type: :journey`
-example a haven that keeps runs in memory, so those examples still touch no
-table.
+A durable journey writes its row wherever it runs, the bench included. A
+support file gives each `type: :journey` example a haven that keeps runs in
+memory, so those examples write nothing to `fulfillments`. `crash_in` and
+`resume` work against that haven as they would against the table.
 
 <!-- snippet: examples/smallpress/spec/support/journey_bench.rb @ refactor-04 -->
 ```ruby
@@ -540,8 +594,91 @@ RSpec.configure do |config|
 end
 ```
 
-The `type: :journey` group of `fulfillment_spec.rb` is unchanged from chapter
-3. Becoming durable changed where the run is kept, not what it does.
+### The journey group
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-03 -->
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  given { { order_id: 7 } }
+
+  provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+
+  travelog :default do
+    traverse to: :charge
+    provide charge_card: :charged
+    traverse
+  end
+```
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-04 -->
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  provide(:order) { create_order(total_cents: 1600) }
+  given { { order_id: order.id } }
+
+  travelog :default do
+    traverse to: :charge
+    provide charge_card: :charged, charge_id: "ch_123"
+    traverse
+  end
+
+  it "charges the order total to the card, under the order's reference" do
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = walk(:charge, expect: :send_to_printer)
+
+    expect(run).to have_enacted(:charge_card)
+      .with(order_id: order.id, amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+  end
+
+  it "files the gateway's charge id on the order" do
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = walk(:charge, expect: :send_to_printer)
+
+    expect(run).to have_enacted(:record_payment).with(order_id: order.id, charge_id: "ch_123")
+  end
+```
+
+The stage reads one more fact, so the travelog and the examples provide one
+more answer. `provide charge_id: "ch_123"` answers the need for every
+instance.
+
+The group's order is a saved row. The whole-trip example that the bench adds
+to the group runs the real action of every `enact`, and `record_payment!`
+finds the order and updates it. The other examples in the group still run no
+action: `record_payment` is recorded, and the assertion reads the record.
+
+The new need and the new effect each get a `passthrough` group, so the sweep
+stays clean.
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-04 -->
+```ruby
+  passthrough :charge_id do
+    accompany(:gateway) { PaymentGateway }
+
+    it "reads the charge back from the gateway by the order's reference" do
+      charge_id = PaymentGateway.charge(amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+      provide charge_card: :charged
+
+      run = walk(:charge)
+
+      expect(run).to have_enacted(:record_payment).with(order_id: order.id, charge_id:)
+    end
+  end
+
+  passthrough :record_payment do
+    accompany(:orders) { Order }
+
+    it "marks the order paid" do
+      provide charge_card: :charged, charge_id: "ch_123"
+
+      walk(:charge)
+
+      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: "ch_123")
+    end
+  end
+```
 
 ### A model group for what the row must do
 
@@ -692,13 +829,15 @@ is unchanged and passes. The charge moved from the request to a job, and
 | A run still snagged after the last attempt is thrown away | It rests in its row and can be launched again |
 | A snag on `send_to_printer` leaves a paid order with no run | The run rests on `send_to_printer` and is retried |
 | If the process stops, nothing says which stage was running | The row holds the stage and the log |
-| The charge can repeat if its record is lost | Still true between the gateway's answer and the stage boundary |
+| The charge can repeat if its record is lost | The ledger answers once the charge is recorded; the idempotency key covers the interval before that |
 
 ## State of the app
 
 - Journeys: `Fulfillment`, durable, stored in `fulfillments` through
   `Fulfillment::Record`, launched by `PlaceOrder` and driven by
-  `Journeys::JourneyJob`. Stages `charge` and `send_to_printer`.
+  `Journeys::JourneyJob`. Stages `charge` and `send_to_printer`. Two needs
+  (`order`, `charge_id`), one `transact` (`charge_card`, sent with an
+  idempotency key), two `enact`s (`record_payment`, `request_printing`).
 - Service objects: `PlaceOrder` (builds the order, launches the run),
   `SubmitPrintJob`, `CheckPrintJob`, `BuyShippingLabel`, `CancelOrder`.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`, under
@@ -706,4 +845,4 @@ is unchanged and passes. The charge moved from the request to a job, and
 - `orders.status`: written by `Order#record_payment` (`paid`) and by the
   remaining services. Not written for a declined card. `pending` orders cannot
   be cancelled.
-- Specs: 89 examples.
+- Specs: 99 examples.

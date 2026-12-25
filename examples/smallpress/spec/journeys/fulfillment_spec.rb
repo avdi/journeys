@@ -1,27 +1,35 @@
 RSpec.describe Fulfillment, type: :journey do
-  given { { order_id: 7 } }
-
-  provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+  provide(:order) { create_order(total_cents: 1600) }
+  given { { order_id: order.id } }
 
   travelog :default do
     traverse to: :charge
-    provide charge_card: :charged
+    provide charge_card: :charged, charge_id: "ch_123"
     traverse
   end
 
-  it "charges the order total to the card" do
-    provide charge_card: :charged
+  it "charges the order total to the card, under the order's reference" do
+    provide charge_card: :charged, charge_id: "ch_123"
 
     run = walk(:charge, expect: :send_to_printer)
 
-    expect(run).to have_enacted(:charge_card).with(order_id: 7, amount_cents: 1600, card_token: "tok_visa")
+    expect(run).to have_enacted(:charge_card)
+      .with(order_id: order.id, amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+  end
+
+  it "files the gateway's charge id on the order" do
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = walk(:charge, expect: :send_to_printer)
+
+    expect(run).to have_enacted(:record_payment).with(order_id: order.id, charge_id: "ch_123")
   end
 
   it "hands a charged order to the printer" do
     run = retrace
 
     expect(run).to be_succeeded
-    expect(run).to have_enacted(:request_printing).with(order_id: 7)
+    expect(run).to have_enacted(:request_printing).with(order_id: order.id)
   end
 
   it "has not reached the printer when the charge is done" do
@@ -37,13 +45,13 @@ RSpec.describe Fulfillment, type: :journey do
     run = walk(:charge, expect: be_failed)
 
     expect(run.error).to eq(:card_declined)
-    expect(run).not_to have_enacted(:request_printing)
+    expect(run).not_to have_enacted(:record_payment)
   end
 
   it "snags when the gateway times out, and charges when driven again" do
     retrace(to: :charge)
     fail_at(:charge_card, with: PaymentGateway::Timeout, once: true)
-    provide charge_card: :charged
+    provide charge_card: :charged, charge_id: "ch_123"
 
     run = continue(expect: be_snagged)
     expect(run).to be_at_charge
@@ -52,32 +60,76 @@ RSpec.describe Fulfillment, type: :journey do
   end
 
   passthrough :order do
-    let(:saved_order) { create_order(total_cents: 900) }
-
-    given { { order_id: saved_order.id } }
     accompany(:orders) { Order }
 
     it "reads the order by its id" do
-      provide charge_card: :charged
+      provide charge_card: :charged, charge_id: "ch_123"
 
       run = walk(:charge)
 
-      expect(run).to have_enacted(:charge_card).with(order_id: saved_order.id, amount_cents: 900, card_token: "tok_visa")
+      expect(run).to have_enacted(:charge_card)
+        .with(order_id: order.id, amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
     end
   end
 
   passthrough :charge_card do
-    provide(:order) { create_order(total_cents: 1600) }
-    given { { order_id: order.id } }
-    accompany(:orders) { Order }
     accompany(:gateway) { PaymentGateway }
 
-    it "charges the gateway and records the payment on the order" do
+    it "charges the gateway" do
+      provide charge_id: "ch_123"
+
       walk(:charge)
 
-      charge = PaymentGateway::Charge.succeeded.sole
-      expect(charge).to have_attributes(amount_cents: 1600, card_token: "tok_visa")
-      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: charge.reference)
+      expect(PaymentGateway::Charge.succeeded.sole)
+        .to have_attributes(amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+    end
+
+    it "charges once when filing the charge id raises" do
+      provide charge_id: "ch_123"
+      retrace(to: :charge)
+      fail_at(:record_payment, with: ActiveRecord::ConnectionTimeoutError, once: true)
+
+      continue(expect: be_snagged)
+      run = continue(expect: :send_to_printer)
+
+      expect(run).to have_enacted(:charge_card).once
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
+    it "charges once when the process dies before the stage ends" do
+      provide charge_id: "ch_123"
+      retrace(to: :charge)
+
+      resumed = crash_in(:charge, after: :charge_card).resume
+      resumed.continue
+
+      expect(resumed).to have_enacted(:charge_card).exactly(2).times
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+  end
+
+  passthrough :charge_id do
+    accompany(:gateway) { PaymentGateway }
+
+    it "reads the charge back from the gateway by the order's reference" do
+      charge_id = PaymentGateway.charge(amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+      provide charge_card: :charged
+
+      run = walk(:charge)
+
+      expect(run).to have_enacted(:record_payment).with(order_id: order.id, charge_id:)
+    end
+  end
+
+  passthrough :record_payment do
+    accompany(:orders) { Order }
+
+    it "marks the order paid" do
+      provide charge_card: :charged, charge_id: "ch_123"
+
+      walk(:charge)
+
+      expect(order.reload).to have_attributes(status: "paid", payment_charge_id: "ch_123")
     end
   end
 
@@ -87,7 +139,7 @@ RSpec.describe Fulfillment, type: :journey do
     it "enqueues the print job" do
       walk(:send_to_printer)
 
-      expect(SubmitPrintJobJob).to have_been_enqueued.with(7)
+      expect(SubmitPrintJobJob).to have_been_enqueued.with(order.id)
     end
   end
 end

@@ -393,4 +393,4 @@ second `fail_on`.
   times, records a failed charge), `SubmitPrintJob`, `CheckPrintJob`,
   `BuyShippingLabel`, `CancelOrder`. `ChargeCard` is deleted.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`.
-- Specs: 79 examples.
+- Specs: 82 examples.
