@@ -57,7 +57,403 @@ The loop is two classes that enqueue each other through a job. What the loop
 remembers between turns is three columns of `orders`: `print_job_id`,
 `print_requested_at` and `print_poll_attempts`.
 
+## A first draft
+
+The stages are written first with the forms of the earlier chapters and plain
+Ruby. Two values pass from one stage to a later one in instance variables,
+and the time is read with `Time.current`.
+
+```ruby
+POLL_INTERVAL = 30.seconds
+PRINT_ALLOWANCE = 2.hours
+
+fail_on PaymentGateway::CardDeclined, reason: :card_declined
+fail_on PrintVendor::Rejected, reason: :print_rejected
+
+stage def send_to_printer
+  order = self.order
+  submit_print_job(order_id:, order_reference: order.reference, items: order.print_items, idempotency_key: order.reference)
+  @print_job_id = need(:print_job_id, order.reference)
+  @print_requested_at = Time.current
+  record_printing(order_id:)
+  send_confirmation(order_id:)
+end
+
+stage def await_print
+  wait for: POLL_INTERVAL
+
+  case need(:print_status, @print_job_id)
+  when :done then nil
+  when :rejected then fail!(:print_rejected)
+  else check_again
+  end
+end
+
+stage def send_to_shipping
+  record_printed(order_id:)
+  request_shipping(order_id:)
+end
+
+def check_again
+  fail!(:print_overdue) if Time.current - @print_requested_at > PRINT_ALLOWANCE
+  stage :await_print
+end
+
+need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
+need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
+
+companion(:print_vendor) { PrintVendor }
+companion(:mailer) { OrderMailer }
+companion(:shipping_queue) { ShipOrderJob }
+
+docket unique_by: :order_id, to: Symbol
+transact def submit_print_job!(order_id:, order_reference:, items:, idempotency_key:)
+  print_vendor.submit(order_reference:, items:, idempotency_key:).then { :submitted }
+end
+
+enact def record_printing!(order_id:) = orders.find(order_id).record_printing
+enact def record_printed!(order_id:) = orders.find(order_id).record_printed
+enact def send_confirmation!(order_id:) = mailer.confirmation(orders.find(order_id)).deliver_later
+enact def request_shipping!(order_id:) = shipping_queue.perform_later(order_id)
+```
+
+The itinerary is `embark`, `charge`, `send_to_printer`, `await_print`,
+`send_to_shipping`, `arrive`. The last declared stage hands the order to
+`ShipOrderJob`, as `send_to_printer` handed it to `SubmitPrintJobJob` until
+now. Chapter 6 replaces it.
+
+```mermaid
+flowchart LR
+    embark([embark]) --> charge --> send_to_printer --> await_print --> send_to_shipping --> arrive([arrive]) --> finished(((finished)))
+    await_print -- "not done: wait 30 s" --> await_print
+    charge -. CardDeclined .-> failed(((failed)))
+    send_to_printer -. Rejected .-> failed
+    await_print -. "rejected, overdue" .-> failed
+```
+
+The draft has two things this chapter explains further on: `wait for:`, and
+the redirect `stage :await_print`. It also has three weaknesses, and each is
+mended with a declaration. The sections that follow take them in turn. The
+class as it stands at the end of the chapter is listed after them.
+
+Driven as one object, in one process, the draft does the work:
+
+```ruby
+run = Fulfillment.new(order_id: order.id)
+run.traverse(wait: false)
+# => #<Fulfillment id: 1, stage: :await_print>
+run.waiting?   # => true
+
+# the vendor's turnaround passes
+run.traverse(wait: false)
+# => #<Fulfillment id: 1, stage: :finished>
+order.reload.status
+# => "printed"
+```
+
+## Submitting the job
+
+`send_to_printer` has the shape that `charge` took in chapter 4.
+
+- `submit_print_job` is a `transact`. It sends the order's reference as the
+  idempotency key and answers `:submitted`.
+- `need(:print_job_id, order.reference)` reads the vendor's id for that job.
+- Three `enact`s follow: the order's status, and the confirmation email.
+
+The ledger keeps a second drive of the stage from submitting again once the
+handover is recorded. The key covers a process that stops between the vendor's
+answer and that record. The suite has the second case:
+
+<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-05 -->
+```ruby
+    it "submits one job when the process dies before the stage ends" do
+      provide print_job_id: "pj_123", time_print_requested: requested_at
+      retrace(to: :send_to_printer)
+
+      crash_in(:send_to_printer, after: :submit_print_job).resume.continue
+
+      expect(PrintVendor::Job.count).to eq(1)
+    end
+```
+
+The confirmation email is a plain `enact` in the draft, and an `enact` is
+handed over every time the stage calls it. In the draft the email is the last
+line of the stage, so no later line can snag and bring the stage round again.
+To see what happens when one can, put the email one line earlier, ahead of
+`record_printing`, and make `record_printing` raise once:
+
+```ruby
+it "sends one confirmation when a later line of the stage snags" do
+  provide submit_print_job: :submitted, print_job_id: "pj_123"
+  retrace(to: :send_to_printer)
+  fail_at(:record_printing, with: ActiveRecord::ConnectionTimeoutError, once: true)
+
+  continue(expect: be_snagged)
+  run = continue(expect: :await_print)
+
+  expect(run).to have_enacted(:send_confirmation).once
+end
+```
+
+```
+expected Fulfillment to have enacted :send_confirmation once, but found 2. Recorded:
+  (order_id: 1)
+  (order_id: 1)
+```
+
+The customer gets two emails. The email must go once for an order, whatever
+the stage around it does.
+
+```ruby
+docket unique_by: :order_id
+enact def send_confirmation!(order_id:) = mailer.confirmation(orders.find(order_id)).deliver_later
+```
+
+`unique_by: :order_id` enters the handover in the ledger under the order's
+id, and skips a handover the ledger already holds under that id. With the
+docket the example passes. This is what the ledger does for a `transact`,
+without an answer. `record_printing` has no such option and runs a second
+time, which does no harm.
+
+The email goes back to the end of the stage. The docket stays, so that a line
+added after it later cannot send a second email.
+
+The print items and the choice of vendor were private methods of
+`SubmitPrintJob`. They are facts about an order, so they move to the model.
+
+<!-- snippet: examples/smallpress/app/models/order.rb @ refactor-05 -->
+```ruby
+  def record_printing
+    update!(status: "printing", print_vendor: thick_zine? ? "perfect-bound-press" : "staple-and-fold")
+  end
+
+  def record_printed
+    update!(status: "printed")
+  end
+
+  def print_items
+    line_items.map { |item| { title: item.zine.title, page_count: item.zine.page_count, quantity: item.quantity } }
+  end
+```
+
+## Snapshot members
+
+`send_to_printer` learns the job id. `await_print` asks the vendor about that
+job, in another process, 30 seconds or two hours later. The id has to cross.
+
+In the draft it does not. The run that the next job loads has no job id:
+
+```ruby
+run = Fulfillment.new(order_id: order.id)
+run.traverse(wait: false)
+
+found = Fulfillment.find(run.id)
+found.instance_variable_get(:@print_job_id)
+# => nil
+
+# 31 seconds pass
+found.traverse(wait: false)
+# Journeys::Journey::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
+```
+
+`find` builds a new object from the row. The row has the run's fields and the
+gem's columns. An instance variable that a stage assigned is in neither.
+
+`snapshot` names an instance variable that the row must hold.
+
+```ruby
+snapshot :print_job_id
+```
+
+- The member is the instance variable of that name, `@print_job_id`. Stages
+  assign it and read it as before.
+- The run's table has a `TEXT` column of that name.
+- At each stage boundary the haven writes the member's value to the column, as
+  JSON. `find` reads it back and sets the variable before any stage runs.
+- An instance variable that is not declared is not saved. After a `find` it is
+  `nil`.
+- When the run finishes or fails, the haven clears the member columns. A
+  member exists so that the run can resume, and a run that is over does not
+  resume.
+
+With that line the job id crosses, and the stage gets one line further:
+
+```ruby
+found = Fulfillment.find(run.id)
+found.instance_variable_get(:@print_job_id)
+# => "pj_261d19e2b0af"
+
+# 31 seconds pass
+found.traverse(wait: false)
+found.snagged?   # => true
+found.error
+# => #<TypeError: can't convert NilClass into an exact number>
+```
+
+The vendor answered `:printing`, `check_again` subtracted
+`@print_requested_at` from the time, and that variable is `nil` in the loaded
+run. It is declared too:
+
+```ruby
+snapshot :print_job_id, :print_requested_at
+```
+
+```ruby
+found.instance_variable_get(:@print_requested_at)
+# => "2026-12-25T21:19:21.701Z"
+
+# 31 seconds pass
+found.traverse(wait: false)
+found.error
+# => #<TypeError: can't convert String into an exact number>
+```
+
+A member holds what JSON holds: a string, a number, `true`, `false`, `nil`,
+or an array or hash of those. `@print_job_id` is a string and needs nothing
+more. `@print_requested_at` is a `Time`. JSON has no time, so the value was
+written as text and came back as text.
+
+A member whose value is not JSON data says how it is written and how it is
+read:
+
+```ruby
+snapshot :print_job_id
+snapshot print_requested_at: {
+  capture: ->(time) { time&.iso8601 },
+  restore: ->(text) { text && Time.iso8601(text) }
+}
+```
+
+`capture` turns the value into JSON data at a boundary. `restore` turns the
+data back. Both receive `nil` for a member that is not yet set. With this
+declaration the loaded run has a `Time`, and waits again when the vendor is
+still printing:
+
+```ruby
+found.instance_variable_get(:@print_requested_at)
+# => 2026-12-25 21:19:24 UTC
+
+# 31 seconds pass
+found.traverse(wait: false)
+found.waiting?   # => true
+```
+
+Many journeys keep a time, and each would write this pair the same way, so
+the gem has one. A member that names the class `Time` is written as ISO 8601
+text and parsed when the run is found again:
+
+```ruby
+snapshot :print_job_id, print_requested_at: Time
+```
+
+A value of a class the gem has no pair for keeps a pair of its own:
+
+```ruby
+snapshot paper: {
+  capture: ->(paper) { paper&.code },
+  restore: ->(code) { code && Paper.find_by!(code:) }
+}
+```
+
+A member may also name a class that knows how to convert itself, `snapshot
+print_run: PrintRun`; chapter 7 uses that form for a journey held as a member.
+
+A member that must not reach the database is declared
+`snapshot card_number: { persist: false }`. It is kept while the run is in
+memory and is `nil` after a `find`. A stage that reads such a member checks
+for that and goes back to the stage that derives it:
+
+```ruby
+stage def use_it
+  return stage :derive_it if @card_number.nil?
+  # ...
+end
+```
+
+`Fulfillment` has no such member. It holds ids, and reads everything else
+again through needs.
+
+The migration adds a column for each member and removes the columns of
+`orders` that the services used.
+
+<!-- snippet: examples/smallpress/db/migrate/20260301000001_move_printing_to_fulfillments.rb @ refactor-05 -->
+```ruby
+class MovePrintingToFulfillments < ActiveRecord::Migration[8.1]
+  def change
+    add_column :fulfillments, :print_job_id, :text
+    add_column :fulfillments, :print_requested_at, :text
+
+    remove_column :orders, :print_job_id, :string
+    remove_column :orders, :print_requested_at, :datetime
+    remove_column :orders, :print_poll_attempts, :integer, null: false, default: 0
+    remove_column :orders, :failure_reason, :string
+  end
+end
+```
+
+`print_poll_attempts` has no successor. The services counted polls to know
+when two hours had passed; the journey compares two times. `failure_reason`
+goes because a failed run holds its own reason.
+
+## Needs, in their other forms
+
+**A need asked by instance.** `need(:print_status, @print_job_id)` asks for the
+status of one job, as `need(:charge_id, order.reference)` asked for one charge
+id in chapter 4. The second argument is the instance, and the default block
+receives it:
+
+```ruby
+need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
+```
+
+The instance is part of the question. A spec can answer one instance and not
+another, and an instance of `nil` is refused. The second property is what
+stopped the draft above, and what catches the mutation of chapter 0, below.
+
+**The time.** The draft calls `Time.current` in two places. It runs in the
+app. On the bench it cannot be told what time it is: a spec that provides the
+time of the request has nothing to provide it to, and an example about the
+two-hour limit would have to move the process clock, which a bench example
+may not do. The time is a fact about the world, so each reading becomes a
+need, named for its purpose and written where it is read:
+
+```ruby
+@print_requested_at = need(:time_print_requested) { Time.current }
+```
+
+```ruby
+fail!(:print_overdue) if need(:time_print_checked) { Time.current } - @print_requested_at > PRINT_ALLOWANCE
+```
+
+The suite passes in this form. A spec that provides `time_print_checked`
+moves one reading and leaves the other alone.
+
+The two blocks are the same block. They state one fact, what the app takes
+the present time to be, in two places. The fact is declared once, and each
+reading takes its default from it:
+
+```ruby
+need(:now) { Time.current }
+need(:time_print_requested, default_of: :now)
+need(:time_print_checked, default_of: :now)
+```
+
+`default_of: :now` runs `:now`'s block as this need's default. Each
+declaration defines its method, so the stages call `time_print_requested` and
+`time_print_checked`. A journey does not ask `:now` directly: the two readings
+keep their own names, so that a spec can still move one of them.
+
+Three further forms exist, and `Fulfillment` does not need them:
+
+| Form | Use |
+|---|---|
+| `need def quote!(...)` | the default is a method; the stage calls `quote` |
+| `need(:@quote) { }` | the answer is assigned to `@quote` when asked; not available with an instance |
+| `need_fresh(:roll)` with `need(:roll, fresh: true) { }` | every ask is a new question, for a value asked more than once in one stage, such as a random draw |
+
 ## The journey
+
+With the three declarations in place, the class is this.
 
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-05 -->
 ```ruby
@@ -133,199 +529,6 @@ class Fulfillment
   enact def request_shipping!(order_id:) = shipping_queue.perform_later(order_id)
 end
 ```
-
-The itinerary is `embark`, `charge`, `send_to_printer`, `await_print`,
-`send_to_shipping`, `arrive`. The last declared stage hands the order to
-`ShipOrderJob`, as `send_to_printer` handed it to `SubmitPrintJobJob` until
-now. Chapter 6 replaces it.
-
-```mermaid
-flowchart LR
-    embark([embark]) --> charge --> send_to_printer --> await_print --> send_to_shipping --> arrive([arrive]) --> finished(((finished)))
-    await_print -- "not done: wait 30 s" --> await_print
-    charge -. CardDeclined .-> failed(((failed)))
-    send_to_printer -. Rejected .-> failed
-    await_print -. "rejected, overdue" .-> failed
-```
-
-## Submitting the job
-
-`send_to_printer` has the shape that `charge` took in chapter 4.
-
-- `submit_print_job` is a `transact`. It sends the order's reference as the
-  idempotency key and answers `:submitted`.
-- `need(:print_job_id, order.reference)` reads the vendor's id for that job.
-- Three `enact`s follow: the order's status, and the confirmation email.
-
-The ledger keeps a second drive of the stage from submitting again once the
-handover is recorded. The key covers a process that stops between the vendor's
-answer and that record. The suite has the second case:
-
-<!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-05 -->
-```ruby
-    it "submits one job when the process dies before the stage ends" do
-      provide print_job_id: "pj_123", time_print_requested: requested_at
-      retrace(to: :send_to_printer)
-
-      crash_in(:send_to_printer, after: :submit_print_job).resume.continue
-
-      expect(PrintVendor::Job.count).to eq(1)
-    end
-```
-
-`docket unique_by: :order_id` on `send_confirmation` does for an `enact` what
-the ledger does for a `transact`. An `enact` with no such option is handed
-over each time the stage calls it. With `unique_by:`, a handover the ledger
-already holds for that order is skipped. If `send_confirmation` raises and the
-stage is driven again, `record_printing` runs a second time, which does no
-harm, and a confirmation that was already sent is not sent again.
-
-The print items and the choice of vendor were private methods of
-`SubmitPrintJob`. They are facts about an order, so they move to the model.
-
-<!-- snippet: examples/smallpress/app/models/order.rb @ refactor-05 -->
-```ruby
-  def record_printing
-    update!(status: "printing", print_vendor: thick_zine? ? "perfect-bound-press" : "staple-and-fold")
-  end
-
-  def record_printed
-    update!(status: "printed")
-  end
-
-  def print_items
-    line_items.map { |item| { title: item.zine.title, page_count: item.zine.page_count, quantity: item.quantity } }
-  end
-```
-
-## Snapshot members
-
-`send_to_printer` learns the job id. `await_print` asks the vendor about that
-job, in another process, 30 seconds or two hours later. The id has to cross.
-
-A stage hands a value to a later stage in an instance variable. A durable
-journey declares each such variable with `snapshot`:
-
-```ruby
-snapshot :print_job_id
-```
-
-- The member is the instance variable of that name, `@print_job_id`. Stages
-  assign it and read it as they would any instance variable.
-- The run's table has a `TEXT` column of that name.
-- At each stage boundary the haven writes the member's value to the column, as
-  JSON. `find` reads it back and sets the variable before any stage runs.
-- An instance variable that is not declared is not saved. After a `find` it is
-  `nil`.
-- When the run finishes or fails, the haven clears the member columns. A
-  member exists so that the run can resume, and a run that is over does not
-  resume.
-
-A member holds what JSON holds: a string, a number, `true`, `false`, `nil`,
-or an array or hash of those. `@print_job_id` is a string and needs nothing
-more.
-
-`@print_requested_at` is a `Time`. JSON has no time, so the member names its
-class. A member declared as a `Time` is written as ISO 8601 text and parsed
-when the run is found again.
-
-```ruby
-snapshot :print_job_id, print_requested_at: Time
-```
-
-A value of some other class declares how it is written and read:
-
-```ruby
-snapshot paper: {
-  capture: ->(paper) { paper&.code },
-  restore: ->(code) { code && Paper.find_by!(code:) }
-}
-```
-
-`capture` turns the value into JSON data at a boundary. `restore` turns the
-data back. Both receive `nil` for a member that is not yet set. A member may
-also name a class that knows how to convert itself, `snapshot print_run:
-PrintRun`; chapter 7 uses that form for a journey held as a member.
-
-A member that must not reach the database is declared
-`snapshot card_number: { persist: false }`. It is kept while the run is in
-memory and is `nil` after a `find`. A stage that reads such a member checks
-for that and goes back to the stage that derives it:
-
-```ruby
-stage def use_it
-  return stage :derive_it if @card_number.nil?
-  # ...
-end
-```
-
-`Fulfillment` has no such member. It holds ids, and reads everything else
-again through needs.
-
-The migration adds a column for each member and removes the columns of
-`orders` that the services used.
-
-<!-- snippet: examples/smallpress/db/migrate/20260301000001_move_printing_to_fulfillments.rb @ refactor-05 -->
-```ruby
-class MovePrintingToFulfillments < ActiveRecord::Migration[8.1]
-  def change
-    add_column :fulfillments, :print_job_id, :text
-    add_column :fulfillments, :print_requested_at, :text
-
-    remove_column :orders, :print_job_id, :string
-    remove_column :orders, :print_requested_at, :datetime
-    remove_column :orders, :print_poll_attempts, :integer, null: false, default: 0
-    remove_column :orders, :failure_reason, :string
-  end
-end
-```
-
-`print_poll_attempts` has no successor. The services counted polls to know
-when two hours had passed; the journey compares two times. `failure_reason`
-goes because a failed run holds its own reason.
-
-## Needs, in their other forms
-
-The chapter uses three forms of `need` beyond the plain macro of chapter 3.
-
-**A need asked by instance.** `need(:print_status, @print_job_id)` asks for the
-status of one job. The second argument is the instance, and the default block
-receives it:
-
-```ruby
-need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
-```
-
-The instance is part of the question. A spec can answer one instance and not
-another, and an instance of `nil` is refused. The second property is what
-catches the mutation of chapter 0, below.
-
-**A need that shares another's default.** The journey reads the time twice,
-for two purposes, and names each reading for its purpose:
-
-```ruby
-need(:now) { Time.current }
-need(:time_print_requested, default_of: :now)
-need(:time_print_checked, default_of: :now)
-```
-
-`default_of: :now` runs `:now`'s block as this need's default. A journey does
-not call `Time.current` in a stage: the time is a fact about the world, and a
-spec must be able to state it. A journey also does not ask `:now` directly. A
-spec that provides `time_print_checked` moves one reading and leaves the other
-alone.
-
-**An inline need.** `need(:name) { default }` inside a stage declares and asks
-in one line. `Fulfillment` has none; the macro keeps the declarations together
-below the stages.
-
-Three further forms exist, and `Fulfillment` does not need them:
-
-| Form | Use |
-|---|---|
-| `need def quote!(...)` | the default is a method; the stage calls `quote` |
-| `need(:@quote) { }` | the answer is assigned to `@quote` when asked; not available with an instance |
-| `need_fresh(:roll)` with `need(:roll, fresh: true) { }` | every ask is a new question, for a value asked more than once in one stage, such as a random draw |
 
 ## Waiting
 
