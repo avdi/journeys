@@ -47,4 +47,5 @@ Emails are written to `tmp/mails/`.
 | An outage at the first print vendor     | `PrintVendor.simulate_outage(calls: 1)` in `bin/rails console`      |
 | An outage the first vendor stays in     | `PrintVendor.simulate_outage(calls: 5)`                             |
 | A job rejected after the vendor took it | `PrintVendor.reject(PrintVendor.jobs.last.reference)`               |
-| A rate-limited carrier                  | `ShippingCarrier.simulate_rate_limit(calls: 2)`                     |
+| A rate limit the fulfillment rides out  | `ShippingCarrier.simulate_rate_limit(calls: 3)`                     |
+| A rate limit that snags the fulfillment | `ShippingCarrier.simulate_rate_limit(calls: 4)`                     |

@@ -6,3 +6,5 @@ Journeys.havens.register "Cancellation", Journeys::ActiveRecordHaven.new(record:
 Journeys.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
 
 Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
+
+Journeys.guide(:retry_on) { |make_child, options| Smallpress::RetryOnGuide.new(make_child, **options) }
