@@ -81,8 +81,6 @@ class Fulfillment
   stage def send_to_printer
     request_printing(order_id:)
   end
-
-  need(:order) { orders.find(order_id) }
 ```
 
 `field :order_id, required: true` is the `initialize` it replaces, with two
@@ -456,24 +454,25 @@ The stage now does the two things one at a time. The action charges, with a
 key, and files nothing. The stage asks the gateway for the id of the charge
 made under that key, and hands the id to a second effect.
 
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
 ```ruby
-stage def charge
-  order = self.order
-  charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
-  charge_id = need(:charge_id, order.reference) { |idempotency_key| gateway.find_charge(idempotency_key) }
-  record_payment(order_id:, charge_id:)
-end
+  stage def charge
+    order = need(:order) { orders.find(order_id) }
+    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
+    charge_id = need(:charge_id, order.reference) { |idempotency_key| gateway.find_charge(idempotency_key) }
+    record_payment(order_id:, charge_id:)
+  end
+  # ...
+  docket unique_by: :order_id, to: Symbol
+  transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
+    gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
+  end
 
-docket unique_by: :order_id, to: Symbol
-transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
-  gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
-end
-
-enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
+  enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
 ```
 
-The need is written in the stage, as the order's was at first in chapter 3.
-It has one more part: `need(:charge_id, order.reference)` asks for one
+The charge id is a need, written in the stage as the order's is. It has one
+more part: `need(:charge_id, order.reference)` asks for one
 instance of the need, the charge id for this reference, and the block
 receives the instance.
 
@@ -495,30 +494,6 @@ reference. `provide charge_id: "ch_123"` answers the need for every instance.
 The charge id is a string the spec made up. No gateway is stubbed, and none
 is asked.
 
-The suite passes with the need in this form. The block moves to the class for
-the reason the order's did: it is written once, however many stages come to
-ask. It also takes the companion out of the stage. The ask stays in the stage,
-because it takes an argument the stage holds.
-
-<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
-```ruby
-  stage def charge
-    order = self.order
-    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
-    record_payment(order_id:, charge_id: need(:charge_id, order.reference))
-  end
-  # ...
-  need(:order) { orders.find(order_id) }
-  need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
-  # ...
-  docket unique_by: :order_id, to: Symbol
-  transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
-    gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
-  end
-
-  enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
-```
-
 Each action is one statement: one call to one collaborator.
 
 - **`charge_card`** charges the card and answers `:charged`. It sends the
@@ -528,7 +503,7 @@ Each action is one statement: one call to one collaborator.
   charge. A receipt is a `Symbol`, an `Integer` or a small `Data`; the charge
   id is a `String`, and a fact the gateway can tell again, so the journey asks
   for it as a need. The second argument is the need's instance: it says which
-  charge id is asked for, and the default block receives it.
+  charge id is asked for, and the block receives it.
 - **`record_payment`** files the id on the order. It is an `enact`: the
   journey reads nothing back from it.
 
@@ -915,7 +890,7 @@ is unchanged and passes. The charge moved from the request to a job, and
 - Journeys: `Fulfillment`, durable, stored in `fulfillments` through
   `Fulfillment::Record`, launched by `PlaceOrder` and driven by
   `Journeys::JourneyJob`. Stages `charge` and `send_to_printer`. Two needs
-  (`order`, `charge_id`), one `transact` (`charge_card`, sent with an
+  (`order`, `charge_id`), both asked in `charge`, one `transact` (`charge_card`, sent with an
   idempotency key), two `enact`s (`record_payment`, `request_printing`).
 - Service objects: `PlaceOrder` (builds the order, launches the run),
   `SubmitPrintJob`, `CheckPrintJob`, `BuyShippingLabel`, `CancelOrder`.

@@ -246,7 +246,7 @@ Ruby looks the names up when the stage runs.
 A declaration by itself is advisory. `need(:label) { ... }` at the class level
 says that `Fulfillment` reads a label; it does not say that the label and the
 others listed are all that `Fulfillment` reads. A stage may still write a need
-inline, as chapter 3 first did, and a need block may call any method of a
+inline, as chapters 3 and 4 did, and a need block may call any method of a
 companion. At `refactor-08` this stage runs, and the suite passes with it:
 
 ```ruby

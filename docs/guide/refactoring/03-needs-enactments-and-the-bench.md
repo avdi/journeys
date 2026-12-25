@@ -3,8 +3,8 @@
 This chapter gives a name to every dealing `Fulfillment` has with the world
 outside it. Each dealing starts as a line in a stage: a `find`, a constant, a
 call to the gateway, a call to the job queue. Each is then named where it
-stands, and the name is then moved to the class as a declaration. The order
-the journey reads becomes a `need`. The classes it calls become `companion`s.
+stands, and a name moves to the class as a declaration when there is a reason
+to move it. The order the journey reads becomes a `need`. The classes it calls become `companion`s.
 The hand-off to the print job becomes an `enact`, and the charge becomes a
 `transact`. Each name is followed by an example from the journey's spec,
 rewritten to use it: a stub or a row gives way to an answer by name. The
@@ -354,31 +354,27 @@ the effect is not an `enact`.
 
 ## The charge is a `transact`
 
-The charge is an effect too. Written as an `enact`, it files the charge id
-itself, since it can return nothing to the stage:
+The charge is an effect too. Written as an `enact` in the stage, its action
+files the charge id itself, since an `enact` returns nothing to the stage:
 
 ```ruby
 stage def charge
   order = need(:order) { orders.find(@order_id) }
-  charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
-end
-
-enact def charge_card!(order_id:, amount_cents:, card_token:)
-  charge_id = gateway.charge(amount_cents:, card_token:)
-  orders.find(order_id).record_payment(charge_id)
+  enact(:charge_card, order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token) do |order_id:, amount_cents:, card_token:|
+    charge_id = gateway.charge(amount_cents:, card_token:)
+    orders.find(order_id).record_payment(charge_id)
+  end
 end
 ```
 
-This runs, and the app's specs pass. It has one fault. An `enact` is handed
-over every time the stage calls it, and a stage that snags is run again from
-its first line. At this tag nothing follows the call in `charge`, so nothing
-can snag after it. Chapter 4 adds a line that can. To see what happens then,
-add one by hand that raises the first time the stage is entered:
+This runs, and an order placed with it is charged and marked paid. It has one
+fault. An `enact` is handed over every time the stage reaches it, and a stage
+that snags is run again from its first line. At this tag nothing follows the
+call in `charge`, so nothing can snag after it. Chapter 4 adds a line that
+can. To see what happens then, add one by hand, as the last line of the
+stage, that raises the first time the stage is entered:
 
 ```ruby
-stage def charge
-  order = need(:order) { orders.find(@order_id) }
-  charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
   raise "raised by hand, the first time" if (@entries = @entries.to_i + 1) == 1
 end
 ```
@@ -397,29 +393,41 @@ PaymentGateway::Charge.succeeded.count
 The card is charged twice.
 
 A `transact` is an effect that answers, and that is handed over once. The
-first call in a run executes the action and records what it answered, its
-receipt, in the run's ledger of effects. A later call in the same run returns
+first ask in a run executes the action and records what it answered, its
+receipt, in the run's ledger of effects. A later ask in the same run returns
 the recorded receipt and does not execute the action.
 
 ```ruby
-docket to: Symbol
-transact def charge_card!(order_id:, amount_cents:, card_token:)
-  charge_id = gateway.charge(amount_cents:, card_token:)
-  orders.find(order_id).record_payment(charge_id)
-  :charged
+stage def charge
+  order = need(:order) { orders.find(@order_id) }
+  transact(:charge_card, as: Symbol, order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token) do |order_id:, amount_cents:, card_token:|
+    charge_id = gateway.charge(amount_cents:, card_token:)
+    orders.find(order_id).record_payment(charge_id)
+    :charged
+  end
 end
 ```
 
-With that declaration and the same line added by hand, the same four calls
-end with one charge:
+The stage differs from the last in three places: the word `transact`, the
+keyword `as: Symbol`, and the last line of the block. `as:` names the type of
+the receipt. It is not part of the payload, and the block does not receive
+it. The value of the block is the receipt.
+
+With the same line added by hand, the same four calls end with one charge:
 
 ```ruby
 PaymentGateway::Charge.succeeded.count
 # => 1
 ```
 
-The stage calls `charge_card(...)` as it called the `enact`. The call now
-returns `:charged`, on the first ask and on every later one.
+The second entry to the stage asked again. The ledger answered `:charged`,
+and the block did not run.
+
+A receipt records that something was done, and is kept small on purpose: it
+is an `Integer`, a `Symbol`, or a `Data` whose members are integers, booleans
+or `nil`. The gateway's charge id is a `String`, so it cannot be the receipt.
+The action files the charge id where it belongs, on the order, and answers
+`:charged`.
 
 ### A spec provides the receipt
 
@@ -461,7 +469,59 @@ gateway is neither stubbed nor accompanied, because the action that calls it
 does not run. The order is unsaved again, because the stage no longer files
 anything on it.
 
-The example of the printer loses its row and its gateway in the same way:
+Against the stage above, the bench refuses the example:
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete
+```
+
+The class declares one effect, `request_printing`. The bench reads the
+effects a class declares as the list of everything the journey hands over,
+and the sweep is drawn from that list. A handover under a name the list does
+not have is refused. A class that declares no effect makes no such list,
+which is why the inline `enact` of the last section was accepted.
+
+### The `transact` is declared
+
+`transact def` declares the effect, as `enact def` does. The block becomes
+the method with the bang, and the stage calls the generated method without
+it.
+
+```ruby
+stage def charge
+  order = need(:order) { orders.find(@order_id) }
+  charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
+end
+
+docket to: Symbol
+transact def charge_card!(order_id:, amount_cents:, card_token:)
+  charge_id = gateway.charge(amount_cents:, card_token:)
+  orders.find(order_id).record_payment(charge_id)
+  :charged
+end
+```
+
+`docket` sets options for the declaration that follows it. Its `to: Symbol`
+is the `as: Symbol` of the inline form: the type of the receipt, which a
+`transact` must name.
+
+The name and the payload are the same, so the example passes as it is
+written, and the line added by hand still ends with one charge.
+
+The declaration moves one check earlier. A type that no receipt may have,
+written inline, is refused when the stage first runs:
+
+```
+Journeys::Journey::StageError:
+  transact :charge_card for Fulfillment: transact :charge_card: as: String is no answer type. An answer is the receipt of an attempt, so it is small: answer an Integer, a Symbol, or a Data report of Integers and flags (ADR-0041)
+```
+
+Written on a docket, it is refused when the class is loaded, before any run
+exists.
+
+The example of the printer loses its row and its gateway as the example of
+the charge did:
 
 ```ruby
 it "hands a charged order to the printer" do
@@ -482,49 +542,11 @@ Journeys::Journey::UnmetNeed:
   unprovided transact :charge_card for Fulfillment — provide its answer, or pass it through
 ```
 
-`docket to: Symbol` sets options for the declaration that follows it. `to:`
-names the type of the receipt and is required. A receipt records that
-something was done, and is kept small on purpose: it is an `Integer`, a
-`Symbol`, or a `Data` whose members are integers, booleans or `nil`.
-
-The gateway's charge id is a `String`, so it cannot be the receipt. The action
-files the charge id where it belongs, on the order, and answers `:charged`.
-
-A `transact` has no inline form. `transact(:charge_card, ...) { }` in a stage
-with no declaration is refused, because nothing states the type of the
-receipt:
-
-```
-Journeys::Journey::StageError:
-  transact :charge_card for Fulfillment: no transact declares :charge_card; declare it with `transact def charge_card!(…)` and an as: (or to:) naming its answer
-```
-
 The run of this chapter is still in memory, so its ledger lasts only as long
 as the object does. Chapter 4 stores it, and says exactly when.
 
-## The need moves to the class
-
-The need is still written where it is asked. `charge` is its only reader at
-this tag. `send_to_printer` reads the order from chapter 5 and a third stage
-from chapter 6, and each would write the block again. Two copies of a default
-can come to differ. The block is written once, on the class.
-
-```ruby
-need(:order) { orders.find(@order_id) }
-```
-
-At the class level `need` declares the fact and its default, and defines a
-private method, `order`, that asks it. A stage calls the method:
-
-```ruby
-order = self.order
-```
-
-`self.` is there because the stage assigns a local variable of the same name.
-The stage takes the value once and uses it twice, since each call of the
-method is an ask.
-
-The name has not changed, so the examples above pass as they stand.
+The need for the order is still written where it is asked. `charge` is its
+only reader, so it stays there.
 
 ## The journey, declared
 
@@ -542,15 +564,13 @@ class Fulfillment
   private
 
   stage def charge
-    order = self.order
+    order = need(:order) { orders.find(@order_id) }
     charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
   end
 
   stage def send_to_printer
     request_printing(order_id: @order_id)
   end
-
-  need(:order) { orders.find(@order_id) }
 
   companion(:orders) { Order }
   companion(:gateway) { PaymentGateway }
@@ -567,12 +587,12 @@ class Fulfillment
 end
 ```
 
-The stages keep the decisions and have lost the calls. Companions are used
-inside need defaults and inside actions; the stages do not mention them.
+The stages keep the decisions and have lost the calls. A companion is used
+in the default of a need or in an action, and nowhere else.
 
 The class reads top to bottom in a fixed order: facts about the whole journey
-(`fail_on`), then the stages, then needs, companions, and effects. The stages
-come first because they are the table of contents.
+(`fail_on`), then the stages, then companions, and effects. The stages come
+first because they are the table of contents.
 
 ```mermaid
 classDiagram
@@ -959,21 +979,21 @@ The three kinds of spec divide the work:
 
 ## The four forms
 
-| Declaration | Started in a stage as | States | The stage calls |
+| Form | Started in a stage as | States | The stage calls |
 |---|---|---|---|
-| `need(:name) { default }` | `need(:name) { default }`, and before that the read itself | a fact the journey reads from the world | `name` |
+| `need(:name) { default }`, in the stage | the read itself | a fact the journey reads from the world | `need(:name) { default }` |
 | `companion(:name) { default }` | a constant | a collaborator the journey talks to | `name` |
 | `enact def name!(...)` | `enact(:name, ...) { }` | an effect the journey hands to the world, with nothing read back | `name(...)` |
-| `transact def name!(...)` | an `enact def` | an effect whose answer the journey reads, and which must not be repeated | `name(...)` |
+| `transact def name!(...)` | `transact(:name, as: Type, ...) { }`, and before that an `enact` | an effect whose answer the journey reads, and which must not be repeated | `name(...)` |
 
-Each declaration puts a name between the stage and the world. In production
-the name resolves to the block or method written beside it. In a spec the bench
+Each form puts a name between the stage and the world. In production the name
+resolves to the block or method written beside it. In a spec the bench
 resolves it.
 
 ## State of the app
 
 - Journeys: `Fulfillment`, in memory, built from an order id. One need
-  (`order`), three companions (`orders`, `gateway`, `print_queue`), one
+  (`order`), asked in the `charge` stage, three companions (`orders`, `gateway`, `print_queue`), one
   `transact` (`charge_card`), one `enact` (`request_printing`).
 - Service objects: `PlaceOrder`, `SubmitPrintJob`, `CheckPrintJob`,
   `BuyShippingLabel`, `CancelOrder`.

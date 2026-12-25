@@ -4,7 +4,8 @@ This chapter names every change `Fulfillment` makes to the world. It starts
 with the mailer call in `confirm`, hands it over under a name with `enact`,
 and then declares it, so that the stage calls a method. An effect that must
 happen once gets a `docket`. The charge is an effect whose answer the stage
-needs, and becomes a `transact`, which a run performs once and remembers. The
+needs, and becomes a `transact`, which a run performs once and remembers: in
+the stage first, and then declared. The
 charge carries an idempotency key, and the gateway's charge id is read back as
 a need. With the changes named, the bench records each one, and the journey's
 examples stop looking at tables and mail queues. Each declared change then
@@ -234,6 +235,61 @@ expected Fulfillment to have enacted :charge_card once, but found 2. Recorded:
 answer. The charge is an effect that must not happen twice, and whose answer
 the stage reads, the same on every ask. That is a `transact`.
 
+`transact`, called in a stage, is written as the inline `enact` was, with one
+keyword more.
+
+```ruby
+stage def charge
+  order = self.order
+  transact(:charge_card, as: Symbol, amount_cents: order.total_cents, card_token: order.card_token) do |amount_cents:, card_token:|
+    gateway.charge(amount_cents:, card_token:).then { :charged }
+  end
+end
+```
+
+A `transact` is an `enact` that answers. The value of the block is the
+answer, its **receipt**. `as:` names the type of the receipt; it is not part
+of the payload, and the block does not receive it. The first ask in a run
+executes the block and records the receipt in the run's ledger of effects. A
+later ask in the same run returns the recorded receipt and does not execute
+the block.
+
+To see it, add a last line to the stage that raises the first time the stage
+is entered, and drive the run twice:
+
+```ruby
+  raise "raised by hand, the first time" if (@entries = @entries.to_i + 1) == 1
+end
+```
+
+```ruby
+run = Fulfillment.new(order_id: order.id).traverse
+# => #<Fulfillment stage: :charge>
+run.error
+# => #<RuntimeError: raised by hand, the first time>
+run.traverse
+# => #<Fulfillment stage: :finished>
+PaymentGateway::Charge.succeeded.count
+# => 1
+```
+
+The stage ran twice and asked twice. Each ask returned `:charged`, and the
+card was charged once.
+
+### The transact is declared
+
+The inline form does not pass the bench in this class. The class declares
+its other effects, and the bench reads the effects a class declares as the
+list of everything the journey hands over. An example that walks `charge` is
+refused:
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete
+```
+
+`transact def` declares the effect, as `enact def` does.
+
 ```ruby
 docket unique_by: :order_id, to: Symbol
 transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
@@ -241,18 +297,23 @@ transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key
 end
 ```
 
-A `transact` is an `enact` that answers. The first call to `charge_card` in a
-run executes the action and records what it answered, its **receipt**, in the
-run's ledger of effects. A later call in the same run returns the recorded
-receipt and does not execute the action.
+The block is now the method with the bang. The `to: Symbol` of the docket is
+the `as: Symbol` of the inline form: the type of the receipt, which a
+`transact` must name.
 
-`to:` names the type of the receipt and is required. `unique_by: :order_id`
-enters the handover in the ledger under the order's id, and a `transact` is
-answered once for each such entry.
+The declaration can say two things the inline form cannot.
 
-The stage calls it as it called the `enact`, and sends the order's reference
-as the gateway's idempotency key. The section on charging once, below, says
-what the key is for.
+- An inline `transact` takes no docket. It has one address in the ledger, its
+  name, and every ask of that name in a run is the same ask, whatever its
+  payload. `unique_by: :order_id` enters the handover in the ledger under the
+  order's id, and a `transact` is answered once for each such entry.
+- A type that no receipt may have is refused inline when the stage first
+  asks. On a docket it is refused when the class loads, as the section on the
+  charge id shows.
+
+The stage calls the generated method, and sends the order's reference as the
+gateway's idempotency key. The section on charging once, below, says what the
+key is for.
 
 ```ruby
 stage def charge
@@ -311,14 +372,6 @@ Journeys::Journey::UnmetNeed:
 ```
 
 `charge_card[1]` is the effect and its `unique_by:` key.
-
-A `transact` has no inline form. A call to `transact(:charge_card, ...)` with
-a block, for a name the class does not declare, is refused:
-
-```
-Journeys::Journey::StageError:
-  transact :charge_card for Fulfillment: no transact declares :charge_card; declare it with `transact def charge_card!(…)` and an as: (or to:) naming its answer
-```
 
 ### The charge id is a need
 
@@ -785,7 +838,7 @@ Chapters 3 and 4 put four kinds of name between a stage and the world.
 | `need(:name) { default }` | a read of the world, written in a stage | `name`, or `need(:name, instance)` |
 | `companion(:name) { default }` | a constant for a collaborator | `name` |
 | `enact def name!(...)` | an effect handed over with `enact(:name, ...) { }` | `name(...)` |
-| `transact def name!(...)` | an `enact` that happens once and answers a receipt | `name(...)` |
+| `transact def name!(...)` | an effect handed over once with `transact(:name, as: Type, ...) { }`, which answers a receipt | `name(...)` |
 
 ## State of the app
 
