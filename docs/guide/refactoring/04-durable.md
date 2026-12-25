@@ -34,6 +34,35 @@ class Fulfillment
   end
 ```
 
+The journey of chapter 3 takes its input in `initialize` and keeps it in an
+instance variable. Making it durable starts with one changed line.
+
+```ruby
+class Fulfillment
+  include Journeys::Journey::Durable
+
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
+  def initialize(order_id:)
+    @order_id = order_id
+  end
+```
+
+`Journeys::Journey::Durable` includes `Journeys::Journey` and adds storage.
+With `initialize` left as it was, the class cannot be built:
+
+```ruby
+Fulfillment.new(order_id: 12)
+# ArgumentError: Fulfillment declares no field order_id
+```
+
+A durable run is built in two ways. `Fulfillment.new` builds it once, in the
+process that starts it. `Fulfillment.find(id)` builds it again in every
+process that loads it, from a row, and no caller is there to pass
+`order_id:`. So the gem does the building in both cases, and the class says
+what a run is built with in a form the gem can write to a column and read
+back. That form is `field`.
+
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
 ```ruby
 class Fulfillment
@@ -56,21 +85,21 @@ class Fulfillment
   need(:order) { orders.find(order_id) }
 ```
 
-`Journeys::Journey::Durable` includes `Journeys::Journey` and adds storage.
-
-`field :order_id, required: true` replaces `initialize`. A field is an input
-the run is built with and keeps for its whole life. It has a column in the
-run's table. The class is built with fields as keywords, and has no
-`initialize` of its own:
+`field :order_id, required: true` is the `initialize` it replaces, with two
+additions. It takes `order_id:` as a keyword of `new` and assigns
+`@order_id`, as the method did. It defines a reader, `order_id`. And it names
+a column of the run's table, which `find` reads to assign `@order_id` again.
 
 ```ruby
-Fulfillment.new(order_id: 12)
+run = Fulfillment.new(order_id: 12)
+run.order_id            # => 12
+run.instance_variables  # => [:@order_id]
 Fulfillment.new
 # ArgumentError: Fulfillment requires order_id
 ```
 
-`order_id` is a reader the field defines, so the stages read `order_id` where
-they read `@order_id`.
+A field is an input the run is built with and keeps for its whole life. The
+stages read `order_id` where they read `@order_id`.
 
 `Fulfillment.find(id)` loads a stored run. `for_order` is the app's own finder:
 it looks the row up by its order and loads the run by id.
@@ -79,10 +108,10 @@ The `send_to_printer` stage, the `order` need and the companions are
 unchanged. The `charge` stage and its effects change too; they are the subject
 of [Charging once](#charging-once) below.
 
-A journey that hands a value from one stage to a later one in an instance
-variable declares it with `snapshot :name`, and the table has a column for it.
-`Fulfillment` holds nothing between `charge` and `send_to_printer`, so it
-declares none. Chapter 5 adds the first.
+An instance variable that a stage assigns, for a later stage to read, is not a
+field and is not stored by this declaration. `Fulfillment` assigns none
+between `charge` and `send_to_printer`. Chapter 5 has the first, and shows
+what happens to it.
 
 ## The table and its record
 
@@ -418,7 +447,35 @@ both succeed. If `record_payment` raises, the card is charged and the ledger
 has no entry, so the next attempt charges again. The gateway accepts an
 idempotency key, and the action sends none.
 
-The stage now does the two things one at a time.
+The stage now does the two things one at a time. The action charges, with a
+key, and files nothing. The stage asks the gateway for the id of the charge
+made under that key, and hands the id to a second effect.
+
+```ruby
+stage def charge
+  order = self.order
+  charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
+  charge_id = need(:charge_id, order.reference) { |idempotency_key| gateway.find_charge(idempotency_key) }
+  record_payment(order_id:, charge_id:)
+end
+
+docket unique_by: :order_id, to: Symbol
+transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
+  gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
+end
+
+enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
+```
+
+The need is written in the stage, as the order's was at first in chapter 3.
+It has one more part: `need(:charge_id, order.reference)` asks for one
+instance of the need, the charge id for this reference, and the block
+receives the instance.
+
+The suite passes with the need in this form. The block moves to the class for
+the reason the order's did: it is written once, however many stages come to
+ask. It also takes the companion out of the stage. The ask stays in the stage,
+because it takes an argument the stage holds.
 
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-04 -->
 ```ruby
@@ -448,8 +505,7 @@ Each action is one statement: one call to one collaborator.
   charge. A receipt is a `Symbol`, an `Integer` or a small `Data`; the charge
   id is a `String`, and a fact the gateway can tell again, so the journey asks
   for it as a need. The second argument is the need's instance: it says which
-  charge id is asked for, and the default block receives it. The ask is
-  written in the stage because it takes an argument the stage holds.
+  charge id is asked for, and the default block receives it.
 - **`record_payment`** files the id on the order. It is an `enact`: the
   journey reads nothing back from it.
 

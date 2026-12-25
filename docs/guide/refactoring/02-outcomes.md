@@ -2,8 +2,10 @@
 
 This chapter makes the run know how the charge went. The `charge` stage calls
 the gateway itself and lets its errors out. A declined card ends the run as a
-failure with a declared reason. A gateway timeout leaves the run standing on
-`charge`, and driving it again runs the charge again. `ChargeCard` is deleted.
+failure with a reason. A gateway timeout leaves the run standing on `charge`,
+and driving it again runs the charge again. The stage first sorts the two
+errors itself, with `rescue` and `fail!`; the class then states the same rule
+once, with `fail_on`. `ChargeCard` is deleted.
 
 ## What a stage can do
 
@@ -14,8 +16,8 @@ A stage ends in one of three ways.
   keeps the error. Driving the run again runs the same stage again.
 - It **fails**. The run is over, with a reason. It cannot be driven again.
 
-A raised `StandardError` is a snag unless the journey declares otherwise. The
-journey declares otherwise with `fail_on`.
+A raised `StandardError` is a snag. A stage fails the run by calling
+`fail!(:reason)`.
 
 ```mermaid
 stateDiagram-v2
@@ -24,7 +26,7 @@ stateDiagram-v2
     in_flight --> snagged: a stage raises
     snagged --> in_flight: driven again, and the stage returns
     snagged --> snagged: driven again, and the stage raises
-    in_flight --> failed: a stage raises an error named by fail_on
+    in_flight --> failed: a stage fails the run
     snagged --> failed: driven again, and the stage fails
     in_flight --> finished: the last stage returns
     finished --> [*]
@@ -71,6 +73,62 @@ The stage called it, and then the next stage read the status back.
 
 The body of `ChargeCard#call` moves into the stage, without the `rescue`.
 
+```ruby
+stage def charge
+  charge_id = PaymentGateway.charge(amount_cents: @order.total_cents, card_token: @order.card_token)
+  @order.update!(status: "paid", payment_charge_id: charge_id, paid_at: Time.current)
+end
+
+stage def send_to_printer
+  SubmitPrintJobJob.perform_later(@order.id)
+end
+```
+
+`send_to_printer` has no condition. A run reaches it only when `charge`
+returned, so the stage does not ask whether the order is paid.
+
+Every gateway error is now a snag, the declined card included.
+
+```ruby
+run = Fulfillment.new(order_paid_with("tok_declined")).traverse
+# => #<Fulfillment stage: :charge>
+run.snagged?   # => true
+run.over?      # => false
+run.error      # => #<PaymentGateway::CardDeclined: The card was declined>
+run.traverse   # asks the gateway again, and is declined again
+# => #<Fulfillment stage: :charge>
+```
+
+A snag says the stage may be tried again. That is right for a timeout and
+wrong for a declined card: the gateway has answered, and asking again gets the
+same answer.
+
+### The stage sorts its errors
+
+The stage rescues the error that is an answer and ends the run.
+
+```ruby
+stage def charge
+  charge_id = PaymentGateway.charge(amount_cents: @order.total_cents, card_token: @order.card_token)
+  @order.update!(status: "paid", payment_charge_id: charge_id, paid_at: Time.current)
+rescue PaymentGateway::CardDeclined
+  fail!(:card_declined)
+end
+```
+
+`fail!(reason)` ends the run as failed, from inside a stage. The reason is a
+symbol the journey chooses. `PaymentGateway::Timeout` is not rescued, so it is
+still a snag.
+
+### The class states the rule
+
+The `rescue` belongs to one stage. The rule it carries out belongs to the
+journey: a declined card is an answer, whichever stage hears it. A second
+stage that called the gateway would need the same three lines, and a stage
+written without them would snag on a declined card and be retried.
+
+`fail_on` states the rule once, for every stage.
+
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-02 -->
 ```ruby
 class Fulfillment
@@ -95,17 +153,17 @@ class Fulfillment
 end
 ```
 
-Three things changed.
+`fail_on PaymentGateway::CardDeclined, reason: :card_declined` is the `rescue`
+and the `fail!` of the stage above, applied to every stage of the class. When
+any stage raises the error, the run fails with the reason `:card_declined`.
+The declaration is at the top of the class, with the other facts that hold
+for the whole journey. The stage has no `rescue`.
 
-`send_to_printer` has no condition. A run reaches it only when `charge`
-returned, so the stage does not ask whether the order is paid.
+`reason:` is required. `fail_on` takes one or more matchers: a class, a
+module, or anything that answers `===`.
 
-`fail_on PaymentGateway::CardDeclined, reason: :card_declined` says that this
-error is an answer, not an accident. When any stage raises it, the run fails
-with the reason `:card_declined`. The declaration is at the top of the class,
-with the other facts that hold for the whole journey.
-
-`PaymentGateway::Timeout` is not declared, so it is a snag.
+`fail!` remains the way to fail a run on a condition the stage computes, where
+no error was raised. `Fulfillment` has no such condition yet.
 
 `app/services/charge_card.rb` and its spec are deleted. Nothing calls them.
 
@@ -126,12 +184,8 @@ A failed run holds its reason in `error`. The reason is the symbol the journey
 declared, not the exception and not its message. Code that reads the outcome
 compares a symbol that is written in one place.
 
-`reason:` is required. `fail_on` takes one or more matchers: a class, a
-module, or anything that answers `===`.
-
-A stage can also fail the run directly, with `fail!(:reason)`, when the
-condition is something the stage computes and not an error that was raised.
-`Fulfillment` has no such condition yet.
+The run with `rescue` and `fail!` in the stage answers the same, line for
+line.
 
 ## A timeout snags the run
 

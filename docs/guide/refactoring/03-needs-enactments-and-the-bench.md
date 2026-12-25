@@ -1,27 +1,18 @@
 # 3. Needs, enactments and the bench
 
-This chapter declares every dealing `Fulfillment` has with the world outside
-it. The order it reads becomes a `need`. The classes it calls become
-`companion`s. The charge becomes a `transact`, and the hand-off to the print
-job becomes an `enact`. The stages keep the decisions and lose the calls.
-With the dealings declared, the journey's spec moves to the test bench, which
-answers needs and records effects without stubs. The behaviour of the app does
-not change.
+This chapter gives a name to every dealing `Fulfillment` has with the world
+outside it. Each dealing starts as a line in a stage: a `find`, a constant, a
+call to the gateway, a call to the job queue. Each is then named where it
+stands, and the name is then moved to the class as a declaration. The order
+the journey reads becomes a `need`. The classes it calls become `companion`s.
+The hand-off to the print job becomes an `enact`, and the charge becomes a
+`transact`. With the dealings named, the journey's spec moves to the test
+bench, which answers needs and records effects without stubs. The behaviour of
+the app does not change.
 
-## Four declarations
+## The stage reads the world
 
-| Declaration | States | The stage calls |
-|---|---|---|
-| `need(:name) { default }` | a fact the journey reads from the world | `name` |
-| `companion(:name) { default }` | a collaborator the journey talks to | `name` |
-| `enact def name!(...)` | an effect the journey hands to the world, with nothing read back | `name(...)` |
-| `transact def name!(...)` | an effect whose answer the journey reads, and which must not be repeated | `name(...)` |
-
-Each declaration puts a name between the stage and the world. In production
-the name resolves to the block or method written beside it. In a spec the bench
-resolves it.
-
-## The journey, declared
+At `refactor-02` the journey is built with an order and keeps it.
 
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-02 -->
 ```ruby
@@ -40,6 +31,312 @@ resolves it.
     SubmitPrintJobJob.perform_later(@order.id)
   end
 ```
+
+The order is a row in a database. The object in `@order` is a copy of the row,
+read by whoever built the run. A journey is built from what identifies its
+subject, and reads the subject when a stage wants it.
+
+```ruby
+def initialize(order_id:)
+  @order_id = order_id
+end
+
+private
+
+stage def charge
+  order = Order.find(@order_id)
+  charge_id = PaymentGateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+  order.record_payment(charge_id)
+end
+
+stage def send_to_printer
+  SubmitPrintJobJob.perform_later(@order_id)
+end
+```
+
+The `update!` moves to the model, where the columns are.
+
+<!-- snippet: examples/smallpress/app/models/order.rb @ refactor-03 -->
+```ruby
+  def record_payment(charge_id)
+    update!(status: "paid", payment_charge_id: charge_id, paid_at: Time.current)
+  end
+```
+
+The two stages now deal with the world in four places: `Order.find`,
+`PaymentGateway.charge`, `record_payment`, and `perform_later`. Two are reads
+and two are effects. The rest of this part of the chapter takes them one at a
+time.
+
+## The read gets a name
+
+`need(:name) { default }`, called in a stage, asks for a fact by name. The
+block says how to get the fact when nobody else answers.
+
+```ruby
+stage def charge
+  order = need(:order) { Order.find(@order_id) }
+  charge_id = PaymentGateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+  order.record_payment(charge_id)
+end
+```
+
+In the app nothing else answers, so the block runs and the stage behaves as it
+did. On the test bench, later in this chapter, a spec answers the name:
+
+```ruby
+provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+```
+
+The stage then gets that order, and `Order.find` is not called. With the bare
+`Order.find(@order_id)` in the stage the same spec is refused, because nothing
+reads what it provided:
+
+```
+provision_unread :order — nothing ever read it
+```
+
+A need is asked each time the line runs, and keeps nothing. Two asks are two
+`find`s.
+
+## Collaborators get names
+
+The stages name three classes: `Order`, `PaymentGateway` and
+`SubmitPrintJobJob`. A spec that wants a gateway that declines has to stub the
+constant, as the spec of chapter 2 did.
+
+`companion(:name) { default }` is a class macro. It defines a private method
+of that name, which returns the collaborator. The block is the default.
+
+```ruby
+stage def charge
+  order = need(:order) { orders.find(@order_id) }
+  charge_id = gateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+  order.record_payment(charge_id)
+end
+
+stage def send_to_printer
+  print_queue.perform_later(@order_id)
+end
+
+companion(:orders) { Order }
+companion(:gateway) { PaymentGateway }
+companion(:print_queue) { SubmitPrintJobJob }
+```
+
+`Order` is a companion too, named `orders`, because the journey calls `find`
+on it.
+
+In the app each method returns its default. On the bench a spec puts another
+object in a companion's place by name, with `accompany`:
+
+```ruby
+it "fails when the card is declined" do
+  declining = Class.new { def self.charge(**) = raise(PaymentGateway::CardDeclined) }
+  accompany(:gateway) { declining }
+
+  run = walk(:charge, expect: be_failed)
+
+  expect(run.error).to eq(:card_declined)
+end
+```
+
+`walk(:charge, expect: be_failed)` runs the `charge` stage and states how it
+must end; the bench section below has the rest of its vocabulary.
+
+A companion that no spec accompanies is not there. The same example without
+the `accompany` line stops at `gateway.charge` with
+`Journeys::Journey::UnmetCompanion`, and the real gateway is not called.
+
+## The hand-off is an `enact`
+
+`send_to_printer` changes the world: it puts a job on the queue. Nothing in
+the run says that it did. A spec learns of it by reading the queue.
+
+`enact(:name, key: value) { |key:| ... }`, called in a stage, hands an effect
+to the world under a name. The keywords are the payload. The block is the
+action, and it receives the payload.
+
+```ruby
+stage def send_to_printer
+  enact(:request_printing, order_id: @order_id) { |order_id:| print_queue.perform_later(order_id) }
+end
+```
+
+The job is enqueued as before, and the run has a record of the handover.
+
+```ruby
+run = Fulfillment.new(order_id: order.id).traverse
+run.enacted?(:request_printing)   # => true
+```
+
+On the bench the action is not run. The handover is recorded with its
+payload, and the spec reads the record:
+
+```ruby
+expect(run).to have_enacted(:request_printing).with(order_id: 7)
+```
+
+The name is a symbol, and Ruby does not check a symbol. This stage runs, and
+enqueues the job:
+
+```ruby
+stage def send_to_printer
+  enact(:request_printng, order_id: @order_id) { |order_id:| print_queue.perform_later(order_id) }
+end
+```
+
+```ruby
+run.finished?                     # => true
+run.enacted?(:request_printing)   # => false
+```
+
+Every reader of the name is wrong from then on, and nothing raises.
+
+`enact def` moves the action out of the stage and makes the name a method.
+
+```ruby
+stage def send_to_printer
+  request_printing(order_id: @order_id)
+end
+
+enact def request_printing!(order_id:) = print_queue.perform_later(order_id)
+```
+
+The method with the bang is the action: the block of the inline form, with
+the same parameters. The declaration generates a second method without the
+bang, `request_printing`, and that is the one the stage calls. The generated
+method does what the inline `enact` did: it hands the action over under the
+name `:request_printing`, with the keywords as the payload.
+
+A misspelt call is now a call to a method that does not exist.
+
+```ruby
+run = Fulfillment.new(order_id: order.id).traverse
+# => #<Fulfillment stage: :send_to_printer>
+run.error
+# => #<NoMethodError: undefined method 'request_printng' for an instance of Fulfillment>
+```
+
+For that reason a stage calls the generated method of a declared effect, and
+does not write `enact(:request_printing, ...)` beside the declaration. The
+symbol form would still work, and would give the check up again.
+
+An `enact` returns `nil`. If the journey needs something back from an effect,
+the effect is not an `enact`.
+
+## The charge is a `transact`
+
+The charge is an effect too. Written as an `enact`, it files the charge id
+itself, since it can return nothing to the stage:
+
+```ruby
+stage def charge
+  order = need(:order) { orders.find(@order_id) }
+  charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
+end
+
+enact def charge_card!(order_id:, amount_cents:, card_token:)
+  charge_id = gateway.charge(amount_cents:, card_token:)
+  orders.find(order_id).record_payment(charge_id)
+end
+```
+
+This runs, and the app's specs pass. It has one fault. An `enact` is handed
+over every time the stage calls it, and a stage that snags is run again from
+its first line. At this tag nothing follows the call in `charge`, so nothing
+can snag after it. Chapter 4 adds a line that can. To see what happens then,
+add one by hand that raises the first time the stage is entered:
+
+```ruby
+stage def charge
+  order = need(:order) { orders.find(@order_id) }
+  charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
+  raise "raised by hand, the first time" if (@entries = @entries.to_i + 1) == 1
+end
+```
+
+```ruby
+run = Fulfillment.new(order_id: order.id).traverse
+# => #<Fulfillment stage: :charge>
+run.error
+# => #<RuntimeError: raised by hand, the first time>
+run.traverse
+# => #<Fulfillment stage: :finished>
+PaymentGateway::Charge.succeeded.count
+# => 2
+```
+
+The card is charged twice.
+
+A `transact` is an effect that answers, and that is handed over once. The
+first call in a run executes the action and records what it answered, its
+receipt, in the run's ledger of effects. A later call in the same run returns
+the recorded receipt and does not execute the action.
+
+```ruby
+docket to: Symbol
+transact def charge_card!(order_id:, amount_cents:, card_token:)
+  charge_id = gateway.charge(amount_cents:, card_token:)
+  orders.find(order_id).record_payment(charge_id)
+  :charged
+end
+```
+
+With that declaration and the same line added by hand, the same four calls
+end with one charge:
+
+```ruby
+PaymentGateway::Charge.succeeded.count
+# => 1
+```
+
+The stage calls `charge_card(...)` as it called the `enact`. The call now
+returns `:charged`, on the first ask and on every later one.
+
+`docket to: Symbol` sets options for the declaration that follows it. `to:`
+names the type of the receipt and is required. A receipt records that
+something was done, and is kept small on purpose: it is an `Integer`, a
+`Symbol`, or a `Data` whose members are integers, booleans or `nil`.
+
+The gateway's charge id is a `String`, so it cannot be the receipt. The action
+files the charge id where it belongs, on the order, and answers `:charged`.
+
+A `transact` has no inline form. `transact(:charge_card, ...) { }` in a stage
+with no declaration is refused, because nothing states the type of the
+receipt:
+
+```
+Journeys::Journey::StageError:
+  transact :charge_card for Fulfillment: no transact declares :charge_card; declare it with `transact def charge_card!(…)` and an as: (or to:) naming its answer
+```
+
+The run of this chapter is still in memory, so its ledger lasts only as long
+as the object does. Chapter 4 stores it, and says exactly when.
+
+## The need moves to the class
+
+The need is still written where it is asked. `charge` is its only reader at
+this tag. `send_to_printer` reads the order from chapter 5 and a third stage
+from chapter 6, and each would write the block again. Two copies of a default
+can come to differ. The block is written once, on the class.
+
+```ruby
+need(:order) { orders.find(@order_id) }
+```
+
+At the class level `need` declares the fact and its default, and defines a
+private method, `order`, that asks it. A stage calls the method:
+
+```ruby
+order = self.order
+```
+
+`self.` is there because the stage assigns a local variable of the same name.
+The stage takes the value once and uses it twice, since each call of the
+method is an ask.
+
+## The journey, declared
 
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-03 -->
 ```ruby
@@ -79,6 +376,9 @@ class Fulfillment
   enact def request_printing!(order_id:) = print_queue.perform_later(order_id)
 end
 ```
+
+The stages keep the decisions and have lost the calls. Companions are used
+inside need defaults and inside actions; the stages do not mention them.
 
 The class reads top to bottom in a fixed order: facts about the whole journey
 (`fail_on`), then the stages, then needs, companions, and effects. The stages
@@ -122,74 +422,6 @@ classDiagram
     charge_card ..> orders
     request_printing ..> print_queue
 ```
-
-### The order is a need
-
-The journey is built from an order id, not an order. The order is a row in a
-database, and reading it is a read of the world.
-
-`need(:order) { orders.find(@order_id) }` declares the fact and how to get it.
-It also defines a private method, `order`, which the stage calls.
-
-The reader asks the need each time it is called, and keeps nothing. Two calls
-are two `find`s. A stage that uses the value twice takes it once:
-
-```ruby
-order = self.order
-```
-
-### Collaborators are companions
-
-`companion(:gateway) { PaymentGateway }` gives the journey a private method,
-`gateway`, that returns the payment gateway. The block is the default. A spec
-can put another object in its place by name.
-
-`Order` is a companion too, named `orders`, because the journey calls `find` on
-it.
-
-Companions are used inside need defaults and inside effects. The stages do not
-mention them.
-
-### The hand-off is an `enact`
-
-`enact def request_printing!(order_id:)` declares an effect. The method with
-the bang is the action: the code that does it. The declaration generates a
-second method without the bang, `request_printing`, and that is the one the
-stage calls. The generated method runs the action through the journey's
-enactor, which records that the effect was handed over.
-
-An `enact` returns `nil`. If the journey needs something back from an effect,
-the effect is not an `enact`.
-
-### The charge is a `transact`
-
-The charge is an effect that must not happen twice, and the journey needs to
-know that it happened. That is a `transact`.
-
-The first call to `charge_card` in a run executes the action and records what
-it answered, its receipt, in the run's ledger of effects. A later call in the
-same run returns the recorded receipt and does not execute the action. A snag
-in `charge` after the card was charged, followed by another drive, does not
-charge again.
-
-`docket to: Symbol` sets options for the declaration that follows it. `to:`
-names the type of the receipt and is required. A receipt records that
-something was done, and is kept small on purpose: it is an `Integer`, a
-`Symbol`, or a `Data` whose members are integers, booleans or `nil`.
-
-The gateway's charge id is a `String`, so it cannot be the receipt. The action
-files the charge id where it belongs, on the order, and answers `:charged`.
-`Order#record_payment` is the `update!` that the stage used to do:
-
-<!-- snippet: examples/smallpress/app/models/order.rb @ refactor-03 -->
-```ruby
-  def record_payment(charge_id)
-    update!(status: "paid", payment_charge_id: charge_id, paid_at: Time.current)
-  end
-```
-
-The run of this chapter is still in memory, so its ledger lasts only as long
-as the object does. Chapter 4 stores it, and says exactly when.
 
 ### The driver
 
@@ -288,6 +520,50 @@ RSpec.describe Fulfillment do
 
 ### The spec after
 
+A bench group says what the journey is built with and what its needs answer.
+Each example then lays down the answers its walk reads, and walks.
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  given { { order_id: 7 } }
+
+  provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+
+  it "charges the order total to the card" do
+    provide charge_card: :charged
+
+    run = walk(:charge, expect: :send_to_printer)
+
+    expect(run).to have_enacted(:charge_card).with(order_id: 7, amount_cents: 1600, card_token: "tok_visa")
+  end
+
+  it "hands a charged order to the printer" do
+    provide charge_card: :charged
+
+    run = retrace
+
+    expect(run).to be_succeeded
+    expect(run).to have_enacted(:request_printing).with(order_id: 7)
+  end
+
+  it "has not reached the printer when the charge is done" do
+    provide charge_card: :charged
+
+    run = retrace(to: :send_to_printer)
+
+    expect(run).to be_past_charge
+    expect(run).not_to have_enacted(:request_printing)
+  end
+end
+```
+
+The three examples pass. Each begins with the same line, and every example
+that walks past `charge` will begin with it too. The line says how a walk of
+this journey goes, which is a fact about the group and not about one example.
+
+A `travelog` states it once: the story of one whole walk, with each answer
+laid down at the point where the walk reads it.
+
 <!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-03 -->
 ```ruby
 RSpec.describe Fulfillment, type: :journey do
@@ -357,7 +633,8 @@ The words the bench adds:
   raises makes the need or transact raise.
 - **`travelog :default`** is the story of one whole walk: which answers are
   laid down, and when. The answer for `charge_card` is provided once the walk
-  stands on `charge`, the stage that asks for it.
+  stands on `charge`, the stage that asks for it. With no travelog the walk is
+  a plain `traverse`, and each example provides what it reads, as above.
 - **`retrace`** replays the travelog and returns the run. `retrace(to: :stage)`
   stops with the run standing on that stage.
 - **`walk(:stage, expect:)`** replays the travelog up to a stage, then runs
@@ -381,7 +658,10 @@ Journeys::Journey::UnmetNeed:
 The bench also adds one example to every group, "retraces :default to its
 end", which replays the default travelog with the real actions of its `enact`s
 running. In this group it enqueues a real `SubmitPrintJobJob` on the test
-queue.
+queue. It has no example body to provide answers in, so it reads them from the
+travelog. In the group with no travelog, above, it was the one example that
+failed: nothing answered `charge_card`, so the action ran, and looked for
+order 7.
 
 ### What the bench does not prove
 
@@ -539,6 +819,19 @@ The three kinds of spec divide the work:
 | `type: :journey`, isolated | the journey's logic: asks, handovers, order, outcomes | nothing |
 | `type: :journey`, `passthrough` | one need default or one action does what it says | that seam's real collaborators |
 | model and request specs | what must really happen: rows, time, the whole path | everything |
+
+## The four forms
+
+| Declaration | Started in a stage as | States | The stage calls |
+|---|---|---|---|
+| `need(:name) { default }` | `need(:name) { default }`, and before that the read itself | a fact the journey reads from the world | `name` |
+| `companion(:name) { default }` | a constant | a collaborator the journey talks to | `name` |
+| `enact def name!(...)` | `enact(:name, ...) { }` | an effect the journey hands to the world, with nothing read back | `name(...)` |
+| `transact def name!(...)` | an `enact def` | an effect whose answer the journey reads, and which must not be repeated | `name(...)` |
+
+Each declaration puts a name between the stage and the world. In production
+the name resolves to the block or method written beside it. In a spec the bench
+resolves it.
 
 ## State of the app
 

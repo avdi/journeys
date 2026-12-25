@@ -245,9 +245,20 @@ Ruby looks the names up when the stage runs.
 
 A declaration by itself is advisory. `need(:label) { ... }` at the class level
 says that `Fulfillment` reads a label; it does not say that the label and the
-others listed are all that `Fulfillment` reads. A stage may still write
-`need(:packing_slip) { ... }` inline, and a need block may call any method of
-a companion.
+others listed are all that `Fulfillment` reads. A stage may still write a need
+inline, as chapter 3 first did, and a need block may call any method of a
+companion. At `refactor-08` this stage runs, and the suite passes with it:
+
+```ruby
+stage def confirm
+  need(:packing_slip) { :none }
+  record_printing(order_id:)
+  send_confirmation(order_id:)
+end
+```
+
+A reader of the declarations below the stages would not learn that
+`Fulfillment` reads a packing slip.
 
 `charter` says that the declarations are complete. A chartered journey refuses
 what it did not declare. `Smallpress::Journeying` calls it, so every journey
@@ -256,7 +267,8 @@ of the app is chartered. A bare `charter` covers three things; `charter
 time.
 
 **Needs.** An inline need that no class-level `need` declares is refused when
-it is asked, in every kind of spec and in production.
+it is asked, in every kind of spec and in production. With the line above in
+`confirm`, 60 of the 160 examples fail:
 
 ```
 Journeys::Journey::UndeclaredNeed:
