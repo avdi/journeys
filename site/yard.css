@@ -1,0 +1,16 @@
+/* The site's typefaces and paper palette over YARD's default template. */
+@font-face { font-family: "Besley"; font-weight: 600; font-display: swap; src: url(../../assets/fonts/besley-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 400; font-display: swap; src: url(../../assets/fonts/libre-caslon-text-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 400; font-style: italic; font-display: swap; src: url(../../assets/fonts/libre-caslon-text-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 700; font-display: swap; src: url(../../assets/fonts/libre-caslon-text-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 400; font-display: swap; src: url(../../assets/fonts/courier-prime-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 700; font-display: swap; src: url(../../assets/fonts/courier-prime-latin-700-normal.woff2) format("woff2"); }
+
+:root { color-scheme: light; }
+body, #main, #content, #footer { background: #f3ead6; color: #2b2219; }
+#main { font-family: "Libre Caslon Text", Georgia, serif; font-size: 15px; line-height: 1.6; overflow-wrap: break-word; }
+#main :is(h1, h2, h3, h4, h5, h6, #menu) { font-family: "Besley", Georgia, serif; font-weight: 600; }
+a, a:visited { color: #7b241c; }
+#main :is(pre, code, tt, .signature, .summary_signature) { font-family: "Courier Prime", "Courier New", monospace; }
+#main pre.code { overflow-x: auto; font-size: 14px; background: #faf5e6; border-color: #a8966f; }
+#main dl.constants dd pre.code { max-width: 100%; }

@@ -1,0 +1,14 @@
+<p>The guide has three parts. Read one of the first two, then the third.</p>
+<%- site.parts.each do |part| -%>
+<section class="part">
+  <h2 class="luggage-label"><% if part.written? %><a href="<%= root %><%= part.url %>"><%= h(part.title) %></a><% else %><%= h(part.title) %><% end %></h2>
+<%- if part.chapters.any? -%>
+<%= site.itinerary(part, root:) %>
+<%- else -%>
+  <p>Not yet written.</p>
+<%- end -%>
+</section>
+<%- end -%>
+<%- if site.page("guide/syllabus.md") -%>
+<p>The <a href="<%= root %>guide/syllabus.html">syllabus</a> lists every feature the guide covers and the chapter that teaches it.</p>
+<%- end -%>

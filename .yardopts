@@ -1,0 +1,8 @@
+--load site/yard_ext.rb
+--markup markdown
+--markup-provider redcarpet
+--title "Journeys API"
+--readme site/api-readme.md
+--db tmp/yardoc
+--output-dir tmp/site/api
+lib/**/*.rb
