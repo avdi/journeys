@@ -35,55 +35,10 @@ then 83, give or take, each time in a new job that loads the run again. Five rat
 a row use up the attempts, and the run rests snagged until someone enqueues it
 by hand.
 
-## What a guide is
-
-A guide is a journey that drives another journey. It is engaged by a keyword
-on `excurse`:
-
-```ruby
-excurse(LabelPurchase, order_id:, retries: 3)
-```
-
-`excurse` keeps the keywords it knows (`on_error:`, `wait:`, `to:`,
-`through:`). Any other keyword is looked up as a guide. One that names a guide
-is taken off the call; the rest go to the child's constructor, as before.
-`retries:` finds `Journeys::Journey::RetriesGuide`.
-
-The guide is not handed the child. It is handed a maker: a lambda that builds
-the child. A journey that has failed is over and cannot be driven again, so a
-second attempt needs a second child, and only something that holds the maker
-can build one.
-
-`excurse` drives the guide, the guide drives each child, and the call returns
-the last child, not the guide. The parent's code reads as if no guide were
-there.
-
-```mermaid
-classDiagram
-    class Fulfillment {
-        <<durable>>
-        ship()
-    }
-    class RetryOnGuide {
-        reason
-        times
-        attempts
-        attempt()
-        journey_guided()
-    }
-    class LabelPurchase {
-        label
-        buy()
-    }
-    class ShippingCarrier
-    Fulfillment ..> RetryOnGuide : ship excurses under retry_on
-    RetryOnGuide ..> LabelPurchase : makes and excurses, once per attempt
-    LabelPurchase ..> ShippingCarrier : carrier
-```
-
-A guide wraps an excursion, so the label purchase must be one.
-
 ## The child
+
+A retry inside the run needs something to retry that is smaller than a stage.
+The purchase becomes a journey of its own, and `ship` will excurse it.
 
 <!-- snippet: examples/smallpress/app/journeys/label_purchase.rb @ advanced-02 -->
 ```ruby
@@ -131,6 +86,91 @@ that means for the order is the parent's to decide, as chapter 1 said.
 
 `LabelPurchase` has one stage and never waits. It has no snapshot members and
 its parent does not hold it.
+
+## Retrying by hand
+
+With the purchase in a child, `ship` can ask for it again. Nothing new is
+needed: `excurse` raises `ChildFailed` when the child fails, as in chapter 1,
+and Ruby has `retry`.
+
+```ruby
+  stage def ship
+    attempts = 0
+    begin
+      attempts += 1
+      label = excurse(LabelPurchase, order_id:).label
+    rescue ChildFailed => failure
+      retry if failure.reason == :rate_limited && attempts <= 3
+      error!(failure.reason)
+    end
+    record_shipment(order_id:, label_id: label.id, tracking_number: label.tracking_number, shipped_at: time_shipped)
+  end
+```
+
+Each pass through `begin` calls `excurse(LabelPurchase, ...)` again, and the
+class form builds a new child each time. That matters: a journey that has
+failed is over and cannot be driven again.
+
+Run against a carrier that limits its rate a set number of times, the stage
+does this:
+
+| Rate limits in a row | Purchases attempted | The stage |
+|---|---|---|
+| 2 | 3 | has its label |
+| 3 | 4 | has its label |
+| 4 | 4 | snags on `:rate_limited` |
+
+The specs at the end of this chapter pass with this `ship` as they do with
+the one the chapter arrives at. The loop works, and it is nine lines around
+the one that says what the stage does. The count and the reason are buried in a `rescue`. The next stage that
+wants a second try writes the loop again, with its own off-by-one. And no spec
+can reach the loop except through all of `ship`.
+
+## What a guide is
+
+A guide is that loop, written once, as a journey that drives another journey.
+It is engaged by a keyword on `excurse`:
+
+```ruby
+excurse(LabelPurchase, order_id:, retries: 3)
+```
+
+`excurse` keeps the keywords it knows (`on_error:`, `wait:`, `to:`,
+`through:`). Any other keyword is looked up as a guide. One that names a guide
+is taken off the call; the rest go to the child's constructor, as before.
+`retries:` finds `Journeys::Journey::RetriesGuide`.
+
+The guide is not handed the child. It is handed a maker: a lambda that builds
+the child. A journey that has failed is over and cannot be driven again, so a
+second attempt needs a second child, and only something that holds the maker
+can build one.
+
+`excurse` drives the guide, the guide drives each child, and the call returns
+the last child, not the guide. The parent's code reads as if no guide were
+there.
+
+```mermaid
+classDiagram
+    class Fulfillment {
+        <<durable>>
+        ship()
+    }
+    class RetryOnGuide {
+        reason
+        times
+        attempts
+        attempt()
+        journey_guided()
+    }
+    class LabelPurchase {
+        label
+        buy()
+    }
+    class ShippingCarrier
+    Fulfillment ..> RetryOnGuide : ship excurses under retry_on
+    RetryOnGuide ..> LabelPurchase : makes and excurses, once per attempt
+    LabelPurchase ..> ShippingCarrier : carrier
+```
 
 ## What is retried
 
