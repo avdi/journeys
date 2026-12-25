@@ -1,0 +1,13 @@
+#!/bin/bash
+# onCreateCommand: runs once when the container is created.
+set -e
+
+pinned=$(tr -d '[:space:]' < .ruby-version)
+current=$(ruby -e 'print RUBY_VERSION')
+case $current in
+  "$pinned"*) ;;
+  *) echo "the image has Ruby $current but .ruby-version pins $pinned; set RUBY_VERSION in .devcontainer/Dockerfile" >&2
+     exit 1 ;;
+esac
+
+bundle install

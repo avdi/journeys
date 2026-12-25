@@ -1,0 +1,18 @@
+// One container per checkout. The checkout's parent directory is mounted at
+// /workspaces, so a git worktree finds the main checkout beside it.
+{
+    "name": "journeys",
+    "build": { "dockerfile": "Dockerfile" },
+    "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces,type=bind",
+    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+    "remoteUser": "user",
+    "containerEnv": { "DEVCONTAINER": "true", "JOURNEYS_ENV": "container" },
+    "mounts": ["source=journeys_dev_gems,target=/home/user/gems,type=volume"],
+    "features": {
+        // Debian's git cannot read a repository that uses the relativeworktrees
+        // extension (git 2.48+), which these checkouts do.
+        "ghcr.io/devcontainers/features/git:1": { "version": "latest" }
+    },
+    "forwardPorts": [3000],
+    "onCreateCommand": ".devcontainer/oncreate"
+}

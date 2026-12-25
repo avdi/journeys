@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# script-stance: portable
+#
+# Runs a command in the project environment, wherever it is called from:
+#
+#   script/exec bundle exec rspec
+#   script/exec RAILS_ENV=test bin/rails db:prepare
+#
+# Two markers decide what happens, never PATH or hostname:
+#
+#   JOURNEYS_ENV=container|native  A project environment exists on this box.
+#       Set by the devcontainer and the CI workflow.
+#   SCRIPT_EXEC_ACTIVE=1  Set only by this script: the environment is
+#       established for this process tree.
+#
+# Paths, in the order they are tried:
+#
+#   nested   SCRIPT_EXEC_ACTIVE=1: run the command unchanged.
+#   bypass   SCRIPT_EXEC_BYPASS=1: run the command as the caller's environment has it.
+#   inside   JOURNEYS_ENV is set, or this is a container: run here.
+#   outside  a host with docker: run through this script in the checkout's
+#            devcontainer, starting it when it is down (unless SCRIPT_EXEC_NO_START=1).
+#   A host with no docker runs the command natively and says so.
+#
+# Only the value 1 counts for the SCRIPT_EXEC_ markers. RAILS_ENV, CI and
+# SCRIPT_EXEC_* cross into the container; nothing else does. Leading VAR=val
+# arguments mean `env VAR=val command`. A TTY is allocated only when stdin
+# and stdout are both terminals.
+#
+# Exit codes of its own: 64 no command, 65 working directory outside the
+# checkout's parent (which the container mounts), 69 no container available.
+
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+readonly root
+readonly MARKER_FILE=${SCRIPT_EXEC_CONTAINER_MARKER:-/.dockerenv}
+
+die() {
+  local status=$1
+  shift
+  echo "script/exec: $*" >&2
+  exit "$status"
+}
+
+run_command() {
+  [[ ${1:-} =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && exec env "$@"
+  exec "$@"
+}
+
+inside_a_container() {
+  [[ -f $MARKER_FILE || ${DEVCONTAINER:-} == true ]]
+}
+
+route() {
+  case ${JOURNEYS_ENV:-} in
+    container | native) echo "$JOURNEYS_ENV" ;;
+    *)
+      if inside_a_container; then echo container
+      elif command -v docker >/dev/null 2>&1; then echo outside
+      else
+        echo "script/exec: no docker found; running natively" >&2
+        echo native
+      fi
+      ;;
+  esac
+}
+
+run_inside() {
+  export JOURNEYS_ENV=$1 SCRIPT_EXEC_ACTIVE=1
+  shift
+  run_command "$@"
+}
+
+container_id() {
+  docker ps --quiet --filter "label=devcontainer.local_folder=$root" | head -n1
+}
+
+container_path_of() {
+  local workspaces
+  workspaces=$(dirname "$root")
+  [[ $1 == "$workspaces"/* ]] || die 65 "$1 is outside $workspaces, which the devcontainer mounts"
+  printf '/workspaces/%s' "${1#"$workspaces"/}"
+}
+
+run_outside() {
+  local id cwd name
+  cwd=$(container_path_of "$(pwd -P)")
+  id=$(container_id) || die 69 "the docker daemon does not answer"
+  if [[ -z $id ]]; then
+    [[ ${SCRIPT_EXEC_NO_START:-} != 1 ]] || die 69 "no devcontainer is running; run script/devcontainer up"
+    "$root/script/devcontainer" up >&2 || die 69 "the devcontainer did not start"
+    id=$(container_id)
+    [[ -n $id ]] || die 69 "the devcontainer did not start"
+  fi
+
+  local -a tty_flags=(-i) assignments=()
+  [[ -t 0 && -t 1 ]] && tty_flags=(-it)
+  for name in RAILS_ENV CI $(compgen -v SCRIPT_EXEC_ || true); do
+    [[ $name == SCRIPT_EXEC_CONTAINER_MARKER ]] && continue
+    [[ -n ${!name+set} ]] && assignments+=("$name=${!name}")
+  done
+  exec docker exec "${tty_flags[@]}" -u user -w "$cwd" "$id" \
+    env ${assignments[@]+"${assignments[@]}"} "$(container_path_of "$root")/script/exec" "$@"
+}
+
+(($# > 0)) || die 64 "usage: script/exec [VAR=val...] COMMAND [ARGS...]"
+
+[[ ${SCRIPT_EXEC_ACTIVE:-} != 1 ]] || run_command "$@"
+
+if [[ ${SCRIPT_EXEC_BYPASS:-} == 1 ]]; then
+  echo "script/exec: bypass" >&2
+  run_command "$@"
+fi
+
+where=$(route)
+case $where in
+  outside) run_outside "$@" ;;
+  *) run_inside "$where" "$@" ;;
+esac

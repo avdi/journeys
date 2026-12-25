@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# script-stance: host-only
+#
+# Starts and stops this checkout's devcontainer.
+#
+#   script/devcontainer up [ARGS]   start it, or find it running; ARGS go to `devcontainer up`
+#   script/devcontainer down        remove it (the gem volume stays)
+#
+# To run a project command in it, use script/exec.
+#
+# `up` calls the real devcontainer CLI, never a wrapper shim on PATH, so no
+# host secrets or dotfiles reach the container.
+
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+
+container_ids() {
+  docker ps --all --quiet --filter "label=devcontainer.local_folder=$root"
+}
+
+real_cli() {
+  local candidate
+  while IFS= read -r candidate; do
+    case $(realpath "$candidate") in */shims/devcontainer) continue ;; esac
+    echo "$candidate"
+    return 0
+  done < <(type -aP devcontainer 2>/dev/null || true)
+  echo "script/devcontainer: the devcontainer CLI is not installed (npm install -g @devcontainers/cli)" >&2
+  return 69
+}
+
+case ${1:-} in
+  up)
+    shift
+    cli=$(real_cli)
+    "$cli" up --workspace-folder "$root" "$@"
+    ;;
+  down)
+    ids=$(container_ids)
+    # shellcheck disable=SC2086 # one id per word
+    [[ -z $ids ]] || docker rm -f $ids >/dev/null
+    ;;
+  *)
+    sed -n '4,/^$/p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 64
+    ;;
+esac
