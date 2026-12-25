@@ -41,6 +41,7 @@ class Fulfillment
   end
 
   def send_elsewhere(print_run)
+    emit("print.sent_elsewhere", line_item_id: print_run.line_item_id, from: print_run.vendor, to: SECOND_VENDOR)
     @print_runs[@print_runs.index(print_run)] = detach(PrintRun, line_item_id: print_run.line_item_id, vendor: SECOND_VENDOR)
   end
 

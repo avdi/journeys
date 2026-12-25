@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_01_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_01_000001) do
   create_table "cancellations", force: :cascade do |t|
     t.integer "order_id", null: false
     t.text "log"
@@ -155,6 +155,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_000001) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "status_events", force: :cascade do |t|
+    t.integer "order_id", null: false
+    t.string "journey", null: false
+    t.string "event", null: false
+    t.string "stage"
+    t.string "reason"
+    t.datetime "created_at", null: false
+    t.index ["order_id"], name: "index_status_events_on_order_id"
+  end
+
   create_table "zines", force: :cascade do |t|
     t.string "title", null: false
     t.integer "price_cents", null: false
@@ -169,4 +179,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_000001) do
   add_foreign_key "line_items", "orders"
   add_foreign_key "line_items", "zines"
   add_foreign_key "orders", "customers"
+  add_foreign_key "status_events", "orders"
 end
