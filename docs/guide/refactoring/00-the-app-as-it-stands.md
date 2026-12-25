@@ -34,7 +34,7 @@ lib/
   payment_gateway.rb  print_vendor.rb  shipping_carrier.rb  simulated_outage.rb
 ```
 
-The suite has 72 examples.
+The suite has 75 examples.
 
 ## Following one order
 
@@ -314,6 +314,10 @@ it "charges twice when the first charge was not recorded" do
 end
 ```
 
+The gateway, the print vendor and the carrier each accept an idempotency key,
+which makes a repeated request answer with the first result. The app sends
+none.
+
 ### 5. One retry rule for every error
 
 `ApplicationJob` retries any `StandardError` five times. The rule does not
@@ -384,7 +388,7 @@ leaving what the next step needs. Delete one line from `SubmitPrintJob#call`:
 ```
 
 No order can now be printed, because `CheckPrintJob` asks the vendor about job
-`nil`. The suite still reports 72 examples, 0 failures. `submit_print_job_spec.rb`
+`nil`. The suite still reports 75 examples, 0 failures. `submit_print_job_spec.rb`
 never looks at `print_job_id`, and `check_print_job_spec.rb` creates its order
 with `print_job_id: "pj_123"` already set.
 
@@ -412,4 +416,4 @@ The app works and its suite passes at every tag.
 - Service objects: `PlaceOrder`, `ChargeCard`, `SubmitPrintJob`,
   `CheckPrintJob`, `BuyShippingLabel`, `CancelOrder`.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`.
-- Specs: 72 examples.
+- Specs: 75 examples.

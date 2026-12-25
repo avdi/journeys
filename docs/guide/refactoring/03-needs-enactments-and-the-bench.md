@@ -523,7 +523,7 @@ poll scheduled for 30 seconds from now is not due, so `work_off_due_jobs`
 stops there. With the line deleted, the suite reports:
 
 ```
-83 examples, 1 failure
+86 examples, 1 failure
 rspec ./spec/requests/fulfilling_an_order_spec.rb:9 # Fulfilling an order takes a placed order to the customer's door
 ```
 
@@ -548,6 +548,6 @@ The three kinds of spec divide the work:
 - Service objects: `PlaceOrder`, `SubmitPrintJob`, `CheckPrintJob`,
   `BuyShippingLabel`, `CancelOrder`.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`.
-- Specs: 83 examples. `fulfillment_spec.rb` and `place_order_spec.rb` contain
+- Specs: 86 examples. `fulfillment_spec.rb` and `place_order_spec.rb` contain
   no `allow` or `instance_double`. The specs for the remaining services and
   jobs are unchanged.

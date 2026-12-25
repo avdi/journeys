@@ -319,4 +319,4 @@ notifying are still a chain of jobs. Chapters 5 and 6 bring them in.
   `ChargeCard`, `SubmitPrintJob`, `CheckPrintJob`, `BuyShippingLabel`,
   `CancelOrder`.
 - Jobs: `SubmitPrintJobJob`, `PollPrintJobJob`, `ShipOrderJob`.
-- Specs: 75 examples.
+- Specs: 78 examples.
