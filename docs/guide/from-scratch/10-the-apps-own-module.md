@@ -282,7 +282,11 @@ Journeys::Journey::UndeclaredNeed:
 ```
 
 A bare `charter` covers three things; `charter :enactments`, `charter :needs`
-or `charter :companions` takes them one at a time.
+or `charter :companions` takes them one at a time. The charter is one of the
+gem's guardrails. The advanced part teaches them in three chapters:
+[the cops](../advanced/08-guardrails-the-cops.md),
+[the diagnostics](../advanced/09-guardrails-diagnostics.md), and
+[the charter and the sweep](../advanced/10-guardrails-charter-and-sweep.md).
 
 **Needs.** An inline need that no class-level `need` declares is refused when
 it is asked, in every kind of spec and in production, as above.
@@ -535,8 +539,7 @@ and one void.
 | `spec/models`, `spec/mailers`, `spec/services` | 16 | `Order`, `Customer`, `OrderMailer`, `PlaceOrder` |
 
 There are 160 examples; chapter 0 had 35. No example builds a double or stubs
-a method. No spec is for a job, because the app has no job of its own, and no
-spec asserts that one class enqueues another.
+a method. No spec is for a job, because the app has no job of its own.
 
 ### Running it
 

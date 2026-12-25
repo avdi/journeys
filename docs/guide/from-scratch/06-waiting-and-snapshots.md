@@ -250,6 +250,21 @@ end
 `Fulfillment` has no such member. It holds ids, and reads everything else
 again through needs.
 
+Nothing reports a value that a stage keeps in an undeclared instance
+variable. The examples of a journey group drive one object in memory, which
+keeps the variable, and they pass. Only an example that loads the run from
+its row finds the value gone. With the `snapshot` line removed from the class
+at this chapter's tag, the suite reads:
+
+```
+91 examples, 4 failures
+```
+
+The four are examples that go through the table: three in the model group
+and one request spec. The gem's diagnostics, which
+[chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
+covers, do not include this mistake.
+
 The migration adds a column for each member.
 
 <!-- snippet: examples/smallpress-greenfield/db/migrate/20260301000001_add_print_job_to_fulfillments.rb @ scratch-06 -->
@@ -300,7 +315,10 @@ The listing reads the clock twice: once in `send_to_printer`, to note when the
 job was requested, and once in `check_again`, to see how long ago that was.
 Each is a read of the world, like `Order.find` in chapter 3, and a spec cannot
 answer it. The example that must show a job overdue after two hours has no
-way to say that two hours have passed:
+way to say that two hours have passed. It starts from a run that waits on
+`await_print`, a place the group's travelog names
+`:waiting_for_the_printer`, and moves the bench's clock past the wait with
+`elapse`; the section on the specs shows both.
 
 ```ruby
 it "fails when printing takes more than two hours" do
