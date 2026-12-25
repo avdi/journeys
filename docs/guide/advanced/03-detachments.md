@@ -228,7 +228,7 @@ sequenceDiagram
     Note over F: rejoin returns both runs
 ```
 
-<!-- diagram: traveler : a party of travelers on one road, labelled "Fulfillment", arriving at a signpost labelled "print". At the signpost the party splits: three travelers leave on three separate side paths, each labelled "PrintRun" with a title beneath it ("Moss Atlas", "Misprint", "Night Bus"), while one figure labelled "Fulfillment" stays at the signpost and waits. Each side path has two stops, "submit" and "await_print", and passes a building labelled "staple-and-fold". The middle path ("Misprint") is turned back at the building and is redrawn as a second path, also labelled "PrintRun, Misprint", that passes a different building labelled "perfect-bound-press". All three paths bend back and meet at a second signpost labelled "rejoin", where the party is whole again and the single road goes on to a stop labelled "ship". -->
+![A party splits at print: three print runs walk their own paths past the vendor while Fulfillment waits, Misprint is turned back and sent to a second vendor, and all meet again at rejoin](../diagrams/party-advanced-03-detach-rejoin.svg)
 
 ### Nothing here is concurrent
 

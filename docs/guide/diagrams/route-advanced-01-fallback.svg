@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 610" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">Fulfillment with a second vendor to fall back on</title>
+<desc id="desc">A trail through embark, then charge, then confirm, then print, then ship, then send_shipping_notice, then arrive. print can end the run as call_off: start_cancellation, fail; print drives the child journey PrintRun through submit, await_print; on print_rejected, or a third outage, a side track leaves print for the diversion reprint and rejoins the trail at ship; reprint drives the child journey PrintRun at perfect-bound-press through submit, await_print; reprint can end the run as call_off: start_cancellation, fail.</desc>
+<rect width="1240" height="610" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Fulfillment with a second vendor to fall back on</text>
+<path d="M 110 444 C 195 444, 195 376, 280 376 C 365 376, 365 444, 450 444 C 535 444, 535 376, 620 376 C 705 376, 705 444, 790 444 C 875 444, 875 376, 960 376 C 1045 376, 1045 444, 1130 444" fill="none" stroke="#8a6d3b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>
+<path d="M 110 444 L 110 410 L 132 417 L 110 424" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<circle cx="110" cy="444" r="5" fill="#222222"/>
+<text x="110" y="468" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">embark</text>
+<circle cx="280" cy="376" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="280" y="354" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">charge</text>
+<circle cx="450" cy="444" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="450" y="422" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">confirm</text>
+<circle cx="620" cy="376" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="620" y="354" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">print</text>
+<path d="M 620 387 C 614 436, 844 466, 850 526" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 842 526 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="850" y="560" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="normal" font-style="normal">call_off: start_cancellation, fail</text>
+<path d="M 620 387 C 590 436, 485.0 456, 545.0 506 L 695.0 506 C 755.0 456, 650 436, 620 387" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<text x="620" y="472" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="italic">excursion: PrintRun</text>
+<text x="620" y="488" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="italic">at staple-and-fold</text>
+<circle cx="545.0" cy="506" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="545.0" y="532" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<circle cx="695.0" cy="506" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="695.0" y="532" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">await_print</text>
+<path d="M 629 369 C 670 336, 683 300, 700 230 M 710 230 C 727 300, 728 396, 766 441" fill="none" stroke="#8a6d3b" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round"/>
+<text x="661" y="282" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="italic">print_rejected,</text>
+<text x="661" y="298" text-anchor="end" font-size="12" fill="#222222" font-weight="normal" font-style="italic">or a third outage</text>
+<path d="M 705 209 C 675 160, 570.0 140, 630.0 90 L 780.0 90 C 840.0 140, 735 160, 705 209" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<text x="705" y="118" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="italic">excursion: PrintRun</text>
+<text x="705" y="134" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="italic">at perfect-bound-press</text>
+<circle cx="630.0" cy="90" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="630.0" y="74" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">submit</text>
+<circle cx="780.0" cy="90" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="780.0" y="74" text-anchor="middle" font-size="12" fill="#222222" font-weight="normal" font-style="normal">await_print</text>
+<path d="M 694 220 C 645 212, 605 228, 563 220" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 547 212 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="539" y="224" text-anchor="end" font-size="12" fill="#c0392b" font-weight="normal" font-style="normal">call_off: start_cancellation, fail</text>
+<circle cx="705" cy="220" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="725" y="225" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">reprint</text>
+<text x="725" y="242" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="italic">a diversion</text>
+<circle cx="790" cy="444" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="790" y="422" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">ship</text>
+<circle cx="960" cy="376" r="11" fill="#ffffff" stroke="#222222" stroke-width="2.4"/>
+<text x="960" y="354" text-anchor="middle" font-size="15" fill="#222222" font-weight="bold" font-style="normal">send_shipping_notice</text>
+<path d="M 1130 444 L 1130 410 L 1152 417 L 1130 424" fill="#4f8a4b" stroke="#222222" stroke-width="2"/>
+<circle cx="1130" cy="444" r="5" fill="#222222"/>
+<text x="1130" y="468" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="italic">arrive</text>
+</svg>
