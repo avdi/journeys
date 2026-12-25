@@ -82,7 +82,7 @@ The `Journey/UndeclaredWorldRead` cop
 ([`undeclared_world_read.rb`](../../lib/rubocop/cop/journey/undeclared_world_read.rb))
 reports a journey's undeclared reads through companions and records, enforced by a
 ratchet: existing offences are listed and the list only shrinks. The
-[needs chapter](../guide/04-needs.md) states the rule to authors.
+[needs chapter](../guide/from-scratch/03-needs-companions-and-the-bench.md) states the rule to authors.
 
 ### A companion declares its surface
 
@@ -95,7 +95,7 @@ raises outside an `enact`/`transact` action. The bodies of those blocks are hole
 where chaining is free, marked by a fiber-local `Journey::Hole` (`:query` inside a
 need default, `:command` inside an action). Production never wraps a companion, and
 nothing here is a trust boundary. `charter :companions` makes the declaration
-mandatory per journey, and a bare `charter` covers it along with enactments and needs. The [needs chapter](../guide/04-needs.md) states it to authors.
+mandatory per journey, and a bare `charter` covers it along with enactments and needs. The [needs chapter](../guide/from-scratch/03-needs-companions-and-the-bench.md) states it to authors.
 
 The surface is a two-sided contract. It is all that the journey will use: the guard
 enforces it, and an undeclared use raises. It is also all that the companion must

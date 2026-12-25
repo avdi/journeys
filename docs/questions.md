@@ -385,7 +385,7 @@ take on an opinion about how time and randomness are answered.
 [ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) §2:
 the framework ships no names, and the bench answers none unasked. A host
 declares `:now` in a shared journey module, and each journey names the instants
-it keeps ([Asking the time](guide/04-needs.md#asking-the-time)).
+it keeps ([Asking the time](guide/from-scratch/06-waiting-and-snapshots.md)).
 
 ### Should a need be asked once per run, not once per attempt?
 

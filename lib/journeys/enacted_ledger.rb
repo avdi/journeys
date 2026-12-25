@@ -55,7 +55,7 @@ module Journeys
       private_constant :Entry
 
       # Accepts every shape the register has persisted in: a Hash of
-      # name => time (name level), name => {discriminator => time} (entry
+      # `name => time` (name level), `name => {discriminator => time}` (entry
       # level), either with `[time, answer]` in place of a time, and the
       # pre-ledger Array of bare names, which restores as handovers with no
       # time — still a true statement about what the run did, which is why

@@ -69,7 +69,7 @@ an existing method raises at declaration time.
 - Retry is first-class: step a parked journey again and the same stage re-runs.
 - `log.include?("call_transcriber")` and step-count literals in specs are smells;
   `past_call_transcriber?`, `at?(:stage)`, and `staged_at` (see the
-  [testing guide](../guide/16-testing.md)) say the same thing without coupling to
+  [testing guide](../guide/from-scratch/03-needs-companions-and-the-bench.md)) say the same thing without coupling to
   itinerary shape.
 - The plain-and-enumerable register set is what makes snapshots
   ([ADR-0008](0008-snapshots.md)), persistence ([ADR-0010](0010-persistence-is-an-observation.md)),
