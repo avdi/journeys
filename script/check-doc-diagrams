@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+# script-stance: portable
+#
+# Renders every ```mermaid block in the guide and lists the ones Mermaid refuses.
+#
+#   script/check-doc-diagrams [FILE.md ...]     (default: docs/guide/**/*.md)
+#
+# Needs npx and a Chrome; CHROME names the binary (default: google-chrome on PATH).
+
+require "tmpdir"
+require "json"
+require "open3"
+
+Block = Data.define(:file, :line, :source)
+
+def blocks(markdown)
+  lines = File.readlines(markdown)
+  lines.each_index.select { lines[it].start_with?("```mermaid") }.map do |opening|
+    closing = (opening + 1...lines.size).find { lines[it].start_with?("```") }
+    Block.new(markdown, opening + 1, lines[opening + 1...closing].join)
+  end
+end
+
+files = ARGV.empty? ? Dir["docs/guide/**/*.md"] : ARGV
+found = files.sort.flat_map { blocks(it) }
+chrome = ENV.fetch("CHROME") { %w[google-chrome chromium].filter_map { |name| ENV["PATH"].split(":").map { File.join(it, name) }.find { File.executable?(it) } }.first }
+
+refused = Dir.mktmpdir do |dir|
+  File.write("#{dir}/puppeteer.json", JSON.generate(executablePath: chrome, args: ["--no-sandbox"]))
+  found.each_with_index.reject do |block, index|
+    File.write("#{dir}/#{index}.mmd", block.source)
+    output, status = Open3.capture2e({ "PUPPETEER_SKIP_DOWNLOAD" => "1" }, "npx", "-y", "@mermaid-js/mermaid-cli@11",
+                                     "-p", "#{dir}/puppeteer.json", "-i", "#{dir}/#{index}.mmd", "-o", "#{dir}/#{index}.svg")
+    warn "#{block.file}:#{block.line}\n#{output.lines.grep(/rror/).first(3).join}" unless status.success?
+    status.success?
+  end
+end
+
+puts "#{found.size} diagrams checked, #{refused.size} refused"
+exit 1 unless refused.empty?
