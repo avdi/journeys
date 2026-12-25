@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+# script-stance: portable
+#
+# Checks that the guide's code samples match the example apps.
+#
+#   script/check-doc-snippets [FILE.md ...]     (default: docs/guide/**/*.md)
+#
+# A sample is checked when the line above its fence names its source:
+#
+#   <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-03 -->
+#
+# The part after @ is a git ref; without it the working tree's file is read.
+# Every line of the sample must appear in the source, in order. A line that is
+# only `# ...` (or `...`) stands for lines left out. Indentation and blank
+# lines are ignored. Exits 1 and lists each sample that does not match.
+
+MARKER = /<!--\s*snippet:\s*(\S+)(?:\s*@\s*(\S+))?\s*-->/
+ELISION = /\A(#\s*)?(\.\.\.|…)\z/
+
+def source_lines(path, ref)
+  text = ref ? IO.popen(["git", "show", "#{ref}:#{path}"], err: File::NULL, &:read) : (File.read(path) if File.exist?(path))
+  text.to_s.lines.map(&:strip).reject(&:empty?)
+end
+
+def samples(markdown)
+  lines = File.readlines(markdown, chomp: true)
+  lines.each_index.filter_map do |index|
+    match = MARKER.match(lines[index]) or next
+    opening = (index + 1...lines.size).find { lines[_1].start_with?("```") } or next
+    closing = (opening + 1...lines.size).find { lines[_1].start_with?("```") } or next
+    { at: "#{markdown}:#{index + 1}", path: match[1], ref: match[2], body: lines[opening + 1...closing] }
+  end
+end
+
+# The first sample line the source does not carry in order, or nil.
+def first_missing(sample)
+  source = source_lines(sample[:path], sample[:ref])
+  return "(no such source)" if source.empty?
+
+  position = 0
+  sample[:body].map(&:strip).reject { _1.empty? || _1.match?(ELISION) }.find do |line|
+    found = source[position..].index(line)
+    position += found + 1 if found
+    !found
+  end
+end
+
+files = ARGV.empty? ? Dir["docs/guide/**/*.md"] : ARGV
+checked = files.flat_map { samples(_1) }
+failures = checked.filter_map { |sample| (missing = first_missing(sample)) && [sample, missing] }
+failures.each do |sample, missing|
+  warn "#{sample[:at]}: not in #{sample[:path]}#{" @ #{sample[:ref]}" if sample[:ref]}: #{missing}"
+end
+puts "#{checked.size} samples checked, #{failures.size} mismatched"
+exit(failures.empty? ? 0 : 1)
