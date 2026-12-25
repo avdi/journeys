@@ -61,18 +61,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000002) do
     t.string "card_token", null: false
     t.integer "amount_cents", null: false
     t.string "outcome", null: false
+    t.string "idempotency_key"
     t.datetime "refunded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["idempotency_key"], name: "index_payment_gateway_charges_on_idempotency_key", unique: true
     t.index ["reference"], name: "index_payment_gateway_charges_on_reference", unique: true
   end
 
   create_table "print_vendor_jobs", force: :cascade do |t|
     t.string "reference", null: false
     t.string "order_reference", null: false
+    t.string "idempotency_key"
     t.boolean "rejected", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["idempotency_key"], name: "index_print_vendor_jobs_on_idempotency_key", unique: true
     t.index ["reference"], name: "index_print_vendor_jobs_on_reference", unique: true
   end
 
@@ -81,9 +85,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_01_000002) do
     t.string "tracking_number", null: false
     t.string "recipient", null: false
     t.integer "weight_grams", null: false
+    t.string "idempotency_key"
     t.datetime "voided_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["idempotency_key"], name: "index_shipping_carrier_labels_on_idempotency_key", unique: true
     t.index ["reference"], name: "index_shipping_carrier_labels_on_reference", unique: true
   end
 

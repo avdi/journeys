@@ -8,6 +8,15 @@ RSpec.describe PrintVendor do
       expect(PrintVendor::Job.find_by!(reference: job_id).order_reference).to eq("SP-000001")
     end
 
+    it "answers a repeated idempotency key with the first job" do
+      first, second = Array.new(2) { PrintVendor.submit(order_reference: "SP-000001", items: items, idempotency_key: "SP-000001") }
+
+      expect(second).to eq(first)
+      expect(PrintVendor.find_job("SP-000001")).to eq(first)
+      expect(PrintVendor.find_job("SP-000002")).to be_nil
+      expect(PrintVendor::Job.count).to eq(1)
+    end
+
     it "rejects a zine whose pages do not fill whole sheets" do
       odd_items = [ { title: "Misprint", page_count: 10, quantity: 1 } ]
 

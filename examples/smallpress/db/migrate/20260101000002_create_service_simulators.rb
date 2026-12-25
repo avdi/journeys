@@ -5,6 +5,7 @@ class CreateServiceSimulators < ActiveRecord::Migration[8.1]
       t.string :card_token, null: false
       t.integer :amount_cents, null: false
       t.string :outcome, null: false
+      t.string :idempotency_key, index: { unique: true }
       t.datetime :refunded_at
       t.timestamps
     end
@@ -12,6 +13,7 @@ class CreateServiceSimulators < ActiveRecord::Migration[8.1]
     create_table :print_vendor_jobs do |t|
       t.string :reference, null: false, index: { unique: true }
       t.string :order_reference, null: false
+      t.string :idempotency_key, index: { unique: true }
       t.boolean :rejected, null: false, default: false
       t.timestamps
     end
@@ -21,6 +23,7 @@ class CreateServiceSimulators < ActiveRecord::Migration[8.1]
       t.string :tracking_number, null: false
       t.string :recipient, null: false
       t.integer :weight_grams, null: false
+      t.string :idempotency_key, index: { unique: true }
       t.datetime :voided_at
       t.timestamps
     end

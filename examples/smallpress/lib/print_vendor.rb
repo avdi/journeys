@@ -1,4 +1,5 @@
 # Stands in for a print shop's API. A job is done once the turnaround time has passed.
+# A job sent again with the idempotency key of an earlier one answers with that job.
 class PrintVendor
   class Error < StandardError; end
   class Unavailable < Error; end
@@ -14,11 +15,20 @@ class PrintVendor
   end
 
   class << self
-    def submit(order_reference:, items:)
+    def submit(order_reference:, items:, idempotency_key: nil)
       check_availability
       raise Rejected, "Page counts must be multiples of #{PAGES_PER_SHEET}" unless items.all? { |item| printable?(item) }
 
-      Job.create!(reference: "pj_#{SecureRandom.hex(6)}", order_reference: order_reference).reference
+      earlier = idempotency_key && find_job(idempotency_key)
+      return earlier if earlier
+
+      Job.create!(
+        reference: "pj_#{SecureRandom.hex(6)}", order_reference: order_reference, idempotency_key: idempotency_key
+      ).reference
+    end
+
+    def find_job(idempotency_key)
+      Job.find_by(idempotency_key: idempotency_key)&.reference
     end
 
     def status(job_id)

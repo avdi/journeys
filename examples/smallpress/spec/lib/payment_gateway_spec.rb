@@ -7,6 +7,15 @@ RSpec.describe PaymentGateway do
       expect(charge.amount_cents).to eq(1600)
     end
 
+    it "answers a repeated idempotency key with the first charge" do
+      first, second = Array.new(2) { PaymentGateway.charge(amount_cents: 1600, card_token: "tok_visa", idempotency_key: "SP-000001") }
+
+      expect(second).to eq(first)
+      expect(PaymentGateway.find_charge("SP-000001")).to eq(first)
+      expect(PaymentGateway.find_charge("SP-000002")).to be_nil
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
     it "declines tok_declined" do
       expect { PaymentGateway.charge(amount_cents: 1600, card_token: "tok_declined") }
         .to raise_error(PaymentGateway::CardDeclined)

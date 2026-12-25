@@ -13,6 +13,15 @@ RSpec.describe ShippingCarrier do
       expect(ShippingCarrier::Label.count).to eq(2)
     end
 
+    it "answers a repeated idempotency key with the first label" do
+      first, second = Array.new(2) { ShippingCarrier.buy_label(to: "Robin Okafor\nPortland", weight_grams: 96, idempotency_key: "SP-000001") }
+
+      expect(second).to eq(first)
+      expect(ShippingCarrier.find_label("SP-000001")).to eq(first)
+      expect(ShippingCarrier.find_label("SP-000002")).to be_nil
+      expect(ShippingCarrier::Label.count).to eq(1)
+    end
+
     it "is rate limited for a while, then recovers" do
       ShippingCarrier.simulate_rate_limit
 
