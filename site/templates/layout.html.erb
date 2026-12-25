@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title ? "#{h(title)} · Journeys" : "Journeys" %></title>
+<link rel="icon" type="image/svg+xml" href="<%= root %>assets/compass.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="<%= root %>assets/fonts/libre-caslon-text-latin-400-normal.woff2">
+<link rel="stylesheet" href="<%= root %>assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="<%= root %>index.html"><img src="<%= root %>assets/compass.svg" alt="" width="44" height="44"><span>Journeys</span></a>
+  <nav aria-label="Site">
+    <ul>
+      <li><a href="<%= root %>guide/index.html">Guide</a></li>
+      <li><a href="<%= root %>api/index.html">API</a></li>
+      <li><a href="<%= root %>glossary.html">Glossary</a></li>
+      <li><a href="<%= root %>adr/index.html">Decisions</a></li>
+      <li><a href="<%= REPO_URL %>">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="page<%= " with-itinerary" if part %>">
+<main id="main">
+<%- if crumbs.any? -%>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+<%- crumbs.each do |label, crumb_url| -%>
+      <li><a href="<%= root %><%= crumb_url %>"><%= h(label) %></a></li>
+<%- end -%>
+    </ol>
+  </nav>
+<%- end -%>
+<%- if page&.chapter? -%>
+  <header class="ticket">
+    <p class="stub"><span>Chapter</span> <b><%= page.number %></b></p>
+    <div class="passage">
+      <p class="ticket-line"><%= h(part.title) %></p>
+      <h1><%= heading %></h1>
+    </div>
+  </header>
+<%- elsif heading -%>
+  <h1 class="page-title"><%= heading %></h1>
+<%- end -%>
+  <div class="prose">
+<%= body %>
+  </div>
+<%- if neighbours.any? -%>
+  <nav class="onward" aria-label="Previous and next pages">
+<%- previous, following = neighbours -%>
+<%- if previous -%>
+    <a class="previous" rel="prev" href="<%= root %><%= previous.url %>"><span>Previous</span> <%= h(previous.chapter? ? previous.short_title : previous.title) %></a>
+<%- end -%>
+<%- if following -%>
+    <a class="following" rel="next" href="<%= root %><%= following.url %>"><span>Next</span> <%= h(following.chapter? ? following.short_title : following.title) %></a>
+<%- end -%>
+  </nav>
+<%- end -%>
+</main>
+<%- if part -%>
+<nav class="sidebar" aria-label="<%= h(part.title) %>">
+  <h2><%= h(part.title) %></h2>
+<%= site.itinerary(part, root:, current: url) %>
+</nav>
+<%- end -%>
+</div>
+<footer class="colophon">
+  <p>
+<%- if page -%>
+    <a href="<%= REPO_URL %>/blob/main/docs/<%= h(page.source) %>">This page on GitHub</a> ·
+<%- end -%>
+    <a href="<%= REPO_URL %>">Source</a> ·
+    Typefaces under the SIL Open Font License:
+    <a href="<%= root %>assets/fonts/OFL-besley.txt">Besley</a>,
+    <a href="<%= root %>assets/fonts/OFL-librecaslontext.txt">Libre Caslon Text</a> and
+    <a href="<%= root %>assets/fonts/OFL-courierprime.txt">Courier Prime</a>.
+  </p>
+</footer>
+<%- if page&.mermaid? -%>
+<script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous"></script>
+<script defer src="<%= root %>assets/diagrams.js"></script>
+<%- end -%>
+</body>
+</html>
