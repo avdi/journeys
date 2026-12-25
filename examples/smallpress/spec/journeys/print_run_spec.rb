@@ -1,6 +1,8 @@
 RSpec.describe PrintRun, type: :journey do
   provide(:line_item) { create_order.line_items.sole }
-  given { { line_item_id: line_item.id, vendor: "staple-and-fold" } }
+  given { { line_item_id: line_item.id, vendor: "staple-and-fold", report_to: tally } }
+
+  let(:tally) { Journeys::Journey::Handle.new("PrintTally") }
 
   let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
   let(:job_id) { "pj_123" }
@@ -53,14 +55,25 @@ RSpec.describe PrintRun, type: :journey do
     expect(run.waiting_on.wake_at).to eq(clock.now + 30)
   end
 
-  it "finishes when the vendor is done" do
+  it "goes on to report when the vendor is done" do
     retrace(to: :waiting_for_the_printer)
     elapse 30
     provide(:print_status, "pj_123") { :done }
 
-    run = continue(expect: :arrive)
+    continue(expect: :report)
+  end
 
+  it "posts what it printed, and where, to the handle it was given" do
+    run = walk(:report, expect: :arrive)
+
+    expect(run.journey_courier.held_for(tally)).to eq([ PrintRun::Printed.new(line_item_id: line_item.id, vendor: "staple-and-fold") ])
     expect(run.traverse).to be_succeeded
+  end
+
+  it "snags when it has nowhere to report" do
+    run = walk(:report, given: { report_to: nil }, expect: be_snagged)
+
+    expect(run.error).to eq(:nowhere_to_report)
   end
 
   it "fails when the vendor rejects the job after taking it" do
@@ -93,7 +106,7 @@ RSpec.describe PrintRun, type: :journey do
     continue(expect: be_snagged)
     continue(expect: be_waiting)
     elapse 30
-    continue(expect: :arrive)
+    continue(expect: :report)
   end
 
   passthrough :line_item do
@@ -133,7 +146,7 @@ RSpec.describe PrintRun, type: :journey do
       elapse 30
       provide(:print_status, job_id) { :done }
 
-      continue(expect: :arrive)
+      continue(expect: :report)
     end
 
     it "snags while the vendor does not show the job" do
@@ -157,7 +170,7 @@ RSpec.describe PrintRun, type: :journey do
       retrace(to: :waiting_for_the_printer)
       elapse 30
 
-      continue(expect: :arrive)
+      continue(expect: :report)
     end
   end
 end

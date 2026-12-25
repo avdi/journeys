@@ -165,7 +165,7 @@ RSpec.describe Fulfillment, type: :journey do
         expect(run.waiting_on.wake_at).to eq(clock.now + 30)
       end
 
-      it "goes on waiting while one title is still at the printer" do
+      it "goes on waiting while one title is still at the printer, with the other recorded" do
         retrace(to: :print)
         continue(expect: be_waiting)
         elapse 30
@@ -176,7 +176,7 @@ RSpec.describe Fulfillment, type: :journey do
         run = continue(expect: be_waiting)
 
         expect(run).to be_at_print
-        expect(run).not_to have_enacted(:record_printing)
+        expect(run).to have_enacted(:record_printing).once.with(order_id: order.id, line_item_id: moss_atlas.id, vendor: "staple-and-fold")
       end
 
       it "records a vendor for each title when both are printed" do
@@ -773,6 +773,8 @@ RSpec.describe Fulfillment, type: :model do
 
       travel PrintVendor.turnaround + 1.second
       expect(wake).to be_waiting
+      expect(order.line_items.reload.map(&:print_vendor)).to eq([ "staple-and-fold", nil, "staple-and-fold" ])
+      expect(JSON.parse(row.print_tally)).to include("cursor" => "hear", "members" => include("awaited" => 1))
       expect(held_print_runs.map { |held| [ held["cursor"], held.dig("members", "vendor") ] })
         .to eq([ [ "finished", "staple-and-fold" ], [ "await_print", "perfect-bound-press" ], [ "finished", "staple-and-fold" ] ])
 
@@ -867,6 +869,38 @@ RSpec.describe Fulfillment, type: :model do
       expect(stored_run).to be_waiting
       expect(held_print_runs.map { |held| held["cursor"] }).to eq([ "await_print" ] * 5)
       expect(row.wake_at).to be_present
+    end
+  end
+
+  context "when a title is printed and recording it fails" do
+    let(:order) { create_order_of(create_zine, create_zine(title: "Night Bus")) }
+
+    before do
+      launch
+      work_off_due_jobs
+      travel PrintVendor.turnaround + 1.second
+      failures = [ ActiveRecord::StatementInvalid ]
+      allow_any_instance_of(Order).to receive(:record_printing).and_wrap_original do |record_printing, *arguments|
+        failures.empty? ? record_printing.call(*arguments) : raise(failures.shift)
+      end
+    end
+
+    it "snags, with both runs finished and the tally still owed two letters" do
+      perform_enqueued_jobs(at: Time.current)
+
+      expect(stored_run).to be_snagged
+      expect(held_print_runs.map { |held| held["cursor"] }).to eq(%w[finished finished])
+      expect(JSON.parse(row.print_tally)).to include("cursor" => "hear", "members" => include("awaited" => 2))
+    end
+
+    it "cannot post the letters again in the job's retry, and says so" do
+      perform_enqueued_jobs(at: Time.current)
+
+      perform_enqueued_jobs
+
+      expect(stored_run).to be_snagged
+      expect(stored_run.error).to eq("print_report_lost")
+      expect(order.line_items.reload.map(&:print_vendor)).to eq([ nil, nil ])
     end
   end
 

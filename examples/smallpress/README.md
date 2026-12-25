@@ -31,7 +31,8 @@ The status page shows the order as it moves along; reload it to see progress:
 1. The order is saved and its fulfillment is launched. A job charges the card
    and sends each title to the printer as a job of its own.
 2. The print jobs are checked every 30 seconds. With a 10 second turnaround
-   the first check finds them done.
+   the first check finds them done. While some titles are still at the
+   printer the page counts the ones that are done.
 3. A shipping label is bought and the order is shipped, with a tracking number.
 
 Emails are written to `tmp/mails/`.

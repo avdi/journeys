@@ -5,14 +5,21 @@ class PrintRun
   VENDORS = { "staple-and-fold" => PrintVendor, "perfect-bound-press" => PerfectBoundPress }.freeze
 
   snapshot :line_item_id, :vendor, :job_id, requested_at: Time
+  snapshot report_to: { persist: false }
 
   fail_on PrintVendor::Rejected, reason: :print_rejected
 
-  attr_reader :line_item_id, :vendor
+  Printed = Data.define(:line_item_id, :vendor) do
+    def initialize(line_item_id:, vendor:) = super(line_item_id:, vendor: -vendor)
+  end
 
-  def initialize(line_item_id:, vendor:)
+  attr_reader :line_item_id, :vendor
+  attr_writer :report_to
+
+  def initialize(line_item_id:, vendor:, report_to: nil)
     @line_item_id = line_item_id
     @vendor = vendor
+    @report_to = report_to
   end
 
   private
@@ -32,6 +39,10 @@ class PrintRun
     when :rejected then fail!(:print_rejected)
     else check_again
     end
+  end
+
+  stage def report
+    post(Printed.new(line_item_id: @line_item_id, vendor: @vendor), to: @report_to || error!(:nowhere_to_report))
   end
 
   def check_again

@@ -34,6 +34,18 @@ RSpec.describe "Orders" do
       expect(response.body).to include("Your zines are being printed.")
     end
 
+    it "counts the titles printed while the others are at the printer" do
+      misprint = create_zine(title: "Misprint", page_count: 10)
+
+      post orders_path, params: { order: order_params[:order].merge(quantities: { zine.id => 1, misprint.id => 1 }) }
+      work_off_due_jobs
+      travel PrintVendor.turnaround + 1.second
+      work_off_due_jobs
+      follow_redirect!
+
+      expect(response.body).to include("Your zines are being printed. 1 of 2 titles are done.")
+    end
+
     it "shows the order at the printer while the second vendor prints it" do
       zine.update!(page_count: 10)
 
