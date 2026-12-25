@@ -2,7 +2,8 @@ class OrdersController < ApplicationController
   FAILURES = {
     card_declined: "The card was declined",
     print_rejected: "Our print vendors rejected the job",
-    print_overdue: "Printing took too long"
+    print_overdue: "Printing took too long",
+    parcel_short: "A copy was missing from the parcel"
   }.freeze
 
   def new
@@ -74,6 +75,7 @@ class OrdersController < ApplicationController
   def fulfillment_message(order, fulfillment)
     if fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
     elsif fulfillment.at?(:print) then "Your zines are being printed. #{order.titles_printed} of #{order.line_items.size} titles are done."
+    elsif fulfillment.at?(:check_quality) then "Your zines are printed and are being checked."
     else "Your zines are printed and waiting for a shipping label."
     end
   end

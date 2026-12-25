@@ -36,7 +36,8 @@ The status page shows the order as it moves along; reload it to see progress:
 2. The print jobs are checked every 30 seconds. With a 10 second turnaround
    the first check finds them done. While some titles are still at the
    printer the page counts the ones that are done.
-3. A shipping label is bought and the order is shipped, with a tracking number.
+3. The parcel is weighed. A shipping label is bought for that weight and the
+   order is shipped, with a tracking number.
 
 Emails are written to `tmp/mails/`.
 
@@ -63,5 +64,6 @@ again; it is 30 when not set.
 | An outage at the first print vendor     | `PrintVendor.simulate_outage(calls: 1)` in `bin/rails console`      |
 | An outage the first vendor stays in     | `PrintVendor.simulate_outage(calls: 5)`                             |
 | A job rejected after the vendor took it | `PrintVendor.reject(PrintVendor.jobs.last.reference)`               |
+| A parcel with a copy missing            | `PackingScale.simulate_missing_copy` before the titles are printed  |
 | A rate limit the fulfillment rides out  | `ShippingCarrier.simulate_rate_limit(calls: 3)`                     |
 | A rate limit that snags the fulfillment | `ShippingCarrier.simulate_rate_limit(calls: 4)`                     |

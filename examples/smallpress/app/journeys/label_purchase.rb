@@ -5,15 +5,16 @@ class LabelPurchase
 
   attr_reader :label
 
-  def initialize(order_id:)
+  def initialize(order_id:, weight_grams:)
     @order_id = order_id
+    @weight_grams = weight_grams
   end
 
   private
 
   stage def buy
     order = self.order
-    buy_label(order_id: @order_id, to: order.customer.shipping_address, weight_grams: order.weight_grams, idempotency_key: order.reference)
+    buy_label(order_id: @order_id, to: order.customer.shipping_address, weight_grams: @weight_grams, idempotency_key: order.reference)
     @label = need(:bought_label, order.reference) or error!(:label_not_found)
   end
 
