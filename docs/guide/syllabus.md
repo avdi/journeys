@@ -48,7 +48,9 @@ the legacy code forces first; the from-scratch track follows the table.
 | 19 | Mail | handles; `post`; `receive`; `matching:`; who claims what | print runs report progress to the packing desk |
 | 20 | Succession | `relay`; fresh log, linked ledger | `Checkout` hands on to `Fulfillment` |
 | 21 | Listeners and telemetry | the events; a listener; `Journeys::Telemetry` | a progress log and a live status feed |
-| 22 | Guardrails | `charter`; strict diagnostics; the sweep; the `Journey/*` cops | holding `Fulfillment` to its declarations |
+| 22 | Guardrails: the cops | the nine `Journey/*` cops, on the app's own code and specs; turning them on in `.rubocop.yml` | a stage that reads `Time.now`; an enactment that reads the world; `travel_to` in a journey example |
+| 22a | Guardrails: diagnostics at run time | the postures `production`, `guarded`, `development`, `strict`; each diagnostic (`no_shadowed_needs`, `undeclared_edges`, `need_reasked`, `effect_wrote_state`, `unheld_waiting_child`, `step_cap`); warn against raise; setting a posture at boot and per outfit | a parent that rebuilds a waiting `PrintRun` on each wake; an effect that sets an instance variable |
+| 22b | Guardrails: the charter and the sweep | `charter` and its axes; the refusals a chartered journey makes; the sweep's findings in the spec run | a misspelt enactment name; a declared need no example answers |
 | 23 | Faults and crashes in specs | `fail_at`; `crash_in` and `resume`; refused writes | prove the card is charged once across a crash |
 | 24 | Changing a journey with runs in flight | renaming and reordering stages; `snapshot_version` and `snapshot_upcast` | add a quality-check stage |
 | 25 | Decomposition | the seam finder; extracting an excursion; what stays a plain object | move shipping out of `Fulfillment` |
@@ -106,6 +108,20 @@ The rules:
 | `travelog` | `given` and `provide` in each example | several examples start from the same place |
 | the app's own module | the same declarations in two journeys | a third journey would repeat them |
 | `charter` | declarations that nothing enforces | an undeclared name should be refused |
+
+## Teaching a guardrail
+
+Each guardrail is taught in four steps, in this order:
+
+1. **The antipattern.** Code a reasonable person writes in Smallpress, and
+   the harm it does or will do.
+2. **The guardrail fires.** The offence, warning or error as the tool prints
+   it, copied from a real run.
+3. **Why.** What the gem cannot promise while the code stands.
+4. **The rewrite.** The same stage with the guardrail quiet.
+
+The antipattern is real code at an intermediate step, run before it is
+printed, as an inline step is.
 
 ## Diagrams
 
