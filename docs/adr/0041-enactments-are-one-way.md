@@ -68,6 +68,14 @@ an enactment is the call nothing comes back from.
   and every later ask snags rather than repeating it. The snag cannot clear itself, so
   a journey that must not retry it forever ends the run with `fail_on`.
 
+> **Amended 2026-12-25:** a stage may ask a `transact` its class does not declare,
+> inline: `transact(:charge_card, as: Symbol, amount_cents:) {|amount_cents:| … }`.
+> The ask is its own declaration. It has no docket, so it is addressed by the name
+> alone; its `as:` is judged by the same floor, where the stage asks it and not when
+> the class loads, and a refused type is a `StageError`. Only `as:` is read inline,
+> since `to:` is a common payload keyword. A charter refuses it as it refuses any
+> undeclared enactment, so review still reads every `as:` a chartered journey holds.
+
 > **Amended 2026-10-22:** a `transact` answers with a **receipt**, and declares its
 > inputs as an enactment does. This supersedes the transact bullet above on its
 > vocabulary and on why a receipt is small; the persistence-boundary rules it
