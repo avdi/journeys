@@ -1,0 +1,33 @@
+<%- refactoring, from_scratch, advanced = %w[refactoring from-scratch advanced].map { |key| site.parts.find { it.key == key } } -%>
+<%- card = lambda do |part, text| -%>
+  <li class="luggage-label">
+    <h3><% if part.written? %><a href="<%= part.url %>"><%= h(part.title) %></a><% else %><%= h(part.title) %><% end %></h3>
+    <p><%= text %><%= " Not yet written." unless part.written? %></p>
+  </li>
+<%- end -%>
+<section class="intro">
+  <h1>Journeys</h1>
+  <p>Journeys is a Ruby library for writing a multi-step process as one class, called a journey. The stages of a journey run in order. A run can be saved, resumed, retried and tested.</p>
+</section>
+<%= artwork("route-map.svg") %>
+<section aria-labelledby="start">
+  <h2 id="start">Two ways to start</h2>
+  <ul class="luggage-labels">
+<%- card.call(refactoring, "Start from a Rails app built with models, service objects and jobs, and move its order process into journeys one chapter at a time.") -%>
+<%- card.call(from_scratch, "Build the same app with journeys from the first commit.") -%>
+  </ul>
+  <h2>Then</h2>
+  <ul class="luggage-labels">
+<%- card.call(advanced, "Both tracks arrive at the same code. The advanced topics continue from there.") -%>
+  </ul>
+</section>
+<section aria-labelledby="reference">
+  <h2 id="reference">Reference</h2>
+  <ul class="itinerary">
+    <li><a href="guide/index.html"><span class="stop">&bull;</span> <span>Guide: all parts and chapters</span></a></li>
+    <li><a href="api/index.html"><span class="stop">&bull;</span> <span>API documentation</span></a></li>
+    <li><a href="glossary.html"><span class="stop">&bull;</span> <span>Glossary</span></a></li>
+    <li><a href="adr/index.html"><span class="stop">&bull;</span> <span>Architecture decision records</span></a></li>
+    <li><a href="<%= REPO_URL %>"><span class="stop">&bull;</span> <span>Source on GitHub</span></a></li>
+  </ul>
+</section>

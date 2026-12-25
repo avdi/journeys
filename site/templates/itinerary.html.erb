@@ -1,0 +1,8 @@
+<ol class="itinerary">
+<%- if part.index -%>
+  <li><a href="<%= root %><%= part.url %>"<%= ' aria-current="page"' if current == part.url %>><span class="stop">&bull;</span> <span>Overview</span></a></li>
+<%- end -%>
+<%- part.chapters.each do |chapter| -%>
+  <li><a href="<%= root %><%= chapter.url %>"<%= ' aria-current="page"' if current == chapter.url %>><span class="stop"><%= chapter.number %></span> <span><%= h(chapter.short_title) %></span></a></li>
+<%- end -%>
+</ol>

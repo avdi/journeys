@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# script-stance: portable
+#
+# Builds the documentation site, and serves it for a look in a browser.
+#
+#   script/site build          docs/ and lib/ become tmp/site, API docs under tmp/site/api
+#   script/site serve [PORT]   build, then serve at http://localhost:PORT/journeys/ (default 4000)
+#
+# The site's own gems are in site/Gemfile and are installed on first use.
+# `script/exec script/site build` builds in the devcontainer. The container
+# publishes no port for this, so run `serve` where the browser is.
+#
+# SITE_DOCS, SITE_OUT and SITE_BASE_PATH name another docs directory, output
+# directory (default tmp/site) and base path (default /journeys).
+
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+readonly root
+export BUNDLE_GEMFILE=$root/site/Gemfile
+cd "$root"
+
+build() {
+  bundle check >/dev/null 2>&1 || bundle install
+  bundle exec ruby site/build.rb
+}
+
+serve() {
+  local port=${1:-4000} base=${SITE_BASE_PATH:-/journeys}
+  echo "script/site: http://localhost:$port${base%/}/"
+  exec bundle exec ruby -rwebrick -e '
+    server = WEBrick::HTTPServer.new(Port: Integer(ARGV[2]))
+    server.mount(ARGV[1], WEBrick::HTTPServlet::FileHandler, ARGV[0])
+    trap("INT") { server.shutdown }
+    server.start
+  ' "${SITE_OUT:-tmp/site}" "${base%/}/" "$port"
+}
+
+case ${1:-build} in
+  build) build ;;
+  serve) build && serve "${2:-}" ;;
+  *)
+    echo "usage: script/site [build | serve [PORT]]" >&2
+    exit 64
+    ;;
+esac
