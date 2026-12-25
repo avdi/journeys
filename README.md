@@ -1,48 +1,89 @@
 # Journeys
 
-A Journey is a noun-ified process object: a class whose instance owns one
-specific run of a multi-step, non-transactional task — the kind that calls paid
-APIs, waits on the world, half-finishes, and gets retried.
+Journeys is a Ruby library for writing a multi-step process as one class. The
+class is a journey. Its stages run in order. One instance is one run of the
+process, and a run can be saved, resumed after a wait or a crash, retried, and
+tested stage by stage.
+
+It is meant for work that is not one transaction: work that calls paid
+services, waits on the outside world, can stop half way, and is tried again.
 
 ```ruby
 require "journeys"
 
-class EpisodeImport
+class Fulfillment
   include Journeys::Journey
 
-  stage def fetch_audio = @audio = "episode-12.mp3"
-  stage def transcribe  = @transcript = "Transcript of #{@audio}"
+  stage def charge = @charge_id = "ch_1"
+  stage def print  = @job_id = "pj_1"
+  stage def ship   = @tracking_number = "1Z999"
 end
 
-import = EpisodeImport.new
-import.traverse
-import.journey_succeeded? # => true
+run = Fulfillment.new
+run.traverse(to: :ship)
+run.at?(:ship)      # => true
+run.past?(:charge)  # => true
+run.traverse
+run.succeeded?      # => true
 ```
 
-- [Why, and what it looks like](docs/README.md)
-- [Guide](docs/guide/README.md), one feature at a time
-- [Decisions](docs/adr/README.md)
+## Learning it
+
+The guide builds one application, a print-on-demand zine shop called
+Smallpress, by two routes. Both end with the same code.
+
+- [Refactoring a Rails app to Journeys](docs/guide/refactoring/README.md)
+  starts from an app made of ActiveRecord models, service objects and jobs,
+  and moves its order process into journeys one chapter at a time.
+- [Journeys from scratch](docs/guide/from-scratch/README.md) builds the same
+  shop with journeys from the first line of process code.
+- [Advanced topics](docs/guide/advanced/README.md) continues from the finished
+  app of either route.
+
+The guide is also published, with the API documentation, at
+<https://avdi.github.io/journeys/>.
+
+Reference:
+
+- [Syllabus](docs/guide/syllabus.md): every feature, in teaching order
 - [Glossary](docs/glossary.md)
+- [Decisions](docs/adr/README.md): the architecture decision records the code cites
+
+## The example apps
+
+| Directory | What it is |
+|---|---|
+| `examples/smallpress-services` | The service-object app the refactoring route starts from. It is not changed. |
+| `examples/smallpress` | The same app, refactored. Tags `refactor-00` to `refactor-09` mark each chapter; the advanced chapters continue here. |
+| `examples/smallpress-greenfield` | The shop built from scratch. Tags `scratch-00` to `scratch-10` mark each chapter. |
+
+Each is a Rails app with its own suite:
+
+```sh
+cd examples/smallpress
+../../script/exec bin/rails db:prepare
+../../script/exec bundle exec rspec
+```
 
 ## Parts
 
 | Require | What it brings |
 |---|---|
 | `journeys` | `Journeys::Journey`, durable journeys, `Journeys::Archetype`, `Journeys::Telemetry` |
+| `journeys/active_record_haven` | a haven that keeps durable runs in ActiveRecord tables |
+| `journeys/active_job` | `Journeys::JourneyJob` and a launch strategy that drives runs from ActiveJob |
 | `journeys/test_bench` | `Journeys::Journey::TestBench`, a plain-Ruby harness |
 | `journeys/rspec` | `type: :journey` groups, verbs and matchers over the test bench |
 | `rubocop/cop/journey/*` | the `Journey/*` cops |
 
-A host names where telemetry goes:
-
-```ruby
-Journeys::Telemetry.adapter_source = -> { MyApp.telemetry }
-Journeys::Telemetry.error_reporter_source = -> { MyApp.error_reporter }
-```
-
 ## Development
 
+`script/exec` runs a command in the project's environment: the devcontainer
+when Docker is present, the local Ruby otherwise.
+
 ```sh
-bundle install
-bundle exec rspec
+script/exec bundle exec rspec        # the gem's suite
+script/check-doc-snippets            # the guide's code samples match the example apps
+script/check-doc-diagrams            # every Mermaid diagram in the guide renders
+script/exec script/site build        # the website, into tmp/site
 ```
