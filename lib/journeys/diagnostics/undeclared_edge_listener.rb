@@ -36,7 +36,8 @@ module Journeys
         def off_manifest(journey, key)
           "#{Journey.class_label(journey.class)} handed over " \
             "#{key.inspect}, which its class never declares — a manifest is " \
-            "worth having only when it is complete"
+            "worth having only when it is complete; declare it with " \
+            "`enact def #{key}!` or `transact def #{key}!`"
         end
       end
     end

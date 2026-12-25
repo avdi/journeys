@@ -473,7 +473,7 @@ Against the stage above, the bench refuses the example:
 
 ```
 Journeys::Journey::Diagnostics::Complaint:
-  Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete
+  Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def charge_card!` or `transact def charge_card!`
 ```
 
 The class declares one effect, `request_printing`. The bench reads the

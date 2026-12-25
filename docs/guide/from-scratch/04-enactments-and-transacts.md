@@ -285,7 +285,7 @@ refused:
 
 ```
 Journeys::Journey::Diagnostics::Complaint:
-  Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete
+  Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def charge_card!` or `transact def charge_card!`
 ```
 
 `transact def` declares the effect, as `enact def` does.
