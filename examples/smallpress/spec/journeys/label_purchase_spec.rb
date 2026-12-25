@@ -1,6 +1,6 @@
 RSpec.describe LabelPurchase, type: :journey do
   provide(:order) { create_order }
-  given { { order_id: order.id } }
+  given { { order_id: order.id, weight_grams: 90 } }
 
   let(:purchased_label) { ShippingCarrier::PurchasedLabel.new(id: "lbl_123", tracking_number: "1ZTRACK") }
 
@@ -16,7 +16,7 @@ RSpec.describe LabelPurchase, type: :journey do
     run = walk(:buy, expect: :arrive)
 
     expect(run).to have_enacted(:buy_label).with(
-      order_id: order.id, to: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference
+      order_id: order.id, to: order.customer.shipping_address, weight_grams: 90, idempotency_key: order.reference
     )
   end
 
@@ -44,7 +44,7 @@ RSpec.describe LabelPurchase, type: :journey do
       run = walk(:buy)
 
       expect(run).to have_enacted(:buy_label).with(
-        order_id: order.id, to: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference
+        order_id: order.id, to: order.customer.shipping_address, weight_grams: 90, idempotency_key: order.reference
       )
     end
   end
@@ -58,14 +58,14 @@ RSpec.describe LabelPurchase, type: :journey do
       walk(:buy)
 
       expect(ShippingCarrier::Label.sole)
-        .to have_attributes(recipient: order.customer.shipping_address, weight_grams: 96, idempotency_key: order.reference)
+        .to have_attributes(recipient: order.customer.shipping_address, weight_grams: 90, idempotency_key: order.reference)
     end
   end
 
   passthrough :bought_label do
     accompany(:carrier) { ShippingCarrier }
 
-    let!(:label) { ShippingCarrier.buy_label(to: "anywhere", weight_grams: 96, idempotency_key: order.reference) }
+    let!(:label) { ShippingCarrier.buy_label(to: "anywhere", weight_grams: 90, idempotency_key: order.reference) }
 
     it "reads the label back from the carrier by the order's reference" do
       provide buy_label: :bought

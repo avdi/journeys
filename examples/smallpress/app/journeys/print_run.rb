@@ -4,8 +4,14 @@ class PrintRun
   ALLOWANCE = 2.hours
   VENDORS = { "staple-and-fold" => PrintVendor, "perfect-bound-press" => PerfectBoundPress }.freeze
 
-  snapshot :line_item_id, :vendor, :job_id, requested_at: Time
+  snapshot :line_item_id, :vendor, :job_id, due_at: Time
   snapshot report_to: { persist: false }
+
+  snapshot_version 2
+  snapshot_upcast(from: 1, to: 2) do |members|
+    requested_at = Time.iso8601(members.fetch(:requested_at))
+    members.except(:requested_at).merge(due_at: (requested_at + ALLOWANCE).iso8601(9))
+  end
 
   fail_on PrintVendor::Rejected, reason: :print_rejected
 
@@ -28,7 +34,7 @@ class PrintRun
     item = need(:line_item, @line_item_id)
     submit_print_job(line_item_id: @line_item_id, order_reference: item.order.reference, items: [ item.print_item ], idempotency_key: item.reference)
     @job_id = need(:print_job_id, item.reference) or error!(:print_job_not_found)
-    @requested_at = time_print_requested
+    @due_at = time_print_requested + ALLOWANCE
   end
 
   stage def await_print
@@ -46,7 +52,7 @@ class PrintRun
   end
 
   def check_again
-    fail!(:print_overdue) if time_print_checked - @requested_at > ALLOWANCE
+    fail!(:print_overdue) if time_print_checked > @due_at
     stage :await_print
   end
 
