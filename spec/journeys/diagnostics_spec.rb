@@ -87,7 +87,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
     it "holds the diagnostics the postures are built from" do
       expect(diagnostics.registry.keys).to contain_exactly(
         :step_cap, :no_shadowed_needs, :undeclared_edges, :need_reasked,
-        :effect_wrote_state, :snapshot_round_trip, :unheld_waiting_child
+        :effect_wrote_state, :snapshot_round_trip, :unheld_waiting_child, :unheld_state
       )
     end
 
@@ -122,6 +122,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
           Journeys::Journey::Diagnostics::ShadowedNeedListener,
           Journeys::Journey::Diagnostics::NeedReaskedListener,
           Journeys::Journey::Diagnostics::UnheldWaitingChildListener,
+          Journeys::Journey::Diagnostics::UnheldStateListener,
           diagnostics.registry.fetch(:effect_wrote_state)
         )
     end
@@ -138,7 +139,8 @@ RSpec.describe Journeys::Journey::Diagnostics do
           Journeys::Journey::Diagnostics::ShadowedNeedListener,
           Journeys::Journey::Diagnostics::UndeclaredEdgeListener,
           Journeys::Journey::Diagnostics::NeedReaskedListener,
-          Journeys::Journey::Diagnostics::UnheldWaitingChildListener
+          Journeys::Journey::Diagnostics::UnheldWaitingChildListener,
+          Journeys::Journey::Diagnostics::UnheldStateListener
         )
     end
 
@@ -515,7 +517,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
         .with(diagnostics: :development)
 
       expect(derived.listeners.first).to equal(watcher)
-      expect(derived.listeners.size).to eq(5)
+      expect(derived.listeners.size).to eq(6)
     end
 
     it "attaches nothing for a posture the outfit already wears" do

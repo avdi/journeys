@@ -7,6 +7,7 @@ require "journeys/diagnostics/need_reasked_listener"
 require "journeys/diagnostics/shadowed_need_listener"
 require "journeys/diagnostics/undeclared_edge_listener"
 require "journeys/diagnostics/unheld_waiting_child_listener"
+require "journeys/diagnostics/unheld_state_listener"
 
 module Journeys
   module Journey
@@ -142,6 +143,7 @@ module Journeys
       register :need_reasked,      NeedReaskedListener
       register :effect_wrote_state, EffectWroteStateListener
       register :unheld_waiting_child, UnheldWaitingChildListener
+      register :unheld_state, UnheldStateListener
 
       # Production checks nothing: a diagnostic costs an event handler on every
       # resolution and every handover, and says nothing an operator can act on.
@@ -155,13 +157,14 @@ module Journeys
       # per action, and not `step_cap`: worn on the process-wide outfit, its
       # count would be the whole process's stage attempts rather than one
       # run's, and a long mail loop is a legitimate production shape anyway.
-      posture :guarded, %i[no_shadowed_needs undeclared_edges need_reasked unheld_waiting_child],
+      posture :guarded, %i[no_shadowed_needs undeclared_edges need_reasked unheld_waiting_child unheld_state],
               mode: :tally
 
       # Development gets the ones an author can fix in the file they are looking
       # at, and gets them as warnings, because a dev boot is not a place to stop
       # the world over a shadowed default.
-      posture :development, %i[no_shadowed_needs need_reasked effect_wrote_state unheld_waiting_child],
+      posture :development,
+              %i[no_shadowed_needs need_reasked effect_wrote_state unheld_waiting_child unheld_state],
               mode: :warn
 
       # Strict is the harness's posture: everything on the registry, raising,
