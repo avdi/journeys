@@ -61,4 +61,4 @@ the process — "the import Bob Smith started at 8:20 AM."
 > Where a class below the floor goes (a value, a function, a pluggable policy) and the
 > tells that a class above it is a procedure in class clothing are
 > [ADR-0042](0042-a-journey-is-the-object-for-a-process.md), taught in
-> [chapter 18 of the guide](../guide/18-where-behaviour-goes.md).
+> [chapter 13 of the guide's advanced part](../guide/advanced/13-decomposition.md#what-stays-a-plain-object).

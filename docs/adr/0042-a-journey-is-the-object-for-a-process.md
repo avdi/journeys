@@ -85,7 +85,7 @@ guidance on decomposed procedures says how.
 
 ## Consequences
 
-- [Chapter 18 of the guide](../guide/18-where-behaviour-goes.md) teaches these rules with
+- [Chapter 13 of the guide's advanced part](../guide/advanced/13-decomposition.md#what-stays-a-plain-object) teaches these rules with
   examples from this repository, and gives the reviewer's checklist.
 - `spec/lint/no_new_service_objects_spec.rb` flags the mechanical shapes. It exempts a
   method object by counting private helpers, and holds the existing service objects on a

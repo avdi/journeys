@@ -7,7 +7,7 @@ require "journeys/seam_finder/seam"
 module Journeys
   module Journey
     # Advice on whether a run of consecutive stages is a chapter worth moving
-    # into an excursion of its own ([guide chapter 19]), read off the
+    # into an excursion of its own (docs/guide/advanced/13-decomposition.md), read off the
     # journey's source without driving it. Never lint: a long journey may be
     # long (ADR-0036).
     #

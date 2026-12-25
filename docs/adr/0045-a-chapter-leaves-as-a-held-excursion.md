@@ -50,7 +50,7 @@ ordinary change with its specs, and stored runs are drained, not translated.**
 
 0. **Pick the chapter.** `bundle exec rake "app:journeys:seams[Klass,first..last]"` reports a
    window's inputs, product, locals, what it reaches, and its blockers
-   ([the seam finder](../seam-finder.md)). It's advice, never lint.
+   ([the seam finder](../guide/advanced/13-decomposition.md#the-seam-finder)). It's advice, never lint.
 1. **Clear what the move can't carry**, inside the one journey: a diversion to a stage
    outside the window, an ivar written both inside and outside it, and an ending the
    parent would have to interpret ([ADR-0014](0014-a-childs-trouble-is-the-owners-to-interpret.md)).

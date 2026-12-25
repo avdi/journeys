@@ -8,7 +8,7 @@
 > leaves its journey as a child held by value, with what that ADR leaves unbuilt: a
 > declaration for the hold, and the two rungs above it, where the child gets an identity
 > of its own and then a table of its own. The guide page is
-> [chapter 19, Extracting an excursion](../guide/19-extracting-an-excursion.md).
+> [chapter 13 of the advanced part, Moving the chapter](../guide/advanced/13-decomposition.md#moving-the-chapter).
 
 ## Context
 

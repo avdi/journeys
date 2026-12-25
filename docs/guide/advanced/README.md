@@ -23,3 +23,4 @@ checks each one against the repository.
 10. [Guardrails: the charter and the sweep](10-guardrails-charter-and-sweep.md)
 11. [Faults and crashes in specs](11-faults-and-crashes-in-specs.md)
 12. [Changing a journey with runs in flight](12-changing-a-journey-with-runs-in-flight.md)
+13. [Decomposition](13-decomposition.md)

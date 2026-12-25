@@ -318,7 +318,7 @@ Everything below rests on two decisions, in this order.
   [ADR-0045](adr/0045-a-chapter-leaves-as-a-held-excursion.md)
 - **Seam finder** — `Journeys::Journey::SeamFinder`, which reads a window of a journey's stages
   for its inputs, product and the blockers to moving it into a child. Advice, never
-  lint. [The seam finder](seam-finder.md)
+  lint. [The seam finder](guide/advanced/13-decomposition.md#the-seam-finder)
 - **Guide** — middleware for a single excursion: a journey wrapping another journey,
   built from a maker, engaged by an unclaimed keyword (`retries: 3`). Governs the
   excursion that engaged it and nothing below. [ADR-0015](adr/0015-guides.md)
@@ -746,7 +746,7 @@ full argument.
 
 The vocabulary for deciding which concept a piece of behaviour belongs to, and what kind
 of object models it: a journey for a process concept, a value or other plain object for
-the rest. Taught in [chapter 18](guide/18-where-behaviour-goes.md).
+the rest. Taught in [chapter 13 of the advanced part](guide/advanced/13-decomposition.md#what-stays-a-plain-object).
 
 - **Concept extraction** — making a thing that can be named and explained alone into a
   class whose instance *is* that thing, constructed and then used (`PrivacyDigest.new(value)`

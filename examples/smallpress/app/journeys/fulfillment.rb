@@ -4,9 +4,8 @@ class Fulfillment
   FIRST_VENDOR = "staple-and-fold"
   SECOND_VENDOR = "perfect-bound-press"
   OUTAGES_ALLOWED = 2
-  LABEL_RETRIES = { reason: :rate_limited, times: 3 }.freeze
 
-  snapshot :print_outages, :parcel_weight_grams, print_runs: [ PrintRun ], print_tally: PrintTally
+  snapshot :print_outages, print_runs: [ PrintRun ], print_tally: PrintTally, shipment: Shipment
 
   def cancellable? = !over?
 
@@ -55,34 +54,21 @@ class Fulfillment
     fail!(reason)
   end
 
-  stage def check_quality
-    @parcel_weight_grams = weight_on_the_scale
-    call_off(:parcel_short) if @parcel_weight_grams < order.weight_grams
-  end
+  diversion def check_quality = stage(:ship)
 
   stage def ship
-    return stage(:check_quality) unless @parcel_weight_grams
-
-    label = excurse(LabelPurchase, order_id:, weight_grams: @parcel_weight_grams, retry_on: LABEL_RETRIES).label
-    record_shipment(order_id:, label_id: label.id, tracking_number: label.tracking_number, shipped_at: time_shipped)
-  rescue ChildFailed => failure
-    error!(failure.reason)
+    case excurse(@shipment ||= Shipment.new(order_id:), on_error: :return)
+    in Trouble(failed: true, reason:) then call_off(reason)
+    in Trouble(child:) then error!(child.error)
+    in Shipment then nil
+    end
   end
 
   docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
   stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
 
-  need(:weight_on_the_scale) { scale.weigh(order_id) }
-  need(:time_shipped, default_of: :now)
-
-  companion(:scale, queries: %i[weigh]) { PackingScale }
   companion(:mailer, commands: %i[shipped]) { OrderMailer }
   companion(:cancellations, commands: %i[start]) { Cancellation }
-
-  docket given: { label_id: String, tracking_number: String, shipped_at: Time }
-  enact def record_shipment!(order_id:, label_id:, tracking_number:, shipped_at:)
-    orders.find(order_id).record_shipment(label_id:, tracking_number:, shipped_at:)
-  end
 
   docket unique_by: :order_id
   enact def start_cancellation!(order_id:) = cancellations.start(order_id:)
