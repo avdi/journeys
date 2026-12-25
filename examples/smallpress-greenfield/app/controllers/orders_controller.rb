@@ -1,4 +1,7 @@
 class OrdersController < ApplicationController
+  CHARGE_ATTEMPTS = 3
+  FAILURES = { card_declined: "The card was declined" }.freeze
+
   def new
     @order = Order.new(card_token: "tok_visa")
     load_form_options
@@ -12,8 +15,8 @@ class OrdersController < ApplicationController
     ).call
 
     if @order.persisted?
-      Fulfillment.new(@order).traverse!
-      redirect_to @order
+      fulfillment = drive(Fulfillment.new(@order))
+      redirect_to @order, alert: trouble_with(fulfillment)
     else
       load_form_options
       render :new, status: :unprocessable_content
@@ -34,6 +37,17 @@ class OrdersController < ApplicationController
   def load_form_options
     @customers = Customer.order(:name)
     @zines = Zine.order(:title)
+  end
+
+  def drive(run)
+    CHARGE_ATTEMPTS.times { break unless run.traverse.snagged? }
+    run
+  end
+
+  def trouble_with(fulfillment)
+    if fulfillment.failed? then FAILURES.fetch(fulfillment.error)
+    elsif fulfillment.snagged? then fulfillment.error.message
+    end
   end
 
   def status_message(order)
