@@ -13,3 +13,4 @@ checks each one against the repository.
 
 0. [The app as it stands](00-the-app-as-it-stands.md)
 1. [Name the process](01-name-the-process.md)
+2. [Outcomes](02-outcomes.md)

@@ -32,6 +32,13 @@ RSpec.describe "Orders" do
       expect(response.body).to include("Something went wrong with your order: The card was declined")
     end
 
+    it "charges a card whose first two attempts time out" do
+      post orders_path, params: order_params(card_token: "tok_flaky")
+
+      expect(Order.last.status).to eq("paid")
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
     it "asks again when no zines were chosen" do
       post orders_path, params: order_params(quantity: 0)
 
