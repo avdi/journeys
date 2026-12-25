@@ -24,26 +24,40 @@ module Journeys
     # a wait with a deadline is booked for it. A snag raises, so the queue's
     # own retry is what drives the run again; a declared failure is at rest,
     # and its row says why.
+    #
+    # A run that relayed (ADR-0016) is over, and the drive went on to its
+    # successor. What is left to do is the successor's, under its own name: a
+    # job for the predecessor would find it over and stop.
     def perform(journey_class_name, journey_id)
       journey = journey_class_name.constantize.find(journey_id)
       return if journey.over?
 
       journey.traverse(wait: false)
-      settle(journey.journey_last)
+      last = journey.journey_last
+      last.equal?(journey) ? settle(last) : hand_on(last)
     end
 
     private
 
     def settle(run)
-      return book(run.journey_wait.wake_at) if run.journey_waiting?
+      return book(run) if run.journey_waiting?
 
       run.journey_raise_error if run.journey_snagged?
     end
 
     # A wait with no deadline — mail, say — is resumed by whoever launches the
     # run again.
-    def book(wake_at)
-      self.class.set(wait_until: wake_at).perform_later(*arguments) if wake_at
+    def book(run)
+      wake_at = run.journey_wait.wake_at
+      self.class.set(wait_until: wake_at).perform_later(run.class.name, run.id) if wake_at
+    end
+
+    # A snagged successor is given a job of its own at once: this job's retry
+    # would ask for the predecessor again.
+    def hand_on(successor)
+      return book(successor) if successor.journey_waiting?
+
+      self.class.perform_later(successor.class.name, successor.id) if successor.journey_snagged?
     end
   end
 
