@@ -26,7 +26,7 @@ RSpec.describe "Orders" do
       expect(response.body).to include("We are processing your payment.")
     end
 
-    it "shows the order at the printer once the fulfillment has charged the card" do
+    it "shows the order at the printer once the checkout has handed it over" do
       post orders_path, params: order_params
       work_off_due_jobs
       follow_redirect!
@@ -84,7 +84,7 @@ RSpec.describe "Orders" do
       expect(response.body).to include("We are processing your payment.")
 
       2.times { perform_enqueued_jobs }
-      expect(Fulfillment.for_order(Order.last)).to be_past_charge
+      expect(Checkout.for_order(Order.last)).to be_succeeded
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
 

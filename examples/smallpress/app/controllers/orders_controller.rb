@@ -27,15 +27,15 @@ class OrdersController < ApplicationController
 
   def show
     @order = Order.find(params[:id])
-    @fulfillment = Fulfillment.for_order(@order)
+    @run = run_for(@order)
     @cancellation = Cancellation.for_order(@order)
-    @status_message = status_message(@order, @fulfillment, @cancellation)
+    @status_message = status_message(@order, @run, @cancellation)
   end
 
   def cancel
     order = Order.find(params[:id])
 
-    if Fulfillment.for_order(order).cancellable?
+    if run_for(order).cancellable?
       Cancellation.start(order_id: order.id)
       redirect_to order, notice: "Your order is being cancelled."
     else
@@ -54,15 +54,26 @@ class OrdersController < ApplicationController
     @zines = Zine.order(:title)
   end
 
-  def status_message(order, fulfillment, cancellation)
-    if FAILURES.key?(fulfillment.error) then failure_message(fulfillment.error, refunded: cancellation&.succeeded?)
+  def run_for(order)
+    Fulfillment.for_order(order) || Checkout.for_order(order)
+  end
+
+  def status_message(order, run, cancellation)
+    if FAILURES.key?(run.error) then failure_message(run.error, refunded: cancellation&.succeeded?)
     elsif cancellation then cancellation_message(cancellation)
-    elsif fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
+    elsif run.is_a?(Checkout) then checkout_message(run)
+    else fulfillment_message(order, run)
+    end
+  end
+
+  def checkout_message(checkout)
+    checkout.past?(:charge) ? "Payment received. We are sending your zines to the printer." : "We are processing your payment."
+  end
+
+  def fulfillment_message(order, fulfillment)
+    if fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
     elsif fulfillment.at?(:print) then "Your zines are being printed. #{order.titles_printed} of #{order.line_items.size} titles are done."
-    elsif fulfillment.past?(:print) then "Your zines are printed and waiting for a shipping label."
-    elsif fulfillment.past?(:confirm) then "Your zines are being printed."
-    elsif fulfillment.past?(:charge) then "Payment received. We are sending your zines to the printer."
-    else "We are processing your payment."
+    else "Your zines are printed and waiting for a shipping label."
     end
   end
 

@@ -22,24 +22,25 @@ RSpec.describe PlaceOrder do
     expect(order.line_items.map(&:zine)).to eq([ zine ])
   end
 
-  it "launches a fulfillment for the order" do
+  it "launches a checkout for the order" do
     order = place_order
 
-    run = Fulfillment.for_order(order)
+    run = Checkout.for_order(order)
     expect(run).not_to be_started
-    expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
+    expect(Journeys::JourneyJob).to have_been_enqueued.with("Checkout", run.id)
+    expect(Fulfillment.for_order(order)).to be_nil
   end
 
-  it "hands the fulfillment to another way of starting it, when given one" do
+  it "hands the checkout to another way of starting it, when given one" do
     started = []
 
     order = PlaceOrder.new(customer: customer, card_token: "tok_visa", quantities: { zine.id.to_s => "2" }, start: started.method(:push)).call
 
-    expect(started.sole).to have_attributes(class: Fulfillment, order_id: order.id)
+    expect(started.sole).to have_attributes(class: Checkout, order_id: order.id)
     expect(Journeys::JourneyJob).not_to have_been_enqueued
   end
 
-  it "leaves the charge to the fulfillment" do
+  it "leaves the charge to the checkout" do
     order = place_order
 
     expect(PaymentGateway::Charge.count).to eq(0)
