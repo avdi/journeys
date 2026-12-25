@@ -29,5 +29,6 @@ module Smallpress
     config.autoload_lib(ignore: %w[assets tasks])
 
     config.x.print_vendor.turnaround = 20.minutes
+    config.x.print_run.poll_interval = 30.seconds
   end
 end

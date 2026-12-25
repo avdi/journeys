@@ -1,15 +1,16 @@
 class PlaceOrder
-  def initialize(customer:, card_token:, quantities:)
+  def initialize(customer:, card_token:, quantities:, start: :launch.to_proc)
     @customer = customer
     @card_token = card_token
     @quantities = quantities
+    @start = start
   end
 
   def call
     order = build_order
     return order unless order.save
 
-    Fulfillment.new(order_id: order.id).launch
+    @start.call(Fulfillment.new(order_id: order.id))
     order
   end
 

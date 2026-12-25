@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+# Places an order for the titles named on the command line and fulfills it in
+# this process, waiting through the print runs:
+#
+#   PRINT_TURNAROUND_SECONDS=2 PRINT_POLL_SECONDS=3 bin/fulfill "Moss Atlas" "Misprint"
+require_relative "../config/environment"
+
+abreast = ->(fulfillment) { Journeys::Journey.outfitted(Journeys::Journey.fiber_outfit) { fulfillment.traverse } }
+
+zines = ARGV.map { |title| Zine.find_by!(title:) }
+started = Time.current
+order = PlaceOrder.new(customer: Customer.first!, card_token: "tok_visa", quantities: zines.to_h { |zine| [ zine.id, 1 ] }, start: abreast).call
+
+puts "#{order.reference} #{Fulfillment.for_order(order).stage} after #{(Time.current - started).round(1)} s, tracking #{order.reload.tracking_number}"
+order.line_items.each { |item| puts "  #{item.zine.title}: #{item.print_vendor}" }

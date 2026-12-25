@@ -1,7 +1,6 @@
 class PrintRun
   include Smallpress::Journeying
 
-  POLL_INTERVAL = 30.seconds
   ALLOWANCE = 2.hours
   VENDORS = { "staple-and-fold" => PrintVendor, "perfect-bound-press" => PerfectBoundPress }.freeze
 
@@ -26,7 +25,7 @@ class PrintRun
   end
 
   stage def await_print
-    wait for: POLL_INTERVAL
+    wait for: Rails.configuration.x.print_run.poll_interval
 
     case need(:print_status, @job_id)
     when :done then nil

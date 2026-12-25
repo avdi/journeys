@@ -786,6 +786,90 @@ RSpec.describe Fulfillment, type: :model do
     end
   end
 
+  context "with five titles, driven to its end in one process" do
+    let(:order) { create_order_of(*[ "Moss Atlas", "Night Bus", "Soup", "Tide Tables", "Borrowed Tools" ].map { |title| create_zine(title:) }) }
+    let(:poll_interval) { 0.2.seconds }
+    let(:fiber_outfit) { Journeys::Journey.fiber_outfit }
+
+    around do |example|
+      settings = Rails.configuration.x
+      standing = [ settings.print_run.poll_interval, settings.print_vendor.turnaround ]
+      settings.print_run.poll_interval = poll_interval
+      settings.print_vendor.turnaround = poll_interval / 2
+      example.run
+    ensure
+      settings.print_run.poll_interval, settings.print_vendor.turnaround = standing
+    end
+
+    def seconds_from_first_job_to_last
+      PrintVendor.jobs.maximum(:created_at) - PrintVendor.jobs.minimum(:created_at)
+    end
+
+    it "sends each title when the title before it is printed, under the outfit the app boots with" do
+      run = Fulfillment.new(order_id: order.id).traverse
+
+      expect(run).to be_succeeded
+      expect(seconds_from_first_job_to_last).to be >= 4 * poll_interval
+    end
+
+    it "has every title at the printer within one poll, under the fiber outfit" do
+      run = Journeys::Journey.outfitted(fiber_outfit) { Fulfillment.new(order_id: order.id).traverse }
+
+      expect(run).to be_succeeded
+      expect(seconds_from_first_job_to_last).to be < poll_interval
+    end
+
+    it "takes the fiber kit as keywords of one drive" do
+      run = Fulfillment.new(order_id: order.id).traverse(conveyance: :fiber, concierge: Journeys::Journey::FiberConcierge.new)
+
+      expect(run).to be_succeeded
+      expect(seconds_from_first_job_to_last).to be < poll_interval
+    end
+
+    it "prints, records and ships the same under either outfit" do
+      Fulfillment.new(order_id: order.id).traverse
+      other_order = create_order_of(*order.line_items.map(&:zine))
+      Journeys::Journey.outfitted(fiber_outfit) { Fulfillment.new(order_id: other_order.id).traverse }
+
+      [ order, other_order ].each do |shipped|
+        expect(shipped.line_items.reload.map(&:print_vendor)).to eq([ "staple-and-fold" ] * 5)
+        expect(shipped.reload.tracking_number).to be_present
+      end
+      expect(stored_run.log).to eq(Fulfillment.for_order(other_order).log)
+    end
+
+    it "leaves the ambient outfit as it found it" do
+      standing = Journeys::Journey.ambient_outfit
+
+      Journeys::Journey.outfitted(fiber_outfit) { expect(Journeys::Journey.ambient_outfit).to be(fiber_outfit) }
+
+      expect(Journeys::Journey.ambient_outfit).to be(standing)
+      expect(fiber_outfit.derived_from).to be(standing)
+    end
+
+    it "does not write the party to the row while it waits in the process" do
+      held_at_the_first_poll = nil
+      allow(PrintVendor).to receive(:status).and_wrap_original do |status, job_id|
+        held_at_the_first_poll ||= row.attributes.slice("stage", "print_runs", "wake_at")
+        status.call(job_id)
+      end
+
+      Journeys::Journey.outfitted(fiber_outfit) { Fulfillment.new(order_id: order.id).traverse }
+
+      expect(held_at_the_first_poll).to eq("stage" => "print", "print_runs" => "null", "wake_at" => nil)
+    end
+
+    it "parks in its row at the first wait when a job drives it, whatever the outfit" do
+      Fulfillment.new(order_id: order.id).launch
+
+      Journeys::Journey.outfitted(fiber_outfit) { perform_enqueued_jobs }
+
+      expect(stored_run).to be_waiting
+      expect(held_print_runs.map { |held| held["cursor"] }).to eq([ "await_print" ] * 5)
+      expect(row.wake_at).to be_present
+    end
+  end
+
   context "when the vendor is unavailable" do
     it "snags, is retried, and submits one job" do
       PrintVendor.simulate_outage(calls: 1)
