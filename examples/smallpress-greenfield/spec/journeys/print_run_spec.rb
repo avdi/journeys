@@ -134,6 +134,15 @@ RSpec.describe PrintRun, type: :journey do
 
       continue(expect: :arrive)
     end
+
+    it "snags while the vendor does not show the job" do
+      PrintVendor::Job.delete_all
+      provide submit_print_job: :submitted
+
+      run = walk(:submit, expect: be_snagged)
+
+      expect(run.error).to eq(:print_job_not_found)
+    end
   end
 
   passthrough :print_status do
