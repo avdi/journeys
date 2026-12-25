@@ -119,7 +119,16 @@ module Journeys
         # :reek:FeatureEnvy — a provision's own source and address decide.
         def shadowed_by_example?(provision)
           provision.payload[:source] == :travelog &&
-            asks_of(provision).any? {|ask| ask.rung == :provided }
+            (asks_of(provision).any? {|ask| ask.rung == :provided } || handed_over_on_examples_answer?(provision))
+        end
+
+        # A transact the example answered names the example’s provision on its
+        # handover, which shadows the travelog’s of the same address.
+        def handed_over_on_examples_answer?(provision)
+          crossings(kind: :enactment).any? do |handover|
+            payload = handover.payload
+            payload[:source] == :example && payload[:provision]&.matches_exactly?(provision)
+          end
         end
 
         def asks_of(provision) = crossings(kind: :need, key: provision.exact_key, exact: true)

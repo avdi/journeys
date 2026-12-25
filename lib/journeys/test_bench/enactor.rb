@@ -59,7 +59,7 @@ module Journeys
           faults.strike(effect, at: :before_effect)
           answered = @scout.provisioner.for_transact(effect)
           file(effect, args, kwargs)
-          result = answered.equal?(UNSET) ? run(effect, args, kwargs, action) : answered.value
+          result = answered.equal?(UNSET) ? run(effect, args, kwargs, action) : provided_answer(effect, answered)
           journal_transact(effect, answered)
           landed(effect)
           result
@@ -89,10 +89,19 @@ module Journeys
         # A provided answer names the provision it read, so the bench can
         # account for it as read.
         # :reek:FeatureEnvy — the answer's own rung and provision are what is journaled.
-        def journal_transact(effect, answered)
+        def journal_transact(effect, answered, **extra)
           return journal_enactment(effect, :ran) if answered.equal?(UNSET)
 
-          journal_enactment(effect, answered.rung, provision: answered.provision, source: answered.source)
+          journal_enactment(effect, answered.rung, provision: answered.provision, source: answered.source, **extra)
+        end
+
+        # A provision that raises stood in for an effect that raised: it was
+        # read, so its crossing is journaled on the way out, as `run` does.
+        def provided_answer(effect, answered)
+          answered.value
+        rescue StandardError => escaped
+          journal_transact(effect, answered, escaped: escaped.class)
+          raise
         end
 
         def journal_enactment(effect, rung, **extra)

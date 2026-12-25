@@ -331,6 +331,11 @@ module Journeys
 
       def journey_lodge_in(lodging) = @journey_lodging = lodging
 
+      # Identity is what persistence contributes, so a report, an event and a
+      # refusal all name the stored run a reader can go and look at. An unsaved
+      # run has none to name.
+      def journey_identity = id ? super.merge(journey_id: id) : super
+
       def journey_lodging
         return @journey_lodging if @journey_lodging
 

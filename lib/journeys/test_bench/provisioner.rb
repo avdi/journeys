@@ -20,7 +20,11 @@ module Journeys
         # A transact a provision answered: the answer, the rung, and the
         # provision's own address and source, so the journal can say which
         # was read.
-        TransactAnswered = Data.define(:value, :rung, :provision, :source)
+        # `answer` is called by the enactor once the handover is filed, so a
+        # provision that raises is journaled as the read it was.
+        TransactAnswered = Data.define(:answer, :rung, :provision, :source) do
+          def value = answer.call
+        end
 
         # The scout's own provision sources a transact reads, nearest first,
         # and the rung each journals; the standing registry is read after them.
@@ -101,8 +105,8 @@ module Journeys
         def provision_answering(effect)
           TRANSACT_RUNGS.each do |source, rung|
             match = provided(source, effect) or next
-            value = match.value.answer(effect, journey: @scout.journey)
-            return TransactAnswered.new(value:, rung:, provision: match.address, source:)
+            answer = -> { match.value.answer(effect, journey: @scout.journey) }
+            return TransactAnswered.new(answer:, rung:, provision: match.address, source:)
           end
           registry_answering(effect)
         end
@@ -111,8 +115,8 @@ module Journeys
           registry = @scout.registry
           return unless registry.answers?(effect)
 
-          value = registry.resolve(effect, @scout)
-          TransactAnswered.new(value:, rung: :registry, provision: effect, source: :registry)
+          answer = -> { registry.resolve(effect, @scout) }
+          TransactAnswered.new(answer:, rung: :registry, provision: effect, source: :registry)
         end
 
         def unmet_transact(effect)
@@ -146,10 +150,22 @@ module Journeys
 
         # The crossing names the entry that answered, so the journal can tell
         # which provision an ask read.
+        # A provision that raises was read all the same, so its crossing is
+        # journaled on the way out, naming the class that escaped.
         def resolve_provision(need, match, rung:)
-          value = match.value.answer(need, journey: @scout.journey)
-          @journal.record(kind: :need, key: need, rung:, payload: { value:, provision: match.address })
+          provision = match.address
+          value = answer_of(match, need) do |escaped|
+            @journal.record(kind: :need, key: need, rung:, payload: { provision:, escaped: })
+          end
+          @journal.record(kind: :need, key: need, rung:, payload: { value:, provision: })
           value
+        end
+
+        def answer_of(match, need)
+          match.value.answer(need, journey: @scout.journey)
+        rescue StandardError => escaped
+          yield escaped.class
+          raise
         end
 
         def via_registry(need)
