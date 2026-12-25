@@ -19,3 +19,4 @@ checks each one against the repository.
 6. [Succession](06-succession.md)
 7. [Listeners and telemetry](07-listeners-and-telemetry.md)
 8. [Guardrails: the cops](08-guardrails-the-cops.md)
+9. [Guardrails: diagnostics at run time](09-guardrails-diagnostics.md)
