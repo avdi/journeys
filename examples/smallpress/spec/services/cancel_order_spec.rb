@@ -13,6 +13,21 @@ RSpec.describe CancelOrder do
     end
   end
 
+  it "ends the order's fulfillment, so that nothing is shipped" do
+    order = create_order
+    Fulfillment.new(order_id: order.id).launch
+    work_off_due_jobs
+
+    CancelOrder.new(order.reload).call
+    travel PrintVendor.turnaround + 1.minute
+    work_off_due_jobs
+
+    expect(Fulfillment.for_order(order)).to be_failed
+    expect(Fulfillment.for_order(order).error).to eq(:cancelled)
+    expect(order.reload.status).to eq("cancelled")
+    expect(ShippingCarrier::Label.count).to eq(0)
+  end
+
   it "refunds a paid order" do
     order = create_order(status: "paid", payment_charge_id: "ch_123")
 

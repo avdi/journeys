@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_01_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_01_000001) do
   create_table "customers", force: :cascade do |t|
     t.string "name", null: false
     t.string "email", null: false
@@ -39,6 +39,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_01_000001) do
     t.text "wake_description"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "print_job_id"
+    t.text "print_requested_at"
     t.index ["order_id"], name: "index_fulfillments_on_order_id", unique: true
   end
 
@@ -59,13 +61,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_01_000001) do
     t.string "card_token", null: false
     t.integer "total_cents", default: 0, null: false
     t.string "payment_charge_id"
-    t.string "print_job_id"
     t.string "print_vendor"
-    t.datetime "print_requested_at"
-    t.integer "print_poll_attempts", default: 0, null: false
     t.string "label_id"
     t.string "tracking_number"
-    t.string "failure_reason"
     t.datetime "paid_at"
     t.datetime "shipped_at"
     t.datetime "cancelled_at"

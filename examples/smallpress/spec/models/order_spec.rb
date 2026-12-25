@@ -35,6 +35,22 @@ RSpec.describe Order do
     end
   end
 
+  it "lists its zines for the printer" do
+    order = create_order(zine: create_zine(page_count: 24), quantity: 3)
+
+    expect(order.print_items).to eq([ { title: "Moss Atlas", page_count: 24, quantity: 3 } ])
+  end
+
+  it "sends thin zines to the saddle-stitch vendor and thick ones to the perfect binder" do
+    thin = create_order(zine: create_zine(page_count: 24))
+    thick = create_order(zine: create_zine(page_count: 64))
+
+    [ thin, thick ].each(&:record_printing)
+
+    expect(thin.reload).to have_attributes(status: "printing", print_vendor: "staple-and-fold")
+    expect(thick.reload).to have_attributes(status: "printing", print_vendor: "perfect-bound-press")
+  end
+
   it "can be cancelled once it is paid, until it ships" do
     expect(create_order(status: "pending")).not_to be_cancellable
     expect(create_order(status: "printing")).to be_cancellable

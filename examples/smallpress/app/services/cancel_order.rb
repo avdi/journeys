@@ -6,6 +6,7 @@ class CancelOrder
   def call
     return false unless order.cancellable?
 
+    Fulfillment.for_order(order)&.abandon!(:cancelled)
     PaymentGateway.refund(order.payment_charge_id) if order.payment_charge_id
     ShippingCarrier.void_label(order.label_id) if order.label_id
     order.update!(status: "cancelled", cancelled_at: Time.current)
