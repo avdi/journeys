@@ -47,6 +47,28 @@ module Journeys
 
       private
 
+      # A name the class never declared may be asked inline, with its action
+      # as the block and its answer's type as `as:`; the ask is then its own
+      # declaration, with no docket, so it is addressed by the name alone.
+      # Only `as:` is read here, since `to:` is a common payload keyword.
+      def declaration = @declaration ||= inline_declaration || super
+
+      def inline_declaration
+        return unless @action && @kwargs.key?(:as) && !declarations.declares_enactment?(@key)
+
+        type = @kwargs[:as]
+        @kwargs = @kwargs.except(:as)
+        EnactmentDeclaration.handed_over(@key, by: @journey.class).with(answer: inline_answer(type))
+      end
+
+      # A type no receipt may have is misuse at the call site, never a snag
+      # to retry.
+      def inline_answer(type)
+        TransactAnswer.for(type, name: @key, spelling: :as)
+      rescue ArgumentError => error
+        raise StageError, "#{refusal}: #{error.message}"
+      end
+
       def answer_type = declaration.answer
 
       def hand_over(entry)
@@ -61,7 +83,8 @@ module Journeys
         return if declaration.transact?
 
         raise StageError, "#{refusal}: no transact declares #{@key.inspect}; declare it with " \
-                          "`transact def #{@key}!(…)` and an as: (or to:) naming its answer"
+                          "`transact def #{@key}!(…)` and an as: (or to:) naming its answer, " \
+                          "or ask it inline with a block and an as:"
       end
 
       # Without a payload a `unique_by:` transact has no address of its own,

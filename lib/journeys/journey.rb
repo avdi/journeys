@@ -591,9 +591,14 @@ module Journeys
       Handover.new(journey: self, key: name.to_sym, args:, kwargs:, action:).enact
     end
 
-    # Ask a declared transact (ADR-0041): the first ask at an address hands
-    # the effect over and records its answer, and every later one returns the
-    # recorded answer. The checks are `TransactHandover`'s.
+    # Ask a transact (ADR-0041): the first ask at an address hands the effect
+    # over and records its answer, and every later one returns the recorded
+    # answer. The checks are `TransactHandover`'s.
+    #
+    # A name the class does not declare is asked inline, with the action as
+    # the block and the receipt's type as `as:`:
+    #
+    #   transact(:charge_card, as: Symbol, amount: 5) {|amount:| gateway.charge(amount) }
     def transact(name, *args, **kwargs, &action)
       TransactHandover.new(journey: self, key: name.to_sym, args:, kwargs:, action:).transact
     end
