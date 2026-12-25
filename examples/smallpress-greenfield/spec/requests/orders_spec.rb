@@ -26,12 +26,22 @@ RSpec.describe "Orders" do
       expect(response.body).to include("We are processing your payment.")
     end
 
-    it "shows the payment once the fulfillment has charged the card" do
+    it "shows the order at the printer once the fulfillment has charged the card" do
       post orders_path, params: order_params
       work_off_due_jobs
       follow_redirect!
 
-      expect(response.body).to include("Payment received. We are sending your zines to the printer.")
+      expect(response.body).to include("Your zines are being printed.")
+    end
+
+    it "shows a failed order when the print vendor rejects the job" do
+      zine.update!(page_count: 10)
+
+      post orders_path, params: order_params
+      work_off_due_jobs
+      follow_redirect!
+
+      expect(response.body).to include("Something went wrong with your order: The print vendor rejected the job.")
     end
 
     it "shows a failed order when the card is declined" do
@@ -59,6 +69,21 @@ RSpec.describe "Orders" do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(Order.count).to eq(0)
+    end
+  end
+
+  describe "GET /orders/:id" do
+    it "describes where the fulfillment stands" do
+      post orders_path, params: { order: { customer_id: customer.id, card_token: "tok_visa", quantities: { zine.id => 2 } } }
+      order = Order.last
+      work_off_due_jobs
+      get order_path(order)
+      expect(response.body).to include("Your zines are being printed.")
+
+      travel PrintVendor.turnaround + 1.minute
+      work_off_due_jobs
+      get order_path(order)
+      expect(response.body).to include("Your zines are printed and waiting for a shipping label.")
     end
   end
 end
