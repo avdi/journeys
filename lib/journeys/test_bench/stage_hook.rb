@@ -13,7 +13,15 @@ module Journeys
       # It sits on the adopted journey alone, so an excursed child — which
       # runs its own stages through its own seam — never meets it.
       module StageHook
-        attr_writer :stage_faults, :crash_point
+        # Held under the framework's prefix, as every register a journey
+        # carries for the gem is.
+        def stage_faults=(faults)
+          @journey_stage_faults = faults
+        end
+
+        def crash_point=(point)
+          @journey_crash_point = point
+        end
 
         def journey_around_stage(name, &)
           to_the_exit = proc { exiting(name) { super } }
@@ -23,13 +31,13 @@ module Journeys
 
         private
 
-        attr_reader :crash_point
+        def crash_point = @journey_crash_point
 
         # What the body returned is never touched: it may be a stand-in,
         # which would journal being messaged.
         def exiting(name)
           yield
-          @stage_faults.strike(name, at: Faults::STAGE_EXIT)
+          @journey_stage_faults.strike(name, at: Faults::STAGE_EXIT)
         end
       end
     end
