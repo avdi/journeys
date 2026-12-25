@@ -60,6 +60,28 @@ RSpec.describe Checkout, type: :journey do
     continue(expect: :confirm)
   end
 
+  it "does not charge again when the stage is entered again with its work done" do
+    provide charge_card: :charged, charge_id: "ch_123"
+    retrace(to: :charge)
+    fail_at(:charge, with: IOError, once: true, after: :body)
+
+    continue(expect: be_snagged)
+    run = continue(expect: :confirm)
+
+    expect(run).to have_enacted(:charge_card).once
+    expect(run).to have_enacted(:record_payment).exactly(2).times
+  end
+
+  it "fails, and is not charged, however often it is driven while the card is declined" do
+    retrace(to: :charge)
+    fail_at(:charge_card, with: PaymentGateway::CardDeclined)
+
+    run = continue(expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
+    expect(run).not_to have_enacted(:charge_card)
+  end
+
   it "names a fulfillment of the same order as its successor, and drives none of it" do
     run = walk(:hand_over, expect: :arrive)
 
@@ -106,15 +128,47 @@ RSpec.describe Checkout, type: :journey do
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
 
-    it "charges once when the process dies before the stage ends" do
+    it "charges once when the gateway takes the money and its answer is lost" do
       provide charge_id: "ch_123"
       retrace(to: :charge)
+      fail_at(:charge_card, with: PaymentGateway::Timeout, once: true, after_effect: true)
 
-      resumed = crash_in(:charge, after: :charge_card).resume
-      resumed.continue
-
-      expect(resumed).to have_enacted(:charge_card).exactly(2).times
+      continue(expect: be_snagged)
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+      run = continue(expect: :confirm)
+
+      expect(run).to have_enacted(:charge_card).exactly(2).times
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
+    CRASH_POINTS = {
+      "before the stage has done anything" => nil,
+      "when the gateway has taken the money" => :charge_card,
+      "when the charge id is filed on the order" => :record_payment,
+      "when the stage has done all its work" => :body
+    }.freeze
+
+    CRASH_POINTS.each do |moment, point|
+      it "charges once when the process dies #{moment}" do
+        provide charge_id: "ch_123"
+        retrace(to: :charge)
+
+        resumed = crash_in(:charge, after: point).resume
+        resumed.continue
+
+        expect(resumed).to be_at_confirm
+        expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+      end
+    end
+
+    it "is driven no further by the process that died" do
+      run = retrace(to: :charge)
+
+      crash = crash_in(:charge, after: :charge_card)
+
+      expect(crash.journey).to equal(run)
+      expect { run.continue }.to raise_error(Journeys::Journey::TestBench::DeadJourney)
+      expect(crash.resume).to be_at_charge
     end
   end
 
@@ -254,6 +308,32 @@ RSpec.describe Checkout, type: :model do
 
       expect(Fulfillment.for_order(order).error).to eq(:cancelled)
       expect(stored_run).to be_succeeded
+    end
+  end
+
+  context "when the store refuses the write that follows the charge" do
+    it "rests on the charge, and charges once in the job's retry" do
+      run = launch
+      refuse_write(Checkout, at: :charge, into: :confirm, with: ActiveRecord::ConnectionFailed, once: true)
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_at_charge
+      expect(stored_run.enacted?(:charge_card, order_id: order.id)).to be(false)
+      expect(Journeys::JourneyJob).to have_been_enqueued.with("Checkout", run.id)
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_succeeded
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
+    it "is retried when another process wrote the row first" do
+      run = launch
+      refuse_write(run, at: :charge, with: ActiveRecord::StaleObjectError, once: true)
+
+      2.times { perform_enqueued_jobs }
+
+      expect(stored_run).to be_succeeded
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
   end
 

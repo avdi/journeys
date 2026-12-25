@@ -21,3 +21,4 @@ checks each one against the repository.
 8. [Guardrails: the cops](08-guardrails-the-cops.md)
 9. [Guardrails: diagnostics at run time](09-guardrails-diagnostics.md)
 10. [Guardrails: the charter and the sweep](10-guardrails-charter-and-sweep.md)
+11. [Faults and crashes in specs](11-faults-and-crashes-in-specs.md)

@@ -180,6 +180,34 @@ RSpec.describe Fulfillment, type: :journey do
         expect(run).to have_enacted(:record_printing).with(order_id: order.id, line_item_id: night_bus.id, vendor: "staple-and-fold")
       end
 
+      it "holds one title's rejection at submission until the other title is printed, then sends it elsewhere" do
+        retrace(to: :print)
+        fail_at(:submit_print_job, night_bus.id, with: PrintVendor::Rejected, once: true)
+        continue(expect: be_waiting)
+        elapse 30
+        status(moss_atlas, :done)
+
+        sent_elsewhere = hearing_telemetry { continue(expect: :print) }.sole
+        run = continue(expect: be_waiting)
+
+        expect(sent_elsewhere.attributes).to include(line_item_id: night_bus.id, from: "staple-and-fold", to: "perfect-bound-press")
+        expect(run).to have_enacted(:submit_print_job, moss_atlas.id).once
+        expect(run).to have_enacted(:submit_print_job, night_bus.id).once
+      end
+
+      it "records the title that printed, and snags, when the vendor cannot be asked about the other" do
+        retrace(to: :print)
+        continue(expect: be_waiting)
+        elapse 30
+        status(moss_atlas, :done)
+        fail_at(:print_status, "pj_#{night_bus.id}", with: PrintVendor::Unavailable, once: true)
+
+        run = continue(expect: be_snagged)
+
+        expect(run.error).to be_a(PrintVendor::Unavailable)
+        expect(run).to have_enacted(:record_printing).once.with(order_id: order.id, line_item_id: moss_atlas.id, vendor: "staple-and-fold")
+      end
+
       it "sends a rejected title to the second vendor, and keeps the title that printed" do
         retrace(to: :print)
         continue(expect: be_waiting)
@@ -316,15 +344,36 @@ RSpec.describe Fulfillment, type: :journey do
       expect(ShippingCarrier::Label.count).to eq(1)
     end
 
-    it "buys one label when the process dies before the stage ends" do
+    it "buys one label when the carrier sells it and its answer is lost" do
       provide bought_label: purchased_label, time_shipped: shipped_at
       retrace(to: :ship)
+      fail_at(:buy_label, with: Timeout::Error, once: true, after_effect: true)
 
-      resumed = crash_in(:ship, after: :buy_label).resume
-      resumed.continue
+      continue(expect: be_snagged)
+      run = continue(expect: :send_shipping_notice)
 
-      expect(resumed).to have_enacted(:buy_label).exactly(2).times
+      expect(run).to have_enacted(:buy_label).exactly(2).times
       expect(ShippingCarrier::Label.count).to eq(1)
+    end
+
+    CRASH_POINTS = {
+      "before the stage has done anything" => nil,
+      "when its child has bought the label" => :buy_label,
+      "when the shipment is filed on the order" => :record_shipment,
+      "when the stage has done all its work" => :body
+    }.freeze
+
+    CRASH_POINTS.each do |moment, point|
+      it "buys one label when the process dies #{moment}" do
+        provide bought_label: purchased_label, time_shipped: shipped_at
+        retrace(to: :ship)
+
+        resumed = crash_in(:ship, after: point).resume
+        resumed.continue
+
+        expect(resumed).to be_at_send_shipping_notice
+        expect(ShippingCarrier::Label.count).to eq(1)
+      end
     end
   end
 
@@ -470,6 +519,40 @@ RSpec.describe Fulfillment, type: :model do
       perform_enqueued_jobs
       expect(stored_run).to be_succeeded
       expect(ShippingCarrier::Label.count).to eq(1)
+    end
+  end
+
+  context "when the store refuses a write" do
+    before do
+      launch
+      work_off_due_jobs
+      travel PrintVendor.turnaround + 1.minute
+    end
+
+    def shipping_notices = ActionMailer::Base.deliveries.count { |mail| mail.subject.end_with?("is on its way") }
+
+    it "buys one label when the write that follows the shipment is refused" do
+      refuse_write(Fulfillment, at: :ship, into: :send_shipping_notice, with: ActiveRecord::ConnectionFailed, once: true)
+
+      perform_enqueued_jobs(at: Time.current)
+      expect(stored_run).to be_at_ship
+      expect(order.reload.tracking_number).to be_present
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_succeeded
+      expect(ShippingCarrier::Label.count).to eq(1)
+    end
+
+    it "tells the customer once when the write that ends the run is refused" do
+      refusal = refuse_ending(Fulfillment, with: ActiveRecord::ConnectionFailed, once: true)
+
+      perform_enqueued_jobs(at: Time.current)
+      expect(refusal.refusals.sole).to have_attributes(write: :ending, stage: :arrive)
+      expect(row).to have_attributes(stage: "arrive", ended_at: nil)
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_succeeded
+      expect(shipping_notices).to eq(1)
     end
   end
 

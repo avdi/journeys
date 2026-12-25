@@ -8,6 +8,7 @@ Journeys::Journey.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.ne
 Journeys::Journey.default_diagnostics = Rails.env.production? ? :guarded : :development
 
 Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
+Journeys::JourneyJob.retry_on Journeys::Journey::StoreError, attempts: 5, wait: :polynomially_longer
 
 Journeys::Journey.guide(:retry_on) { |make_child, options| Smallpress::RetryOnGuide.new(make_child, **options) }
 

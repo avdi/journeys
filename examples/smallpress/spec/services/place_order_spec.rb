@@ -46,6 +46,17 @@ RSpec.describe PlaceOrder do
     expect(PaymentGateway::Charge.count).to eq(0)
   end
 
+  it "keeps no order whose checkout the store will not take" do
+    refuse_lodging(Checkout, with: ActiveRecord::ConnectionFailed)
+
+    order = place_order
+
+    expect(order).not_to be_persisted
+    expect(order.errors.full_messages).to eq([ "We could not take your order. Please try again." ])
+    expect(Order.count).to eq(0)
+    expect(Journeys::JourneyJob).not_to have_been_enqueued
+  end
+
   it "does not fulfil an empty order" do
     order = place_order(quantities: { zine.id.to_s => "0" })
 

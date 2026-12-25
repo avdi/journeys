@@ -8,15 +8,20 @@ class PlaceOrder
 
   def call
     order = build_order
-    return order unless order.save
-
-    @start.call(Checkout.new(order_id: order.id))
+    start_checkout_of(order) if order.save
     order
   end
 
   private
 
   attr_reader :customer, :card_token, :quantities
+
+  def start_checkout_of(order)
+    @start.call(Checkout.new(order_id: order.id))
+  rescue Journeys::Journey::StoreError
+    order.destroy!
+    order.errors.add(:base, "We could not take your order. Please try again.")
+  end
 
   def build_order
     order = customer.orders.build(card_token: card_token)
