@@ -49,8 +49,8 @@ module Journeys
 
       # :reek:FeatureEnvy — membership checking is inherently about `obj`.
       def ===(obj)        = obj.is_a?(::Array) && obj.all? { @element === _1 }
-      def to_data(obj)    = Array(obj).map { @element.to_data(_1) }
-      def from_data(data) = Array(data).map { @element.from_data(_1) }
+      def to_data(obj)    = obj && Array(obj).map { @element.to_data(_1) }
+      def from_data(data) = data && Array(data).map { @element.from_data(_1) }
 
       def example(...)
         raise NotImplementedError,
