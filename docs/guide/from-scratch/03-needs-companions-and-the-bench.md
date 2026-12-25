@@ -3,10 +3,10 @@
 This chapter names what `Fulfillment` reads from the world and whom it talks
 to. A stage first reads the order itself. The read then gets a name where it
 is used, and the name moves up to the class when a second stage wants it. The
-gateway, the mailer and the `Order` class get names in the same way. With
-those names in place, the journey's spec moves to the gem's test bench, which
-answers a need and supplies a companion by name. The behaviour of the app does
-not change.
+gateway, the mailer and the `Order` class get names in the same way. Each
+name is followed by an example from the journey's spec, rewritten to use it
+on the gem's test bench, which answers a need and supplies a companion by
+name. The behaviour of the app does not change.
 
 ## Needs
 
@@ -72,9 +72,86 @@ end
 ```
 
 `need(:order) { ... }` asks for the fact named `order`. The block says how to
-get it. In production the block runs, and the stage does what it did. A spec
-answers the need by its name, and the block does not run; the section on the
-bench shows that.
+get it. In production the block runs, and the stage does what it did.
+
+### A spec answers the name
+
+Chapter 2 has an example for a declined card. Against the stage that calls
+`Order.find`, it reads:
+
+```ruby
+RSpec.describe Fulfillment do
+  context "when the card is declined" do
+    let(:order) { create_order(card_token: "tok_declined") }
+
+    it "fails, for the reason the journey declares" do
+      run = Fulfillment.new(order_id: order.id).traverse
+
+      expect(run).to be_failed
+      expect(run.error).to eq(:card_declined)
+    end
+  end
+end
+```
+
+`create_order` writes a customer, a zine, a line item and an order. The
+example reads a total and a card token from them. The rows are there so that
+`Order.find` has something to return. The other way to write it is a stub,
+`allow(Order).to receive(:find)`, which ties the example to the constant and
+the method the stage happens to call.
+
+With the read named, a spec can answer the name instead. The gem's RSpec
+support for journeys is called the test bench. `rails_helper.rb` loads it.
+
+<!-- snippet: examples/smallpress-greenfield/spec/rails_helper.rb @ scratch-03 -->
+```ruby
+require "journeys/rspec"
+
+JourneyTestBenchSupport.configure { }
+```
+
+`configure` is where an app registers answers that every journey spec starts
+with. Smallpress has none, but the bench requires the call.
+
+A group tagged `type: :journey` runs on the bench. The same example, on the
+bench:
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  it "fails when the card is declined" do
+    provide(:order) { Order.new(total_cents: 1600, card_token: "tok_declined") }
+
+    run = walk(:charge, given: { order_id: 7 }, expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
+  end
+end
+```
+
+- **`provide(:order) { ... }`** answers the need named `order`. The stage gets
+  the block's value, and the need's own block, with its `Order.find`, does not
+  run.
+- **`given:`** names the arguments the journey under test is built with. No
+  example calls `Fulfillment.new`.
+- **`walk(:charge, expect: be_failed)`** drives a new run up to the `charge`
+  stage, then runs that one stage. `expect:` states how the stage must end:
+  the name of the stage the run moves to, or `be_snagged`, or `be_failed`.
+
+No row is written. Order 7 does not exist, and the order the stage charges
+was never saved.
+
+The seam is the name, and not the constant `Order`. Put the bare
+`Order.find(@order_id)` back in the stage, give it a row to find, and the
+bench refuses the example, because nothing read what it provided:
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  provision_unread :order — nothing ever read it
+```
+
+A run of a journey group ends with a report headed `== Journey sweep ==`. It
+lists what the examples have not walked yet, and it does not fail the suite.
+The section on the bench reads it.
 
 ### The name moves to the class
 
@@ -103,7 +180,8 @@ name, with the block as its default. It also defines a private method,
 `order`, that asks the need. A call to `order` is the inline
 `need(:order) { Order.find(@order_id) }`, with the block taken from the
 class. The stage writes `self.order` because it assigns the answer to a local
-variable of the same name.
+variable of the same name. The name has not changed, so the example above
+passes as it stands.
 
 The reader asks the need each time it is called, and keeps nothing. Two calls
 are two `find`s. A stage that uses the value twice takes it once, in a local
@@ -175,8 +253,57 @@ companion(:gateway) { PaymentGateway }
 
 `companion(:gateway) { PaymentGateway }` gives the journey a private method,
 `gateway`. In production the method returns what the block returns, so
-`gateway.charge(...)` is `PaymentGateway.charge(...)`. A spec puts another
-object in its place by name.
+`gateway.charge(...)` is `PaymentGateway.charge(...)`.
+
+### A spec supplies the companion
+
+The example of the declined card says which card it is, `tok_declined`, and
+relies on the simulated gateway to decline it. With the constant in the
+stage, an example that says what the gateway does has to stub the constant:
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  it "fails when the card is declined" do
+    allow(PaymentGateway).to receive(:charge).and_raise(PaymentGateway::CardDeclined)
+    provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+
+    run = walk(:charge, given: { order_id: 7 }, expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
+  end
+end
+```
+
+On the bench a companion is only what the spec supplies. With
+`companion(:gateway)` declared, that example stops at `gateway.charge`:
+
+```
+Journeys::Journey::UnmetCompanion:
+  companion :gateway for Fulfillment: nothing on this isolated scout answers it; register bench.companion(:gateway) { … } in JourneyTestBenchSupport.configure, or accompany(:gateway) { … }
+```
+
+Its stub is still on `PaymentGateway`, and the stage no longer goes there.
+The bench calls the run it drives a scout. `accompany` puts an object in a
+companion's place by name:
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  it "fails when the card is declined" do
+    declining = Class.new { def self.charge(**) = raise(PaymentGateway::CardDeclined) }
+    accompany(:gateway) { declining }
+    provide(:order) { Order.new(total_cents: 1600, card_token: "tok_visa") }
+
+    run = walk(:charge, given: { order_id: 7 }, expect: be_failed)
+
+    expect(run.error).to eq(:card_declined)
+  end
+end
+```
+
+The gateway of this example is a class with one method. No constant is
+stubbed, and the real gateway is not called. The object a spec supplies may
+also be the real class, where the real class is safe to use; the examples
+below accompany the simulated `PaymentGateway`.
 
 The mailer becomes a companion for the same reason. So does `Order`, named
 `orders`, because the need's default calls `find` on it.
@@ -256,17 +383,9 @@ companions appear only inside need defaults and effects.
 
 ## The test bench
 
-The bench is the gem's RSpec support for journeys. `rails_helper.rb` loads it.
-
-<!-- snippet: examples/smallpress-greenfield/spec/rails_helper.rb @ scratch-03 -->
-```ruby
-require "journeys/rspec"
-
-JourneyTestBenchSupport.configure { }
-```
-
-`configure` is where an app registers answers that every journey spec starts
-with. Smallpress has none, but the bench requires the call.
+The sections above met the bench one handle at a time: `provide` for a need,
+`accompany` for a companion. This section gathers the rules and adds what a
+whole spec file wants.
 
 A group tagged `type: :journey` runs on the bench. Inside such a group:
 
@@ -292,7 +411,8 @@ flowchart LR
 ### An example states what it supplies
 
 An example on the bench says what the journey is built with, answers each
-need the walk asks, and supplies each companion the walk calls.
+need the walk asks, and supplies each companion the walk calls. These two
+walk stages that file on the order, so the order is a row.
 
 ```ruby
 RSpec.describe Fulfillment, type: :journey do
@@ -320,16 +440,8 @@ RSpec.describe Fulfillment, type: :journey do
 end
 ```
 
-- **`provide(:order) { ... }`** answers the need named `order`. The need's
-  default, `orders.find(@order_id)`, does not run.
-- **`accompany(:gateway) { PaymentGateway }`** supplies a companion. Here each
-  one is the real class: the simulated gateway and the test mail queue are
-  safe to use, and the examples look at what they did.
-- **`given:`** names the arguments the journey under test is built with. No
-  example calls `Fulfillment.new`.
-- **`walk(:stage, expect:)`** drives a new run up to a stage, then runs that
-  one stage. `expect:` states how the stage must end: the name of the stage
-  the run moves to, or `be_snagged`, or `be_failed`.
+Each companion here is the real class: the simulated gateway and the test
+mail queue are safe to use, and the examples look at what they did.
 
 The second example walks `charge` on its way to `confirm`, so it supplies the
 gateway as well as the mailer.
@@ -466,8 +578,8 @@ The message lists every named thing the run touched on its way, in order:
 needs asked, companions fetched, stages completed. The bench calls these
 seams, and the run that walks them a scout.
 
-The bench also adds one example to every group, "retraces :default to its
-end", which replays the default travelog with the journey's own companion
+The bench also adds one example to a group that has a `given` or a travelog,
+"retraces :default to its end", which replays the default travelog with the journey's own companion
 defaults in place.
 
 ### What the bench does not prove

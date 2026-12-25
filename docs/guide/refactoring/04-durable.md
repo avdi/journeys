@@ -472,6 +472,24 @@ It has one more part: `need(:charge_id, order.reference)` asks for one
 instance of the need, the charge id for this reference, and the block
 receives the instance.
 
+A spec answers this need as it answers `order`, by name:
+
+```ruby
+it "files the gateway's charge id on the order" do
+  provide(:order) { Order.new(id: 7, total_cents: 1600, card_token: "tok_visa") }
+  provide charge_card: :charged, charge_id: "ch_123"
+
+  run = walk(:charge, given: { order_id: 7 }, expect: :send_to_printer)
+
+  expect(run).to have_enacted(:record_payment).with(order_id: 7, charge_id: "ch_123")
+end
+```
+
+The provided order has an id, because the stage now asks it for its
+reference. `provide charge_id: "ch_123"` answers the need for every instance.
+The charge id is a string the spec made up. No gateway is stubbed, and none
+is asked.
+
 The suite passes with the need in this form. The block moves to the class for
 the reason the order's did: it is written once, however many stages come to
 ask. It also takes the companion out of the stage. The ask stays in the stage,
