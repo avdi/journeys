@@ -18,3 +18,4 @@ checks each one against the repository.
 5. [Mail](05-mail.md)
 6. [Succession](06-succession.md)
 7. [Listeners and telemetry](07-listeners-and-telemetry.md)
+8. [Guardrails: the cops](08-guardrails-the-cops.md)

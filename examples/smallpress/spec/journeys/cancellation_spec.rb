@@ -194,6 +194,15 @@ RSpec.describe Cancellation, type: :journey do
       expect(ShippingCarrier::Label.active.count).to eq(0)
     end
 
+    it "writes down no void that the carrier refused" do
+      provide(label: ShippingCarrier::PurchasedLabel.new(id: "lbl_mistyped", tracking_number: "1ZTRACK"))
+
+      run = walk(:void, expect: :close)
+
+      expect(run).not_to be_enacted(:void_label, order_id: order.id)
+      expect(ShippingCarrier::Label.active.count).to eq(1)
+    end
+
     it "takes a label that is already void as voided, when the process died after voiding it" do
       provide(label:)
       retrace(to: :void)

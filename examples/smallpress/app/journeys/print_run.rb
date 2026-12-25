@@ -32,7 +32,7 @@ class PrintRun
   end
 
   stage def await_print
-    wait for: Rails.configuration.x.print_run.poll_interval
+    wait for: poll_interval
 
     case need(:print_status, @job_id)
     when :done then nil
@@ -53,11 +53,13 @@ class PrintRun
   need(:line_item) { |id| line_items.find(id) }
   need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
   need(:print_status) { |job_id| print_vendor.status(job_id) }
+  need(:poll_interval) { settings.poll_interval }
 
   need(:time_print_requested, default_of: :now)
   need(:time_print_checked, default_of: :now)
 
   companion(:line_items, queries: %i[find]) { LineItem }
+  companion(:settings, queries: %i[poll_interval]) { Rails.configuration.x.print_run }
   companion(:print_vendor, queries: %i[find_job status], transactions: %i[submit]) { VENDORS.fetch(@vendor) }
 
   docket unique_by: :line_item_id, to: Symbol
