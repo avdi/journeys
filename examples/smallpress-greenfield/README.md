@@ -9,9 +9,6 @@ The payment gateway, the print vendor and the shipping carrier are simulated
 in `lib/`. Each keeps its records in its own database table, so the app runs
 end to end with no network access.
 
-This tree is built one chapter at a time by the guide in
-`docs/guide/from-scratch/`.
-
 ## Setup
 
 Commands run through the repository's `script/exec` wrapper, from this
@@ -20,6 +17,24 @@ directory:
     ../../script/exec bundle install
     ../../script/exec bin/rails db:prepare   # creates the database and loads the seeds
     ../../script/exec bundle exec rspec
+
+## Walking an order through
+
+Start the server. Background jobs run inside the server process (the `:async`
+adapter), so keep it running until the order ships.
+
+    ../../script/exec PRINT_TURNAROUND_SECONDS=10 bin/rails server
+
+Open http://localhost:3000, choose a quantity for a zine, and place the order.
+The status page shows the order as it moves along; reload it to see progress:
+
+1. The order is saved and its fulfillment is launched. A job charges the card
+   and sends the order to the printer.
+2. The print job is checked every 30 seconds. With a 10 second turnaround the
+   first check finds it done.
+3. A shipping label is bought and the order is shipped, with a tracking number.
+
+Emails are written to `tmp/mails/`.
 
 ## Making things go wrong
 

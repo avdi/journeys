@@ -1,12 +1,5 @@
 class Cancellation
-  include Journeys::Journey::Durable
-
-  field :order_id, required: true
-
-  def self.for_order(order)
-    record = Record.find_by(order_id: order.id)
-    record && find(record.id)
-  end
+  include Smallpress::OrderJourney
 
   def self.start(order_id:)
     Record.exists?(order_id:) || new(order_id:).launch
@@ -32,18 +25,15 @@ class Cancellation
     send_cancellation_notice(order_id:)
   end
 
-  need(:order) { orders.find(order_id) }
   need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
   need(:label) { |idempotency_key| carrier.find_label(idempotency_key) }
 
-  need(:now) { Time.current }
   need(:time_cancelled, default_of: :now)
 
-  companion(:orders) { Order }
-  companion(:fulfillments) { Fulfillment }
-  companion(:gateway) { PaymentGateway }
-  companion(:carrier) { ShippingCarrier }
-  companion(:mailer) { OrderMailer }
+  companion(:fulfillments, queries: %i[for_order]) { Fulfillment }
+  companion(:gateway, queries: %i[find_charge], transactions: %i[refund]) { PaymentGateway }
+  companion(:carrier, queries: %i[find_label], transactions: %i[void_label]) { ShippingCarrier }
+  companion(:mailer, commands: %i[cancelled]) { OrderMailer }
 
   docket unique_by: :order_id, to: Symbol
   transact def refund_charge!(order_id:, charge_id:)
