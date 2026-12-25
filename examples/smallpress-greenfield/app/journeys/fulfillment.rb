@@ -1,6 +1,8 @@
 class Fulfillment
   include Journeys::Journey
 
+  fail_on PaymentGateway::CardDeclined, reason: :card_declined
+
   def initialize(order)
     @order = order
   end

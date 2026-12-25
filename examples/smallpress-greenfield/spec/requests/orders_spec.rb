@@ -27,6 +27,32 @@ RSpec.describe "Orders" do
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
 
+    it "says so when the card is declined" do
+      post orders_path, params: order_params(card_token: "tok_declined")
+      follow_redirect!
+
+      expect(response.body).to include("The card was declined")
+      expect(response.body).to include("Payment has not been taken for this order.")
+    end
+
+    it "charges a card whose first two attempts time out" do
+      post orders_path, params: order_params(card_token: "tok_flaky")
+      follow_redirect!
+
+      expect(response.body).to include("Payment received.")
+      expect(PaymentGateway::Charge.succeeded.count).to eq(1)
+    end
+
+    it "gives up on a gateway that times out three times" do
+      stub_const("PaymentGateway::FLAKY_TIMEOUTS", 3)
+
+      post orders_path, params: order_params(card_token: "tok_flaky")
+      follow_redirect!
+
+      expect(response.body).to include("The payment gateway did not respond")
+      expect(PaymentGateway::Charge.succeeded.count).to eq(0)
+    end
+
     it "asks again when no zines were chosen" do
       post orders_path, params: order_params(quantity: 0)
 
