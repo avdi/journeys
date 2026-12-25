@@ -2,10 +2,11 @@
 
 This chapter makes a run know how it ended. A stage that raises does not
 finish the run and does not lose it: the run keeps the error and stays where
-it is. The journey declares which errors are answers. A declined card ends the
-run as a failure with a reason. A gateway timeout leaves the run standing on
-`charge`, and driving it again runs the charge again. The controller reads the
-outcome and tells the customer.
+it is. A gateway timeout leaves the run standing on `charge`, and driving it
+again runs the charge again. A declined card is an answer, and the stage ends
+the run on it as a failure with a reason. The journey then states that once,
+for every stage, with `fail_on`. The controller reads the outcome and tells
+the customer.
 
 ## What a stage can do
 
@@ -16,8 +17,8 @@ A stage ends in one of three ways.
   keeps the error. Driving the run again runs the same stage again.
 - It **fails**. The run is over, with a reason. It cannot be driven again.
 
-A raised `StandardError` is a snag unless the journey declares otherwise. The
-journey declares otherwise with `fail_on`.
+A raised `StandardError` is a snag. A run fails only when the journey says
+so.
 
 ```mermaid
 stateDiagram-v2
@@ -26,7 +27,7 @@ stateDiagram-v2
     in_flight --> snagged: a stage raises
     snagged --> in_flight: driven again, and the stage returns
     snagged --> snagged: driven again, and the stage raises
-    in_flight --> failed: a stage raises an error named by fail_on
+    in_flight --> failed: a stage fails the run
     snagged --> failed: driven again, and the stage fails
     in_flight --> finished: the last stage returns
     finished --> [*]
@@ -42,11 +43,100 @@ stateDiagram-v2
     end note
 ```
 
+## A timeout snags the run
+
+The gateway raises two errors, and chapter 0 said how they differ: a timeout
+may not happen again, and a declined card will be declined again. The
+`Fulfillment` of chapter 1 handles neither, so each is a snag. For the timeout
+that is the right outcome.
+
+```ruby
+run = Fulfillment.new(order_paid_with("tok_flaky")).traverse
+# => #<Fulfillment stage: :charge>
+run.snagged?   # => true
+run.failed?    # => false
+run.over?      # => false
+run.error      # => #<PaymentGateway::Timeout: The payment gateway did not respond>
+
+run.traverse   # the gateway times out a flaky token twice
+# => #<Fulfillment stage: :charge>
+run.traverse
+# => #<Fulfillment stage: :finished>
+run.error      # => nil
+```
+
+A snagged run is not over. It stands on the stage that raised, and `traverse`
+or `continue` runs that stage again from its first line. When the stage
+returns, the error is cleared.
+
+## A declined card
+
+The same class, unchanged, treats a declined card the same way.
+
+```ruby
+run = Fulfillment.new(order_paid_with("tok_declined")).traverse
+# => #<Fulfillment stage: :charge>
+run.snagged?   # => true
+run.over?      # => false
+run.error      # => #<PaymentGateway::CardDeclined: The card was declined>
+
+run.traverse   # asks the gateway again, and is declined again
+# => #<Fulfillment stage: :charge>
+run.error      # => #<PaymentGateway::CardDeclined: The card was declined>
+```
+
+The run is not over, and no number of drives will finish it. The stage knows
+better: this error is the gateway's answer. It rescues the error and fails the
+run.
+
+```ruby
+stage def charge
+  charge_id = PaymentGateway.charge(amount_cents: @order.total_cents, card_token: @order.card_token)
+  @order.record_payment(charge_id)
+rescue PaymentGateway::CardDeclined
+  fail!(:card_declined)
+end
+```
+
+`fail!(reason)` ends the stage at that line. The run is failed and over, with
+that reason.
+
+```ruby
+run = Fulfillment.new(order_paid_with("tok_declined")).traverse
+# => #<Fulfillment stage: :charge>
+run.failed?    # => true
+run.over?      # => true
+run.error      # => :card_declined
+run.finished?  # => false
+run.traverse
+# Journeys::Journey::StageError: journey already failed (Fulfillment)
+```
+
+A failed run holds its reason in `error`. The reason is the symbol the stage
+gave, not the exception and not its message. Code that reads the outcome
+compares a symbol that is written in one place.
+
+The run stays on the stage that failed. `at_charge?` is true, and the
+itinerary beyond it is never run.
+
+`fail!` does not need an error to rescue. A stage calls it on a condition the
+stage computes.
+
+```ruby
+stage def charge
+  fail!(:nothing_to_charge) if @order.total_cents.zero?
+  # ...
+end
+```
+
+`Fulfillment` has no such condition yet. Chapter 6 has the first: a print
+vendor that reports a job as rejected.
+
 ## Declaring a failure
 
-The gateway raises two errors, and chapter 0 said how they differ: a declined
-card will be declined again, and a timeout may not happen again. The journey
-says so in one line.
+The `rescue` belongs to one stage. A declined card means the same thing in
+whichever stage the gateway is called, and each stage that calls it would
+carry the same two lines. `fail_on` states the rule once, for the class.
 
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-02 -->
 ```ruby
@@ -67,77 +157,21 @@ class Fulfillment
   end
 ```
 
-`fail_on PaymentGateway::CardDeclined, reason: :card_declined` says that this
-error is an answer, not an accident. When any stage raises it, the run fails
-with the reason `:card_declined`. The declaration is at the top of the class,
-with the other facts that hold for the whole journey.
+`fail_on PaymentGateway::CardDeclined, reason: :card_declined` is the `rescue`
+and the `fail!`, applied to every stage. When any stage raises the error, the
+run fails with the reason `:card_declined`. The stage has no `rescue` of its
+own, and the run behaves as it did above. The declaration is at the top of the
+class, with the other facts that hold for the whole journey.
 
-`PaymentGateway::Timeout` is not declared, so it is a snag.
+`PaymentGateway::Timeout` is not declared, so it is still a snag.
 
-The stages have no `rescue`, and `confirm` has no condition. A run reaches
-`confirm` only when `charge` returned, so `confirm` does not ask whether the
-order is paid.
+`confirm` has no condition. A run reaches `confirm` only when `charge`
+returned, so `confirm` does not ask whether the order is paid.
 
 `reason:` is required. `fail_on` takes one or more matchers: a class, a
 module, or anything that answers `===`.
 
-## A declined card fails the run
-
-```ruby
-run = Fulfillment.new(order_paid_with("tok_declined")).traverse
-# => #<Fulfillment stage: :charge>
-run.failed?    # => true
-run.over?      # => true
-run.error      # => :card_declined
-run.finished?  # => false
-run.traverse
-# Journeys::Journey::StageError: journey already failed (Fulfillment)
-```
-
-A failed run holds its reason in `error`. The reason is the symbol the journey
-declared, not the exception and not its message. Code that reads the outcome
-compares a symbol that is written in one place.
-
-The run stays on the stage that failed. `at_charge?` is true, and the
-itinerary beyond it is never run.
-
-### `fail!`
-
-A stage can also fail the run directly, when the condition is something the
-stage computes and not an error that some call raised.
-
-```ruby
-stage def charge
-  fail!(:nothing_to_charge) if @order.total_cents.zero?
-  # ...
-end
-```
-
-`fail!(reason)` ends the stage at that line. The run is failed and over, with
-that reason, as if a declared error had been raised. `Fulfillment` has no such
-condition yet. Chapter 6 has the first: a print vendor that reports a job as
-rejected.
-
-## A timeout snags the run
-
-```ruby
-run = Fulfillment.new(order_paid_with("tok_flaky")).traverse
-# => #<Fulfillment stage: :charge>
-run.snagged?   # => true
-run.failed?    # => false
-run.over?      # => false
-run.error      # => #<PaymentGateway::Timeout: The payment gateway did not respond>
-
-run.traverse   # the gateway times out a flaky token twice
-# => #<Fulfillment stage: :charge>
-run.traverse
-# => #<Fulfillment stage: :finished>
-run.error      # => nil
-```
-
-A snagged run is not over. It stands on the stage that raised, and `traverse`
-or `continue` runs that stage again from its first line. When the stage
-returns, the error is cleared.
+## Reading the outcome
 
 `traverse!` is `traverse` followed by a raise of the run's error, so it raises
 on a snag and on a failure. For a snag it raises the exception the stage

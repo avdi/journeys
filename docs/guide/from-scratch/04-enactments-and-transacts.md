@@ -1,22 +1,274 @@
 # 4. Enactments and transacts
 
-This chapter declares every change `Fulfillment` makes to the world. Filing
-the charge on the order and sending the confirmation become `enact`s. The
-charge becomes a `transact`, which a run performs once and remembers. The
+This chapter names every change `Fulfillment` makes to the world. It starts
+with the mailer call in `confirm`, hands it over under a name with `enact`,
+and then declares it, so that the stage calls a method. An effect that must
+happen once gets a `docket`. The charge is an effect whose answer the stage
+needs, and becomes a `transact`, which a run performs once and remembers. The
 charge carries an idempotency key, and the gateway's charge id is read back as
-a need. With the changes declared, the bench records each one, and the
-journey's examples stop looking at tables and mail queues. Each declared
-change then gets one example that runs it for real.
+a need. With the changes named, the bench records each one, and the journey's
+examples stop looking at tables and mail queues. Each declared change then
+gets one example that runs it for real.
 
-## Two more declarations
+## An effect in a stage
 
-| Declaration | States | The stage calls |
-|---|---|---|
-| `enact def name!(...)` | an effect the journey hands to the world, with nothing read back | `name(...)` |
-| `transact def name!(...)` | an effect whose answer the journey reads, and which must not be repeated | `name(...)` |
+`confirm` at `scratch-03` changes the world twice.
 
-Chapter 3 named what the journey reads and whom it talks to. These two name
-what it changes.
+<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-03 -->
+```ruby
+  stage def confirm
+    order = self.order
+    order.record_printing
+    mailer.confirmation(order).deliver_later
+  end
+```
+
+Each change is a call in the middle of the stage. The run keeps no record that
+it sent the mail. A spec learns of it by reading the mail queue.
+
+## The effect gets a name
+
+`enact` hands an effect over under a name.
+
+```ruby
+stage def confirm
+  order = self.order
+  order.record_printing
+  enact(:send_confirmation, order_id: @order_id) { |order_id:| mailer.confirmation(orders.find(order_id)).deliver_later }
+end
+```
+
+`enact(:send_confirmation, order_id: @order_id) { ... }` runs the block, and
+records that the effect named `send_confirmation` was handed over. The
+keywords are the effect's **payload**, and the block receives them.
+
+The mail is sent as before. The run now knows that it sent it:
+
+```ruby
+run = Fulfillment.new(order_id: order.id).traverse
+
+run.enacted?(:send_confirmation)                      # => true
+run.enacted?(:send_confirmation, order_id: order.id)  # => true
+run.enacted?(:charge_card)                            # => false
+```
+
+On the bench the effect is recorded and its block is not run. An example
+states the handover, and supplies no mailer:
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  provide(:order) { create_order(total_cents: 1600) }
+  given { { order_id: order.id } }
+
+  accompany(:gateway) { PaymentGateway }
+
+  it "confirms a charged order to the customer" do
+    run = walk(:confirm, expect: :arrive)
+
+    expect(run).to have_enacted(:send_confirmation).with(order_id: order.id)
+  end
+end
+```
+
+An `enact` returns `nil`. The effect goes one way, from the journey to the
+world.
+
+## Declaring the effect
+
+The name of the inline form is a symbol written in the stage. A misspelt
+symbol is another effect:
+
+```ruby
+enact(:send_confirmatoin, order_id: @order_id) { |order_id:| mailer.confirmation(orders.find(order_id)).deliver_later }
+```
+
+The mail is sent, the run finishes, and the ledger holds `send_confirmatoin`.
+Code that asks `enacted?(:send_confirmation)` is told `false`, and nothing
+reports the mistake.
+
+`enact def` declares the effect on the class and gives the stage a method to
+call.
+
+```ruby
+stage def confirm
+  record_printing(order_id: @order_id)
+  send_confirmation(order_id: @order_id)
+end
+# ...
+enact def record_printing!(order_id:) = orders.find(order_id).record_printing
+enact def send_confirmation!(order_id:) = mailer.confirmation(orders.find(order_id)).deliver_later
+```
+
+The method with the bang is the **action**: the block of the inline form,
+written as a method. The declaration generates a second method without the
+bang, `send_confirmation`, and that is the one the stage calls.
+`send_confirmation(order_id: @order_id)` does what
+`enact(:send_confirmation, order_id: @order_id) { ... }` did: it runs the
+action and records the handover.
+
+A stage calls the generated method, and not `enact(:send_confirmation, ...)`,
+because Ruby checks a method name. A misspelt call does not hand over an
+effect of another name. It raises, and the run snags on the stage with the
+error:
+
+```
+NoMethodError: undefined method 'send_confirmatoin' for an instance of Fulfillment
+```
+
+Filing the print vendor on the order is declared in the same way. The stage
+does not read the order: each action finds it by the id in its payload.
+
+A call that leaves a payload keyword out is refused before the action runs,
+whether the effect is an `enact` or the `transact` shown below:
+
+```
+Journeys::Journey::StageError:
+  transact :charge_card for Fulfillment: payload is missing required keyword(s) [:amount_cents, :card_token, :idempotency_key]
+```
+
+## An effect that happens once
+
+A stage that snags is run again from its first line, and every effect above
+the snag is handed over again. The bench can make a stage raise as it ends.
+This example does, then drives the stage again:
+
+```ruby
+it "confirms once when the stage is driven twice" do
+  retrace(to: :confirm)
+  fail_at(:confirm, with: IOError, once: true, after: :body)
+
+  continue(expect: be_snagged)
+  run = continue(expect: :arrive)
+
+  expect(run).to have_enacted(:send_confirmation).once
+end
+```
+
+```
+expected Fulfillment to have enacted :send_confirmation once, but found 2. Recorded:
+  (order_id: 1)
+  (order_id: 1)
+```
+
+Two handovers are two mails to the customer. `record_printing` ran twice as
+well, which does no harm: it files the same vendor both times.
+
+`docket` sets options for the declaration that follows it.
+
+```ruby
+docket unique_by: :order_id
+enact def send_confirmation!(order_id:) = mailer.confirmation(orders.find(order_id)).deliver_later
+```
+
+`unique_by: :order_id` says that the effect happens once for each order. The
+handover is entered in the ledger under the order's id, and a handover the run
+already holds for that key is skipped. With the docket the example passes.
+
+## An effect with an answer
+
+`charge` at `scratch-03` also changes the world twice, and the second change
+uses what the first one answered.
+
+<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-03 -->
+```ruby
+  stage def charge
+    order = self.order
+    charge_id = gateway.charge(amount_cents: order.total_cents, card_token: order.card_token)
+    order.record_payment(charge_id)
+  end
+```
+
+Both calls become `enact`s, as the two in `confirm` did.
+
+```ruby
+stage def charge
+  order = self.order
+  charge_id = charge_card(order_id: @order_id, amount_cents: order.total_cents, card_token: order.card_token)
+  record_payment(order_id: @order_id, charge_id:)
+end
+# ...
+enact def charge_card!(order_id:, amount_cents:, card_token:) = gateway.charge(amount_cents:, card_token:)
+enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
+```
+
+This does not work. An `enact` returns `nil`, so the card is charged and the
+order is filed as paid with no charge id:
+
+```ruby
+run = Fulfillment.new(order_id: order.id).traverse
+# => #<Fulfillment stage: :finished>
+PaymentGateway::Charge.succeeded.count  # => 1
+order.reload.payment_charge_id          # => nil
+```
+
+It also charges twice. An example that makes `record_payment` raise once, and
+drives the stage again, counts the handovers of `charge_card`:
+
+```
+expected Fulfillment to have enacted :charge_card once, but found 2. Recorded:
+  (order_id: 1, amount_cents: 1600, card_token: "tok_visa")
+  (order_id: 1, amount_cents: 1600, card_token: "tok_visa")
+```
+
+`unique_by:` would stop the second charge, and the stage would still have no
+answer. The charge is an effect that must not happen twice, and whose answer
+the stage reads, the same on every ask. That is a `transact`.
+
+```ruby
+docket unique_by: :order_id, to: Symbol
+transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
+  gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
+end
+```
+
+A `transact` is an `enact` that answers. The first call to `charge_card` in a
+run executes the action and records what it answered, its **receipt**, in the
+run's ledger of effects. A later call in the same run returns the recorded
+receipt and does not execute the action.
+
+`to:` names the type of the receipt and is required. `unique_by: :order_id`
+enters the handover in the ledger under the order's id, and a `transact` is
+answered once for each such entry.
+
+A `transact` has no inline form. A call to `transact(:charge_card, ...)` with
+a block, for a name the class does not declare, is refused:
+
+```
+Journeys::Journey::StageError:
+  transact :charge_card for Fulfillment: no transact declares :charge_card; declare it with `transact def charge_card!(…)` and an as: (or to:) naming its answer
+```
+
+### The charge id is a need
+
+The receipt cannot be the gateway's charge id. A class that declares
+`to: String` does not load:
+
+```
+ArgumentError: transact :charge_card: to: String is no answer type. An answer is the receipt of an attempt, so it is small: answer an Integer, a Symbol, or a Data report of Integers and flags (ADR-0041)
+```
+
+A receipt records that something was done, and is kept small on purpose: it
+is an `Integer`, a `Symbol`, or a `Data` whose members are integers, booleans
+or `nil`. The ledger is kept for the life of the run and beyond, and holds no
+customer data and no provider's payload. So the action answers `:charged`.
+
+The charge id is a fact the gateway can tell again. The journey asks for it,
+with a need of the form chapter 3 built.
+
+```ruby
+need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
+```
+
+```ruby
+record_payment(order_id: @order_id, charge_id: need(:charge_id, order.reference))
+```
+
+`need(:charge_id, order.reference)` asks for one instance of the need: the
+charge id for this reference. The second argument is the instance, and the
+default block receives it. The ask is written in the stage, and not as a bare
+`charge_id`, because it takes an argument the stage holds.
+
+## The journey
 
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-04 -->
 ```ruby
@@ -54,6 +306,14 @@ end
 The stages now read as the process: charge the card, record the payment,
 record the printing, send the confirmation. No stage mentions a companion.
 The effects come last in the class, after the companions they use.
+
+`charge` does three things, one at a time, and each action is one statement.
+
+- **`charge_card`** charges the card and answers `:charged`. It sends the
+  order's reference, `SP-000012`, as the idempotency key.
+- **`need(:charge_id, order.reference)`** reads the gateway's id for that
+  charge.
+- **`record_payment`** files the id on the order.
 
 ```mermaid
 classDiagram
@@ -108,90 +368,6 @@ classDiagram
     record_printing ..> orders
     send_confirmation ..> mailer
 ```
-
-## An `enact`
-
-```ruby
-enact def record_payment!(order_id:, charge_id:) = orders.find(order_id).record_payment(charge_id)
-```
-
-`enact def record_payment!(...)` declares an effect. The method with the bang
-is the action: the code that does it. The declaration generates a second
-method without the bang, `record_payment`, and that is the one the stage
-calls. The generated method hands the action to the journey's enactor, which
-runs it and records that the effect was handed over.
-
-The keywords of the call are the effect's payload. A call that leaves one out
-is refused before the action runs, whether the effect is an `enact` or a
-`transact`:
-
-```
-Journeys::Journey::StageError:
-  transact :charge_card for Fulfillment: payload is missing required keyword(s) [:amount_cents, :card_token, :idempotency_key]
-```
-
-An `enact` returns `nil`. If the journey needs something back from an effect,
-the effect is not an `enact`.
-
-`docket` sets options for the declaration that follows it.
-`docket unique_by: :order_id` on `send_confirmation` says that the effect
-happens once for each order. An `enact` with no such option is handed over
-each time the stage calls it. With `unique_by:`, a handover the run already
-holds for that key is skipped. If `send_confirmation` raises and the stage is
-driven again, `record_printing` runs a second time, which does no harm, and a
-confirmation that was already sent is not sent again.
-
-## A `transact`
-
-The charge is an effect that must not happen twice, and the journey needs to
-know that it happened. That is a `transact`.
-
-```ruby
-docket unique_by: :order_id, to: Symbol
-transact def charge_card!(order_id:, amount_cents:, card_token:, idempotency_key:)
-  gateway.charge(amount_cents:, card_token:, idempotency_key:).then { :charged }
-end
-```
-
-The first call to `charge_card` in a run executes the action and records what
-it answered, its **receipt**, in the run's ledger of effects. A later call in
-the same run returns the recorded receipt and does not execute the action.
-
-`to:` names the type of the receipt and is required. A receipt records that
-something was done, and is kept small on purpose: it is an `Integer`, a
-`Symbol`, or a `Data` whose members are integers, booleans or `nil`. The
-ledger is kept for the life of the run and beyond, and holds no customer data
-and no provider's payload.
-
-`unique_by: :order_id` enters the handover in the ledger under the order's id.
-A `transact` is answered once for each such entry.
-
-### The charge id is a need
-
-The gateway's charge id is a `String`, so it cannot be the receipt. It is also
-a fact the gateway can tell again. The journey asks for it.
-
-```ruby
-need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
-```
-
-```ruby
-record_payment(order_id: @order_id, charge_id: need(:charge_id, order.reference))
-```
-
-`need(:charge_id, order.reference)` asks for one instance of the need: the
-charge id for this reference. The second argument is the instance, and the
-default block receives it. The ask is written in the stage, and not as a bare
-`charge_id`, because it takes an argument the stage holds.
-
-So the stage does three things, one at a time, and each action is one
-statement.
-
-- **`charge_card`** charges the card and answers `:charged`. It sends the
-  order's reference, `SP-000012`, as the idempotency key.
-- **`need(:charge_id, order.reference)`** reads the gateway's id for that
-  charge.
-- **`record_payment`** files the id on the order.
 
 ### The ledger
 
@@ -278,7 +454,8 @@ back through a receipt or a need.
 
 Inside a `type: :journey` group, chapter 3's two rules gain two more:
 
-- an `enact` is recorded and its action is not run;
+- an `enact` is recorded and its action is not run, as the example of
+  `send_confirmation` showed;
 - a `transact` answers what the spec provides, and is recorded.
 
 ```mermaid
@@ -295,6 +472,60 @@ flowchart LR
         S2 --> E2["enact :record_payment"] --> J
     end
 ```
+
+### Each example provides its answers
+
+The group accompanies nothing. An example answers the `transact` and the need
+that its walk reaches.
+
+```ruby
+RSpec.describe Fulfillment, type: :journey do
+  provide(:order) { create_order(total_cents: 1600) }
+  given { { order_id: order.id } }
+
+  it "charges the order total to the card, under the order's reference" do
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = walk(:charge, expect: :confirm)
+
+    expect(run).to have_enacted(:charge_card)
+      .with(order_id: order.id, amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
+  end
+
+  it "confirms a charged order to the customer" do
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = walk(:confirm, expect: :arrive)
+
+    expect(run).to have_enacted(:record_printing).with(order_id: order.id)
+    expect(run).to have_enacted(:send_confirmation).with(order_id: order.id)
+  end
+
+  it "has confirmed nothing when the charge is done" do
+    provide charge_card: :charged, charge_id: "ch_123"
+
+    run = retrace(to: :confirm)
+
+    expect(run).to be_past_charge
+    expect(run).not_to have_enacted(:send_confirmation)
+  end
+end
+```
+
+- **`provide charge_card: :charged`** answers the `transact` with a receipt.
+  **`provide charge_id: "ch_123"`** answers the need, for every instance.
+- **`have_enacted(:name).with(...)`** reads the record of effects handed over.
+  A `transact` is recorded there too. `.once` and `.exactly(2).times` count
+  handovers.
+
+The last two examples are not about the charge. Each provides the charge's
+answers only to get past `charge`, and every later example that walks beyond
+that stage would do the same.
+
+### The travelog lays the answers down
+
+The way past `charge` is the same for every example, so it is told once, in
+the travelog.
 
 <!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-04 -->
 ```ruby
@@ -340,19 +571,17 @@ RSpec.describe Fulfillment, type: :journey do
   end
 ```
 
-The group accompanies nothing. No example reaches the gateway, the mail queue
-or, after the order is created, the database. What an example asserts is what
-the journey decided: which effect, with which payload.
+The travelog now lays answers down as it goes. The answers for the `charge`
+stage are provided once the walk stands on `charge`, the stage that asks for
+them. `walk(:confirm)` and `retrace(to: :confirm)` replay the travelog through
+that line, so the last two examples provide nothing. `walk(:charge)` replays
+the travelog only as far as `charge`, before the answers are laid down, and
+then runs the stage. An example that walks one stage states that stage's
+answers itself, as the first two do.
 
-- **`provide charge_card: :charged`** answers the `transact` with a receipt.
-  **`provide charge_id: "ch_123"`** answers the need, for every instance.
-- **`have_enacted(:name).with(...)`** reads the record of effects handed over.
-  A `transact` is recorded there too. `.once` and `.exactly(2).times` count
-  handovers.
-- **The travelog** now lays answers down as it goes. The answers for the
-  `charge` stage are provided once the walk stands on `charge`, the stage that
-  asks for them. An example that walks one stage states that stage's answers
-  itself, as the first two do.
+No example reaches the gateway, the mail queue or, after the order is created,
+the database. What an example asserts is what the journey decided: which
+effect, with which payload.
 
 An effect that is asked and not provided fails the example:
 
@@ -470,6 +699,17 @@ The three kinds of spec divide the work:
 | `type: :journey`, isolated | the journey's logic: asks, handovers, order, outcomes | nothing |
 | `type: :journey`, `passthrough` | one need default or one action does what it says | that seam's real collaborators |
 | model and request specs | what must really happen: rows, time, the whole path | everything |
+
+## The four names
+
+Chapters 3 and 4 put four kinds of name between a stage and the world.
+
+| Declaration | Stands for | The stage calls |
+|---|---|---|
+| `need(:name) { default }` | a read of the world, written in a stage | `name`, or `need(:name, instance)` |
+| `companion(:name) { default }` | a constant for a collaborator | `name` |
+| `enact def name!(...)` | an effect handed over with `enact(:name, ...) { }` | `name(...)` |
+| `transact def name!(...)` | an `enact` that happens once and answers a receipt | `name(...)` |
 
 ## State of the app
 

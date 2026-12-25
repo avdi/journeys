@@ -2,7 +2,8 @@
 
 This chapter finishes the process. `Fulfillment` gains a `ship` stage, which
 buys a shipping label once and files it on the order, and a
-`send_shipping_notice` stage, which is declared as one effect. The dockets use
+`send_shipping_notice` stage, whose body is one effect and which is then
+declared as that effect. The dockets use
 three options that the earlier chapters did not need: `given:`, `guaranteed:`
 and `payload:`. The status page gains its last sentence. A request spec
 follows one order from the form to the carrier.
@@ -18,8 +19,6 @@ follows one order from the form to the carrier.
     record_shipment(order_id:, label_id: label.id, tracking_number: label.tracking_number, shipped_at: time_shipped)
   end
 
-  docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
-  stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
   # ...
   need(:label) { |idempotency_key| carrier.find_label(idempotency_key) }
   # ...
@@ -38,7 +37,8 @@ follows one order from the form to the carrier.
   end
 ```
 
-The itinerary is the whole process.
+`ship` is followed by a last stage, `send_shipping_notice`, which a later
+section writes. With it the itinerary is the whole process.
 
 ```
 >> Fulfillment.new(order_id: 1).itinerary
@@ -155,7 +155,9 @@ on `ship` and the job is retried.
 
 ### `given:`
 
-`given:` names the type of a payload keyword.
+`record_shipment` takes a time. On the bench the action does not run, so
+nothing there would complain about a stage that handed it the time as text.
+`given:` names the type of a payload keyword, and the handover checks it.
 
 ```ruby
 docket given: { label_id: String, tracking_number: String, shipped_at: Time }
@@ -173,44 +175,54 @@ The value of each key is anything that answers `===`: a class, a range, a
 regular expression. A keyword the docket does not name is not checked;
 `order_id` is one.
 
-On the bench the action does not run, so nothing downstream would complain
-about a time passed as text. The docket does.
+### A stage that is one effect
 
-### `guaranteed:`
-
-`guaranteed: true` says that a run must not finish without this effect. A
-run that reaches the end of its itinerary without having handed it over raises
-`Journeys::Journey::UnfulfilledEnactment`. A later edit that makes the notice
-conditional, or removes the stage and forgets the declaration, fails every
-spec that walks the journey to its end.
-
-### `payload:` and a stage that is one effect
-
-`send_shipping_notice` does one thing. A stage whose whole body is one
-handover can be declared as the effect itself:
-
-```ruby
-docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
-stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
-```
-
-`stage enact def` declares the effect `send_shipping_notice` and a stage of the
-same name that hands it over. A stage takes no arguments, so `payload:`
-supplies them: a lambda, run on the journey, that returns the keywords. The
-declaration sits with the other stages, in its place in the itinerary.
-
-The long form of the same stage is two declarations:
+The last stage tells the customer that the order has shipped. Written with
+the forms of chapter 4, it is a stage and an effect.
 
 ```ruby
 stage def send_shipping_notice
   send_shipping_notice_mail(order_id:)
 end
-
-docket unique_by: :order_id, guaranteed: true
+# ...
+docket unique_by: :order_id
 enact def send_shipping_notice_mail!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
 ```
 
+The stage does nothing but hand the effect over, and the one thing has two
+names. It cannot have one: an `enact def send_shipping_notice!` beside a stage
+of that name is refused when the class loads.
+
+```
+Journeys::Journey::StageError:
+  send_shipping_notice already defined on Fulfillment; enact refuses to clobber it
+```
+
+`stage enact def` declares the two as one.
+
+<!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-07 -->
+```ruby
+  docket payload: -> { { order_id: } }, unique_by: :order_id, guaranteed: true
+  stage enact def send_shipping_notice!(order_id:) = mailer.shipped(orders.find(order_id)).deliver_later
+```
+
+`stage enact def` declares the effect `send_shipping_notice` and a stage of the
+same name whose body hands it over. The stage of the long form passed
+`order_id:` in its call. A declared stage has no body to write the call in, so
+`payload:` supplies the keywords: a lambda, run on the journey, that returns
+them. The declaration sits with the other stages, in its place in the
+itinerary. `guaranteed:` is the subject of the next section.
+
 `confirm` hands over two effects, so it stays a `stage def`.
+
+### `guaranteed:`
+
+The notice is the last thing the process does, and nothing after it would
+show that it was missing. `guaranteed: true` says that a run must not finish
+without this effect. A run that reaches the end of its itinerary without
+having handed it over raises `Journeys::Journey::UnfulfilledEnactment`. A
+later edit that makes the notice conditional, or removes the stage and forgets
+the declaration, fails every spec that walks the journey to its end.
 
 ## The ledger of a finished run
 
