@@ -13,3 +13,32 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - run: bundle exec rspec
+  example-apps:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [smallpress-services, smallpress]
+    defaults:
+      run:
+        working-directory: examples/${{ matrix.app }}
+    env:
+      RAILS_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: examples/${{ matrix.app }}
+      - run: bin/rails db:prepare
+      - run: bundle exec rspec
+  guide-samples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - run: script/check-doc-snippets
