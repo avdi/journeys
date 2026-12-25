@@ -88,6 +88,16 @@ RSpec.describe "Orders" do
       expect(PaymentGateway::Charge.succeeded.count).to eq(1)
     end
 
+    it "asks again when the checkout cannot be stored" do
+      refuse_lodging(Checkout, with: ActiveRecord::ConnectionFailed)
+
+      post orders_path, params: order_params
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("We could not take your order. Please try again.")
+      expect(Order.count).to eq(0)
+    end
+
     it "asks again when no zines were chosen" do
       post orders_path, params: order_params(quantity: 0)
 
