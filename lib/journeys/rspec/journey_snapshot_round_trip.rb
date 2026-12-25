@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "super_diff"
-
 module Journeys
   module Journey
     module Diagnostics
@@ -10,7 +8,7 @@ module Journeys
       # resumability bug in a framework whose whole point is resumable
       # processes. Fires on every halt (`:stage_committed`, `:stage_snagged`,
       # `:journey_failed`, `:stage_waiting`) and diffs the two snapshots with
-      # `super_diff`.
+      # `super_diff` where the suite has it.
       #
       # A class that declares no snapshot members has nothing to check, and
       # stays silent. An `ActiveRecord`-backed journey is checked too:
@@ -19,9 +17,8 @@ module Journeys
       # so `from_snapshot`'s bare `allocate` — never running `initialize` — is
       # exactly as safe there as anywhere else.
       #
-      # Lives under `spec/support/` rather than `journey/diagnostics/`
-      # because it hands its diff to `super_diff`, a dev/test dependency that
-      # `journey/` — on its way to a standalone gem — never requires.
+      # `super_diff` is optional and loaded only to print a divergence: a
+      # suite without it reads the two snapshots whole.
       # Registers itself on `Diagnostics.registry`, so a host that wears
       # `:strict` (the test bench's own posture) picks it up without the
       # posture being redeclared.
@@ -84,7 +81,14 @@ module Journeys
           "#{Journey.class_label(journey.class)} does not round-trip through its own " \
             "snapshot at #{journey.journey_cursor.inspect} — capture, restore, and " \
             "re-capture should agree. The usual cause is a member's capture:/restore: " \
-            "pair that are not true inverses of each other:\n#{SuperDiff.diff(before.to_h, after.to_h)}"
+            "pair that are not true inverses of each other:\n#{difference(before.to_h, after.to_h)}"
+        end
+
+        def difference(before, after)
+          require "super_diff"
+          SuperDiff.diff(before, after)
+        rescue LoadError
+          "captured: #{before.inspect}\nrestored: #{after.inspect}"
         end
       end
 
