@@ -85,7 +85,7 @@ flowchart LR
     embark([embark]) --> charge --> send_to_printer --> arrive([arrive]) --> finished(((finished)))
 ```
 
-<!-- diagram: route-map : A horizontal route line with five stops, left to right: embark (small hollow dot), charge (solid dot), send_to_printer (solid dot), arrive (small hollow dot), finished (terminus bar). Under the charge stop, a spur labelled "ChargeCard" leading to a box "PaymentGateway". Under the send_to_printer stop, a spur labelled "SubmitPrintJobJob" leading off the map edge with a dashed line, captioned "print, wait, ship, notify: still service objects and jobs". The stretch of line from embark to arrive is drawn solid and labelled "Fulfillment"; nothing is drawn beyond finished. -->
+![Route map: embark, charge, send_to_printer, arrive, with what each stage still calls](../diagrams/route-refactor-01.svg)
 
 ## Driving a run
 
@@ -195,7 +195,7 @@ A run also answers questions about its outcome.
 
 Chapter 2 adds the predicates that tell one kind of error from another.
 
-<!-- diagram: traveler : A side view of a road running left to right with four signposts: embark, charge, send_to_printer, arrive. A traveler figure stands at the send_to_printer signpost, facing right. The stretch of road behind the traveler (embark, charge) is drawn solid and ticked; the stretch ahead is dashed. Above the traveler, three speech-bubble labels show what the run answers at this moment: "past?(:charge) true", "at?(:send_to_printer) true", "finished? false". Caption: "A run after traverse(to: :send_to_printer)". -->
+![Side view: a run standing at send_to_printer, with what it answers](../diagrams/side-view-refactor-01.svg)
 
 ## The specs
 

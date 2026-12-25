@@ -84,7 +84,7 @@ flowchart LR
     await_print -- "not done: wait 30 s" --> await_print
 ```
 
-<!-- diagram: route-map : A horizontal route line with eight stops, left to right: embark (small hollow dot), charge, send_to_printer, await_print, ship, send_shipping_notice (five solid dots), arrive (small hollow dot), finished (terminus bar). A small loop track leaves await_print and returns to it, labelled "wait 30 s". Under charge, a spur to a box "PaymentGateway"; under send_to_printer and await_print, spurs joining at a box "PrintVendor"; under ship, a spur to a box "ShippingCarrier"; under send_to_printer and send_shipping_notice, spurs to a box "OrderMailer". Three short dead-end sidings drop from the line to a buffer stop labelled "failed": from charge labelled "card_declined", from send_to_printer labelled "print_rejected", from await_print labelled "print_rejected, print_overdue". The whole line from embark to finished is solid and labelled "Fulfillment"; nothing leaves the map edge. -->
+![Route map of Fulfillment after chapter 6, with its failure exits and its wait](../diagrams/route-refactor-06.svg)
 
 ## Buying the label once
 
