@@ -212,13 +212,24 @@ RSpec.describe Fulfillment, type: :journey do
   passthrough :charge_id do
     accompany(:gateway) { PaymentGateway }
 
+    let!(:charge_id) { PaymentGateway.charge(amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference) }
+
     it "reads the charge back from the gateway by the order's reference" do
-      charge_id = PaymentGateway.charge(amount_cents: 1600, card_token: "tok_visa", idempotency_key: order.reference)
       provide charge_card: :charged
 
       run = walk(:charge)
 
       expect(run).to have_enacted(:record_payment).with(order_id: order.id, charge_id:)
+    end
+
+    it "snags, and files nothing, while the gateway does not show the charge" do
+      PaymentGateway::Charge.delete_all
+      provide charge_card: :charged
+
+      run = walk(:charge, expect: be_snagged)
+
+      expect(run.error).to eq(:charge_not_found)
+      expect(run).not_to have_enacted(:record_payment)
     end
   end
 
@@ -324,6 +335,16 @@ RSpec.describe Fulfillment, type: :journey do
 
       expect(run).to have_enacted(:record_shipment)
         .with(order_id: order.id, label_id: label.id, tracking_number: label.tracking_number, shipped_at: shipped_at)
+    end
+
+    it "snags, and files nothing, while the carrier does not show the label" do
+      ShippingCarrier::Label.delete_all
+      provide buy_label: :bought
+
+      run = walk(:ship, expect: be_snagged)
+
+      expect(run.error).to eq(:label_not_found)
+      expect(run).not_to have_enacted(:record_shipment)
     end
   end
 
