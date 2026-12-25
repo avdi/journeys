@@ -1,0 +1,14 @@
+# Refactoring track
+
+This track starts from Smallpress as a Rails app built with ActiveRecord
+models, service objects and jobs, and moves its order process into journeys
+one chapter at a time. The starting app is `examples/smallpress-services/`.
+The refactored app is `examples/smallpress/`; the tree at the end of chapter
+*NN* is tagged `refactor-NN`.
+
+Code samples name their source file and tag. `script/check-doc-snippets`
+checks each one against the repository.
+
+## Contents
+
+0. [The app as it stands](00-the-app-as-it-stands.md)
