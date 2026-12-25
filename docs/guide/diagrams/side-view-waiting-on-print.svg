@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 470" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">A Fulfillment run waiting on the printer</title>
+<desc id="desc">A traveler stands at the print signpost, waiting, wake in 30 s; signposts embark, charge, confirm, print, ship, notify, arrive run left to right. Pack: charge_id 501, print_run PrintRun at await_print. Ledger: charge_card → 501, send_confirmation. Registers: stage :print, log embark, charge, confirm, print, error nil.</desc>
+<rect width="1080" height="470" fill="#fbfbf8"/>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">A Fulfillment run waiting on the printer</text>
+<path d="M 0 260 L 90 250 L 240 236 L 390 220 L 540 232 L 690 214 L 840 228 L 990 210 L 1080 204 L 1080 300 L 0 300 z" fill="#e9e4d4" stroke="#8a6d3b" stroke-width="2"/>
+<line x1="90" y1="250" x2="90" y2="154" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="54.8" y="132" width="70.4" height="24" rx="3" fill="#4f8a4b" stroke="#222222" stroke-width="1.6"/>
+<text x="90" y="149" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal">embark</text>
+<line x1="240" y1="236" x2="240" y2="140" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="204.8" y="118" width="70.4" height="24" rx="3" fill="#4f8a4b" stroke="#222222" stroke-width="1.6"/>
+<text x="240" y="135" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal">charge</text>
+<line x1="390" y1="220" x2="390" y2="124" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="350.6" y="102" width="78.80000000000001" height="24" rx="3" fill="#4f8a4b" stroke="#222222" stroke-width="1.6"/>
+<text x="390" y="119" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal">confirm</text>
+<line x1="540" y1="232" x2="540" y2="136" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="509.0" y="114" width="62.0" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="540" y="131" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">print</text>
+<line x1="690" y1="214" x2="690" y2="118" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="663.2" y="96" width="53.6" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="690" y="113" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">ship</text>
+<line x1="840" y1="228" x2="840" y2="132" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="804.8" y="110" width="70.4" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="840" y="127" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">notify</text>
+<line x1="990" y1="210" x2="990" y2="114" stroke="#8a6d3b" stroke-width="4"/>
+<rect x="954.8" y="92" width="70.4" height="24" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="990" y="109" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">arrive</text>
+<rect x="479" y="186" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="496" cy="175" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 496 184 L 496 210 M 496 210 l -8 26 M 496 210 l 9 26 M 496 192 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="470" y="190" text-anchor="end" font-size="12" fill="#c0392b" font-weight="normal" font-style="italic">waiting, wake in 30 s</text>
+<rect x="20" y="330" width="330" height="72" rx="6" fill="#ffffff" stroke="#2f6f9f" stroke-width="2"/>
+<text x="32" y="352" text-anchor="start" font-size="12" fill="#2f6f9f" font-weight="bold" font-style="normal">pack (snapshot members)</text>
+<text x="32" y="374" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">charge_id = 501</text>
+<text x="32" y="392" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">print_run = PrintRun at await_print</text>
+<rect x="370" y="330" width="330" height="72" rx="6" fill="#ffffff" stroke="#4f8a4b" stroke-width="2"/>
+<text x="382" y="352" text-anchor="start" font-size="12" fill="#4f8a4b" font-weight="bold" font-style="normal">ledger (enactments done)</text>
+<text x="382" y="374" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">charge_card → 501</text>
+<text x="382" y="392" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">send_confirmation</text>
+<rect x="720" y="330" width="330" height="90" rx="6" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="732" y="352" text-anchor="start" font-size="12" fill="#222222" font-weight="bold" font-style="normal">registers</text>
+<text x="732" y="374" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">stage: :print</text>
+<text x="732" y="392" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">log: embark, charge, confirm, print</text>
+<text x="732" y="410" text-anchor="start" font-size="12" fill="#222222" font-weight="normal" font-style="normal">error: nil</text>
+</svg>
