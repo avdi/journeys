@@ -3,7 +3,8 @@
 This chapter moves printing into `Fulfillment`. The journey submits the print
 job, keeps the vendor's job id in a snapshot member, and asks the vendor for
 the job's status every 30 seconds until it is done. Between asks the run waits
-in its row, and a job wakes it. A rejected print job is a declared failure. An
+in its row, and a job wakes it. The order gets a second reader, and the
+needs move from the stages to the class. A rejected print job is a declared failure. An
 unavailable vendor is a snag. `SubmitPrintJob`, `CheckPrintJob` and their two
 jobs are deleted, and four columns leave `orders`.
 
@@ -60,8 +61,9 @@ remembers between turns is three columns of `orders`: `print_job_id`,
 ## A first draft
 
 The stages are written first with the forms of the earlier chapters and plain
-Ruby. Two values pass from one stage to a later one in instance variables,
-and the time is read with `Time.current`.
+Ruby. Each need is written in the stage that asks it, as in chapter 4. Two
+values pass from one stage to a later one in instance variables, and the time
+is read with `Time.current`.
 
 ```ruby
 POLL_INTERVAL = 30.seconds
@@ -71,9 +73,9 @@ fail_on PaymentGateway::CardDeclined, reason: :card_declined
 fail_on PrintVendor::Rejected, reason: :print_rejected
 
 stage def send_to_printer
-  order = self.order
+  order = need(:order) { orders.find(order_id) }
   submit_print_job(order_id:, order_reference: order.reference, items: order.print_items, idempotency_key: order.reference)
-  @print_job_id = need(:print_job_id, order.reference)
+  @print_job_id = need(:print_job_id, order.reference) { |idempotency_key| print_vendor.find_job(idempotency_key) }
   @print_requested_at = Time.current
   record_printing(order_id:)
   send_confirmation(order_id:)
@@ -82,7 +84,7 @@ end
 stage def await_print
   wait for: POLL_INTERVAL
 
-  case need(:print_status, @print_job_id)
+  case need(:print_status, @print_job_id) { |print_job_id| print_vendor.status(print_job_id) }
   when :done then nil
   when :rejected then fail!(:print_rejected)
   else check_again
@@ -98,9 +100,6 @@ def check_again
   fail!(:print_overdue) if Time.current - @print_requested_at > PRINT_ALLOWANCE
   stage :await_print
 end
-
-need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
-need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
 
 companion(:print_vendor) { PrintVendor }
 companion(:mailer) { OrderMailer }
@@ -132,7 +131,7 @@ flowchart LR
 ```
 
 The draft has two things this chapter explains further on: `wait for:`, and
-the redirect `stage :await_print`. It also has three weaknesses, and each is
+the redirect `stage :await_print`. It also has four weaknesses, and each is
 mended with a declaration. The sections that follow take them in turn. The
 class as it stands at the end of the chapter is listed after them.
 
@@ -151,13 +150,92 @@ order.reload.status
 # => "printed"
 ```
 
+## The needs move to the class
+
+`send_to_printer` is the second stage to read the order, and in the draft it
+has its own copy of the default.
+
+```ruby
+stage def charge
+  order = need(:order) { orders.find(order_id) }
+  # ...
+end
+
+stage def send_to_printer
+  order = need(:order) { orders.find(order_id) }
+  # ...
+end
+```
+
+The two blocks state one fact, how the journey finds its order, in two
+places. Two copies can come to differ, and little would say so. A spec that
+provides `order` answers both asks, and neither block runs. A `passthrough
+:order` example runs the block of the stage it walks: with the copy in
+`send_to_printer` changed to find another order, the example that walks
+`charge` still passes.
+
+The block is written once, on the class.
+
+```ruby
+need(:order) { orders.find(order_id) }
+```
+
+At the class level `need` declares the fact and its default, and defines a
+private method, `order`, that asks it. A stage calls the method:
+
+```ruby
+order = self.order
+```
+
+`self.` is there because the stage assigns a local variable of the same name.
+The stage takes the value once and uses it several times, since each call of
+the method is an ask.
+
+The name has not changed, so every example that provides `order` passes as it
+stands.
+
+A name now has one default. A stage that keeps its own block beside the
+declaration is refused on the bench:
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  Fulfillment resolved :order from a block in its stage body, shadowing the declaration its own class carries — one name, one default
+```
+
+The other three needs have one reader each, and their blocks move as well.
+With `order` declared, the class body is the list of what the journey reads
+from the world, and a need left in a stage would be missing from the list.
+The move also takes the companions out of the stages: `orders`, `gateway` and
+`print_vendor` are named only in defaults and in actions.
+
+<!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-05 -->
+```ruby
+  stage def charge
+    order = self.order
+    charge_card(order_id:, amount_cents: order.total_cents, card_token: order.card_token, idempotency_key: order.reference)
+    record_payment(order_id:, charge_id: need(:charge_id, order.reference))
+  end
+  # ...
+  need(:order) { orders.find(order_id) }
+  need(:charge_id) { |idempotency_key| gateway.find_charge(idempotency_key) }
+  need(:print_job_id) { |idempotency_key| print_vendor.find_job(idempotency_key) }
+  need(:print_status) { |print_job_id| print_vendor.status(print_job_id) }
+```
+
+A declared need with an instance is still asked with `need`:
+`need(:charge_id, order.reference)`, and not a bare `charge_id`, because the
+ask takes an argument the stage holds. The block on the class receives it.
+In the other two stages the asks are `need(:print_job_id, order.reference)`
+and `need(:print_status, @print_job_id)`.
+
 ## Submitting the job
 
 `send_to_printer` has the shape that `charge` took in chapter 4.
 
 - `submit_print_job` is a `transact`. It sends the order's reference as the
   idempotency key and answers `:submitted`.
-- `need(:print_job_id, order.reference)` reads the vendor's id for that job.
+- The need `print_job_id`, asked for the order's reference, reads the vendor's
+  id for that job.
 - Three `enact`s follow: the order's status, and the confirmation email.
 
 The ledger keeps a second drive of the stage from submitting again once the
@@ -453,7 +531,7 @@ Three further forms exist, and `Fulfillment` does not need them:
 
 ## The journey
 
-With the three declarations in place, the class is this.
+With the four changes in place, the class is this.
 
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-05 -->
 ```ruby
