@@ -1,0 +1,20 @@
+<h1>Order <%= @order.reference %></h1>
+
+<p class="status"><%= @status_message %></p>
+
+<table>
+  <% @order.line_items.each do |item| %>
+    <tr>
+      <td><%= item.quantity %> &times; <%= item.zine.title %></td>
+      <td><%= number_to_currency(item.subtotal_cents / 100.0) %></td>
+    </tr>
+  <% end %>
+  <tr>
+    <th>Total</th>
+    <th><%= number_to_currency(@order.total_cents / 100.0) %></th>
+  </tr>
+</table>
+
+<% if @order.cancellable? %>
+  <%= button_to "Cancel order", cancel_order_path(@order) %>
+<% end %>
