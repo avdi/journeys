@@ -41,7 +41,6 @@ RSpec.describe Fulfillment, type: :journey do
   it "confirms the order to the customer before it prints" do
     run = walk(:confirm, expect: :print)
 
-    expect(run).to have_enacted(:record_printing).with(order_id: order.id)
     expect(run).to have_enacted(:send_confirmation).with(order_id: order.id)
   end
 
@@ -63,27 +62,81 @@ RSpec.describe Fulfillment, type: :journey do
       continue(expect: :ship)
     end
 
-    it "fails for the print run's reason when the print run fails" do
+    it "records the vendor that printed the order" do
+      run = retrace(to: :ship)
+
+      expect(run).to have_enacted(:record_printing).with(order_id: order.id, vendor: "staple-and-fold")
+    end
+
+    it "turns to the second vendor when the first rejects the job" do
+      retrace(to: :print)
+      fail_at(:submit_print_job, with: PrintVendor::Rejected, once: true)
+
+      run = continue(expect: :reprint)
+
+      expect(run).not_to have_enacted(:start_cancellation)
+    end
+
+    it "prints at the second vendor, and records that it did" do
+      retrace(to: :print)
+      fail_at(:submit_print_job, with: PrintVendor::Rejected, once: true)
+      provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at, print_status: :done
+      continue(expect: :reprint)
+
+      continue(expect: be_waiting)
+      elapse 30
+      run = continue(expect: :ship)
+
+      expect(run).to have_enacted(:record_printing).with(order_id: order.id, vendor: "perfect-bound-press")
+    end
+
+    it "fails for the print run's reason, and starts a cancellation, when the second vendor rejects the job too" do
       retrace(to: :print)
       provide(:submit_print_job) { raise PrintVendor::Rejected }
+      continue(expect: :reprint)
 
       run = continue(expect: be_failed)
 
       expect(run.error).to eq(:print_rejected)
+      expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
     end
 
-    it "starts a cancellation of the order when the print run fails" do
-      retrace(to: :print)
-      provide(:submit_print_job) { raise PrintVendor::Rejected }
+    it "does not turn to the second vendor when the first is overdue" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      provide(:print_status) { :printing }
+      provide(:time_print_checked) { requested_at + 2.hours + 1.second }
 
       run = continue(expect: be_failed)
 
+      expect(run.error).to eq(:print_overdue)
       expect(run).to have_enacted(:start_cancellation).with(order_id: order.id)
+    end
+
+    it "snags twice while the first vendor is down, then turns to the second" do
+      retrace(to: :print)
+      fail_at(:submit_print_job, with: PrintVendor::Unavailable)
+
+      2.times { continue(expect: be_snagged) }
+
+      continue(expect: :reprint)
+    end
+
+    it "stays with the first vendor when it goes down after taking the job" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+      fail_at(:print_status, with: PrintVendor::Unavailable)
+
+      3.times do
+        continue(expect: be_snagged)
+        continue(expect: be_waiting)
+        elapse 30
+      end
     end
 
     it "does not need the print run's answers when the print run is canned" do
       retrace(to: :print)
-      current_scout.can(:print_run) { PrintRun.new(order_id: order.id) }
+      current_scout.can(:print_run) { PrintRun.new(order_id: order.id, vendor: "staple-and-fold") }
 
       continue(expect: :ship)
     end
@@ -258,10 +311,11 @@ RSpec.describe Fulfillment, type: :journey do
     end
   end
 
-  it "launches a cancellation of the order when the print run fails", passthrough: :start_cancellation do
+  it "launches a cancellation of the order when both vendors reject the job", passthrough: :start_cancellation do
     accompany(:cancellations) { Cancellation }
     retrace(to: :print)
     provide(:submit_print_job) { raise PrintVendor::Rejected }
+    continue(expect: :reprint)
 
     continue(expect: be_failed)
 
@@ -271,8 +325,8 @@ RSpec.describe Fulfillment, type: :journey do
   passthrough :record_printing do
     accompany(:orders) { Order }
 
-    it "records which vendor prints the order" do
-      walk(:confirm)
+    it "records which vendor printed the order" do
+      retrace(to: :ship)
 
       expect(order.reload.print_vendor).to eq("staple-and-fold")
     end
@@ -537,31 +591,82 @@ RSpec.describe Fulfillment, type: :model do
     end
   end
 
-  context "when the vendor rejects the job" do
+  context "when the first vendor rejects the job" do
     let(:zine) { create_zine(title: "Misprint", page_count: 10) }
 
-    it "ends failed after one attempt" do
+    it "sends the job to the second vendor, and waits for it" do
       launch
 
       work_off_due_jobs
 
-      expect(stored_run).to be_failed
-      expect(stored_run.error).to eq(:print_rejected)
-      expect(enqueued_jobs).to be_empty
+      expect(stored_run).to be_waiting
+      expect(stored_run).to be_at_reprint
+      expect(PrintVendor.jobs.count).to eq(0)
+      expect(PerfectBoundPress.jobs.count).to eq(1)
+      expect(enqueued_jobs.map { |job| job["arguments"].first }).to eq([ "Fulfillment" ])
+    end
+
+    it "holds its second print run across wakes, each in a run loaded afresh, and ships" do
+      run = launch
+      work_off_due_jobs
+
+      travel 31.seconds
+      expect(Fulfillment.find(run.id).traverse(wait: false)).to be_waiting
+      expect(JSON.parse(row.reprint_run)).to include("cursor" => "await_print", "members" => include("vendor" => "perfect-bound-press"))
+
+      travel PrintVendor.turnaround
+      expect(Fulfillment.find(run.id).traverse(wait: false)).to be_succeeded
+      expect(PerfectBoundPress.jobs.count).to eq(1)
+      expect(order.reload.print_vendor).to eq("perfect-bound-press")
     end
   end
 
-  context "when the vendor rejects the job after taking it" do
-    it "ends failed at the next poll" do
+  context "when both vendors reject the job" do
+    let(:zine) { create_zine(title: "Errata Slip", page_count: 7) }
+
+    it "ends failed, and starts a cancellation" do
+      launch
+
+      perform_enqueued_jobs
+
+      expect(stored_run).to be_failed
+      expect(stored_run.error).to eq(:print_rejected)
+      expect(Journeys::JourneyJob).to have_been_enqueued.with("Cancellation", Cancellation.for_order(order).id)
+    end
+  end
+
+  context "when the first vendor rejects the job after taking it" do
+    it "sends the job to the second vendor at the next poll" do
       launch
       work_off_due_jobs
-      PrintVendor.reject(PrintVendor::Job.sole.reference)
+      PrintVendor.reject(PrintVendor.jobs.sole.reference)
 
       travel 31.seconds
       work_off_due_jobs
 
-      expect(stored_run).to be_failed
-      expect(stored_run.error).to eq(:print_rejected)
+      expect(stored_run).to be_waiting
+      expect(stored_run).to be_at_reprint
+      expect(PerfectBoundPress.jobs.count).to eq(1)
+    end
+  end
+
+  context "when the first vendor stays down" do
+    it "snags twice, each time in a run loaded afresh, then sends the job to the second vendor" do
+      PrintVendor.simulate_outage(calls: 5)
+      launch
+
+      2.times do
+        perform_enqueued_jobs
+        expect(stored_run).to be_snagged
+        expect(stored_run).to be_at_print
+      end
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_waiting
+      expect(stored_run).to be_at_reprint
+      expect(row.print_outages).to eq("3")
+      expect(PrintVendor.jobs.count).to eq(0)
+      expect(PerfectBoundPress.jobs.count).to eq(1)
     end
   end
 

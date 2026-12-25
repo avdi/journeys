@@ -63,4 +63,29 @@ RSpec.describe PrintVendor do
       expect(PrintVendor.status(job_id)).to eq(:queued)
     end
   end
+
+  describe PerfectBoundPress do
+    let(:odd_items) { [ { title: "Misprint", page_count: 10, quantity: 1 } ] }
+
+    it "takes any even page count" do
+      expect(PerfectBoundPress.submit(order_reference: "SP-000001", items: odd_items)).to start_with("pj_")
+      expect { PerfectBoundPress.submit(order_reference: "SP-000001", items: [ { title: "Errata Slip", page_count: 7, quantity: 1 } ]) }
+        .to raise_error(PrintVendor::Rejected)
+    end
+
+    it "keeps its own jobs, under the same idempotency key" do
+      first = PrintVendor.submit(order_reference: "SP-000001", items: items, idempotency_key: "SP-000001")
+      second = PerfectBoundPress.submit(order_reference: "SP-000001", items: items, idempotency_key: "SP-000001")
+
+      expect(second).not_to eq(first)
+      expect(PerfectBoundPress.find_job("SP-000001")).to eq(second)
+      expect { PrintVendor.status(second) }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+
+    it "has its own outages" do
+      PrintVendor.simulate_outage
+
+      expect(PerfectBoundPress.submit(order_reference: "SP-000001", items: items)).to start_with("pj_")
+    end
+  end
 end

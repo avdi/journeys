@@ -92,7 +92,7 @@ never behind a need.
 
 - `type: :journey` specs `provide` instead of mocking, and default to raising on any
   unprovided need — a missed seam fails loudly instead of quietly reaching the world
-  (see the [testing guide](../guide/16-testing.md)).
+  (see the [testing guide](../guide/from-scratch/03-needs-companions-and-the-bench.md)).
 - Reaching `Podhost.foo(...)`, `Time.current`, or a flag read directly from a
   stage body is a smell; route it through `need`.
 - A provisioner cannot deliberately provide `nil` — the accepted trade for

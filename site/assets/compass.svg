@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <style>
+    .line { fill: none; stroke: #2b2219 }
+    .dark { fill: #7b241c }
+    .light { fill: #f3ead6; stroke: #2b2219; stroke-width: 1 }
+    @media (prefers-color-scheme: dark) {
+      .line { stroke: #e8dec8 }
+      .dark { fill: #e9b872 }
+      .light { fill: #15191c; stroke: #e8dec8 }
+    }
+  </style>
+  <circle class="line" r="47" stroke-width="2"/>
+  <circle class="line" r="42" stroke-width="1" stroke-dasharray="1 2.3"/>
+  <g transform="rotate(45)">
+    <path class="light" d="M0-30 4-4 30 0 4 4 0 30-4 4-30 0-4-4Z"/>
+  </g>
+  <path class="light" d="M0-44 6-6 44 0 6 6 0 44-6 6-44 0-6-6Z"/>
+  <path class="dark" d="M0-44 6-6 0 0ZM44 0 6 6 0 0ZM0 44-6 6 0 0ZM-44 0-6-6 0 0Z"/>
+  <circle class="light" r="3"/>
+</svg>

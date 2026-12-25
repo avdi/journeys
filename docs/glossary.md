@@ -123,7 +123,7 @@ Everything below rests on two decisions, in this order.
   retry asks again. `need` on a fresh declaration, and `need_fresh` on one not
   fresh, raise `StageError` naming the fix. A need is declared fresh only when
   one attempt asks it more than once; a stamp is a need that is not fresh, asked
-  by the stage that writes it ([Asking the time](guide/04-needs.md#asking-the-time)).
+  by the stage that writes it ([Asking the time](guide/from-scratch/06-waiting-and-snapshots.md)).
   [ADR-0038](adr/0038-instance-identity-and-freshness.md)
 - **Telltale** — an expression that reads the world past a journey's seams:
   randomness, the clock, the process environment, files, the network, a global, or
@@ -135,8 +135,8 @@ Everything below rests on two decisions, in this order.
   the plain call, a companion, or a constructor input.
   `Journey/UndeclaredWorldRead` reports the reads that cop never sees: a read verb
   on a companion or an ActiveRecord constant from a plain method body
-  ([Companions](guide/04-needs.md#companions-the-collaborators-a-journey-travels-with)).
-  [Naming the outside world](guide/04-needs.md#naming-the-outside-world),
+  ([Companions](guide/from-scratch/03-needs-companions-and-the-bench.md)).
+  [Naming the outside world](guide/from-scratch/03-needs-companions-and-the-bench.md),
   [ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)
 - **`default_of:` / `same_as:`** — a need that runs another need's declared
   default block as its own:
@@ -149,7 +149,7 @@ Everything below rests on two decisions, in this order.
   [ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)
 - **Re-ask (`need_reasked`)** — asking one need address a second time within one
   stage attempt. A diagnostic: it raises under `:strict` and warns under
-  `:development` (see the [strict diagnostics table](guide/16-testing.md#strict-diagnostics)).
+  `:development` (see the [strict diagnostics table](guide/from-scratch/03-needs-companions-and-the-bench.md)).
   A retry or a resume is a new attempt; a macro need's reader holds no answer, so every read is an ask.
   [ADR-0038](adr/0038-instance-identity-and-freshness.md)
 - **Companion** — a collaborator the journey travels with (an adapter, a store, a
@@ -167,7 +167,7 @@ Everything below rests on two decisions, in this order.
   calls, so the pairings are many-to-many.
   [ADR-0037](adr/0037-needs-are-facts-companions-are-how-they-are-answered.md),
   [ADR-0044](adr/0044-a-companion-is-how-a-fact-is-answered-never-a-way-to-read-the-world-unseen.md),
-  [Needs guide](guide/04-needs.md)
+  [Needs guide](guide/from-scratch/03-needs-companions-and-the-bench.md)
 - **Provisioner** — the needs-satisfier; the minimal protocol is `provisioner[:name]`,
   so a Hash qualifies, and its answer serves every instance of the name. One that
   answers `for_need(need)` is handed the whole address instead. `NullProvisioner`
@@ -180,7 +180,7 @@ Everything below rests on two decisions, in this order.
   scopes — a travelog body, a group — nest under the same verb; see **Provide**, under
   Testing below, for the full three-scope precedence.
   [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md),
-  [Testing guide](guide/16-testing.md)
+  [Testing guide](guide/from-scratch/03-needs-companions-and-the-bench.md)
 - **Enactment** — a declared one-way output: a write, delete, send, or recorded
   charge, handed over through the enactor, with nothing coming back into the journey.
   `enact def name!(payload)` declares; stages call the generated mediated entry
@@ -210,7 +210,7 @@ Everything below rests on two decisions, in this order.
 - **Wrote state (`effect_wrote_state`)** — an action, an enactment's or a transact's,
   that wrote a snapshot member, a field or an ivar of its journey while it ran, a
   helper's write included. A diagnostic: it raises under `:strict` and warns under
-  `:development` (see the [strict diagnostics table](guide/16-testing.md#strict-diagnostics)).
+  `:development` (see the [strict diagnostics table](guide/from-scratch/03-needs-companions-and-the-bench.md)).
   A memo first filled inside the action counts as a write; the framework's own
   registers and a need's ivar never do.
   [ADR-0041](adr/0041-enactments-are-one-way.md)
@@ -417,7 +417,7 @@ Everything below rests on two decisions, in this order.
 - **Concierge** — the outfit's waiting component: one clock (`now`) and
   `attend(wait) → :proceed | :parked | :stuck`. It can cause a step and never
   writes a register. Its `now` answers "is this wake due?"; a journey that wants the
-  time [asks a need](guide/04-needs.md#asking-the-time). The `TestConcierge` and
+  time [asks a need](guide/from-scratch/06-waiting-and-snapshots.md). The `TestConcierge` and
   `TestFiberConcierge` judge wakes by a `VirtualClock` they are handed, never one
   of their own making.
   [ADR-0020](adr/0020-waits.md), [ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)
@@ -608,7 +608,7 @@ full argument.
   `let`, takes a literal instance, and runs its block once per example.
   [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md),
   [ADR-0038](adr/0038-instance-identity-and-freshness.md),
-  [Testing guide](guide/16-testing.md#one-instance-of-a-need)
+  [Testing guide](guide/from-scratch/03-needs-companions-and-the-bench.md)
 - **Given** — one verb, three scopes for the constructor keywords a journey under test
   is built from (not the `given:` option on `enact` and `transact`): a group's
   `given { { … } }`, a travelog body's `given key: value`, and
@@ -618,7 +618,7 @@ full argument.
   `described_class.new(**defaults)`, and never stands beside an explicit `subject`.
   Identity and input only: a collaborator is accompanied.
   [ADR-0037](adr/0037-needs-are-facts-companions-are-how-they-are-answered.md),
-  [Testing guide](guide/16-testing.md#given-one-verb-three-scopes)
+  [Testing guide](guide/from-scratch/03-needs-companions-and-the-bench.md)
 - **`accompany`** — `provide`'s counterpart for companions, in the same three scopes and
   the same precedence: example, travelog body, group, then the standing companions an
   application registers with `bench.companion` in `JourneyTestBenchSupport.configure`.
@@ -628,7 +628,7 @@ full argument.
   read under a passed-through need's default. An unread example or travelog `accompany` is the
   `accompany_unread` finding.
   [ADR-0037](adr/0037-needs-are-facts-companions-are-how-they-are-answered.md),
-  [Testing guide](guide/16-testing.md#accompany-one-verb-three-scopes)
+  [Testing guide](guide/from-scratch/03-needs-companions-and-the-bench.md)
 - **Registry** — the bench's standing answers for well-known need names, layered
   (`child`) so a file or group shadows what an application registered through
   `JourneyTestBenchSupport.configure`; an address resolves in the nearest layer that

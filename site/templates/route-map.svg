@@ -1,0 +1,34 @@
+<svg class="route-map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" aria-hidden="true" focusable="false">
+  <g class="graticule">
+    <path d="M0 40Q360 5 720 40M0 105Q360 80 720 105M0 170Q360 155 720 170M0 235Q360 230 720 235"/>
+    <path d="M90 0Q60 125 90 250M230 0Q212 125 230 250M370 0Q364 125 370 250M510 0Q516 125 510 250M650 0Q668 125 650 250"/>
+  </g>
+  <g class="coast">
+    <path d="M0 150C40 138 70 160 110 150S170 118 215 130 268 170 310 160 372 190 420 180 495 205 560 192 660 214 720 200"/>
+    <path d="M0 158C40 146 70 168 110 158S170 126 215 138 268 178 310 168 372 198 420 188 495 213 560 200 660 222 720 208"/>
+  </g>
+  <g class="rail">
+    <path id="route-a" d="M70 62C190 62 280 70 400 125"/>
+    <path id="route-b" d="M70 196C200 196 300 180 400 125"/>
+    <path id="route-c" d="M400 125C470 112 540 112 640 125"/>
+  </g>
+  <g class="sleepers">
+    <use href="#route-a"/><use href="#route-b"/><use href="#route-c"/>
+  </g>
+  <g class="station">
+    <circle cx="70" cy="62" r="9"/><circle cx="70" cy="196" r="9"/><circle cx="400" cy="125" r="7"/><circle cx="640" cy="125" r="9"/>
+  </g>
+  <g class="terminus">
+    <circle cx="70" cy="62" r="4"/><circle cx="70" cy="196" r="4"/><circle cx="640" cy="125" r="4"/>
+  </g>
+  <g class="names">
+    <text x="88" y="46">Refactoring</text>
+    <text x="88" y="226">From scratch</text>
+    <text x="640" y="100" text-anchor="middle">Advanced topics</text>
+  </g>
+  <g class="rose" transform="translate(655 205) scale(.36)">
+    <circle r="47"/>
+    <path d="M0-44 6-6 44 0 6 6 0 44-6 6-44 0-6-6Z"/>
+    <path class="point" d="M0-44 6-6 0 0ZM44 0 6 6 0 0ZM0 44-6 6 0 0ZM-44 0-6-6 0 0Z"/>
+  </g>
+</svg>
