@@ -102,6 +102,55 @@ RSpec.describe "Journey#relay" do
     end
   end
 
+  describe "the drive's terms travel to the successor" do
+    def napping_successor_class
+      Class.new do
+        include Journeys::Journey
+        def self.name = "NappingSuccessorProbe"
+
+        stage def nap = wait(for: 3600)
+      end
+    end
+
+    # Records how each wait was attended, and never sleeps.
+    def recording_concierge(asked)
+      Class.new(Journeys::Journey::Concierge) {
+        define_method(:attend) do |wait, blocking: true|
+          asked << blocking
+          super(wait, blocking: false)
+        end
+      }.new
+    end
+
+    it "does not make a wait: false drive wait for the successor" do
+      asked = []
+      run = handing_over(napping_successor_class)
+
+      run.traverse(wait: false, concierge: recording_concierge(asked))
+
+      expect(run.journey_last).to be_waiting
+      expect(asked).to eq([false])
+    end
+
+    it "lets a drive that waits wait for the successor" do
+      asked = []
+      run = handing_over(napping_successor_class)
+
+      run.traverse(concierge: recording_concierge(asked))
+
+      expect(asked).to eq([true])
+    end
+
+    it "shows the successor's stages to the drive's own listeners" do
+      seen = []
+      listener = ->(event, journey, **) { seen << [event, journey.class.name] }
+
+      handing_over.traverse(listeners: [listener])
+
+      expect(seen).to include([:stage_committed, "SuccessorProbe"])
+    end
+  end
+
   describe "what crosses the link, and what does not" do
     it "starts the successor on a fresh log, so past? stays a local question" do
       run = handing_over.traverse

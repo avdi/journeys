@@ -1026,6 +1026,13 @@ module Journeys
       @journey_waits = wait
     end
 
+    # A successor is driven by the drive that reached it (ADR-0016), so it
+    # takes that drive's terms: a job that asked not to be made to wait is not
+    # made to wait by the journey its run handed on to.
+    def journey_pass_drive_terms(successor)
+      successor.journey_drive_terms(listeners: @journey_drive_listeners, wait: @journey_waits)
+    end
+
     # The name-universe targeted traversal and the stage predicates share: the
     # itinerary as this journey computes it, plus its class's diversions.
     def journey_known_stage?(name)
