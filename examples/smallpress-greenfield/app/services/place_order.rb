@@ -9,6 +9,7 @@ class PlaceOrder
     order = build_order
     return order unless order.save
 
+    Fulfillment.new(order_id: order.id).launch
     order
   end
 

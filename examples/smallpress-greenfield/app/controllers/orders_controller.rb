@@ -1,5 +1,4 @@
 class OrdersController < ApplicationController
-  CHARGE_ATTEMPTS = 3
   FAILURES = { card_declined: "The card was declined" }.freeze
 
   def new
@@ -15,8 +14,7 @@ class OrdersController < ApplicationController
     ).call
 
     if @order.persisted?
-      fulfillment = drive(Fulfillment.new(order_id: @order.id))
-      redirect_to @order, alert: trouble_with(fulfillment)
+      redirect_to @order
     else
       load_form_options
       render :new, status: :unprocessable_content
@@ -25,7 +23,7 @@ class OrdersController < ApplicationController
 
   def show
     @order = Order.find(params[:id])
-    @status_message = status_message(@order)
+    @status_message = status_message(Fulfillment.for_order(@order))
   end
 
   private
@@ -39,20 +37,14 @@ class OrdersController < ApplicationController
     @zines = Zine.order(:title)
   end
 
-  def drive(run)
-    CHARGE_ATTEMPTS.times { break unless run.traverse.snagged? }
-    run
-  end
-
-  def trouble_with(fulfillment)
-    if fulfillment.failed? then FAILURES.fetch(fulfillment.error)
-    elsif fulfillment.snagged? then fulfillment.error.message
+  def status_message(fulfillment)
+    if fulfillment.failed? then failure_message(fulfillment.error)
+    elsif fulfillment.past?(:charge) then "Payment received. We are sending your zines to the printer."
+    else "We are processing your payment."
     end
   end
 
-  def status_message(order)
-    if order.paid_at then "Payment received. We are sending your zines to the printer."
-    else "Payment has not been taken for this order."
-    end
+  def failure_message(reason)
+    "Something went wrong with your order: #{FAILURES.fetch(reason)}."
   end
 end

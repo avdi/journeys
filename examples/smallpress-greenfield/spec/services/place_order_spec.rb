@@ -22,9 +22,24 @@ RSpec.describe PlaceOrder do
     expect(order.line_items.map(&:zine)).to eq([ zine ])
   end
 
-  it "does not save an empty order" do
+  it "launches a fulfillment for the order" do
+    order = place_order
+
+    run = Fulfillment.for_order(order)
+    expect(run).not_to be_started
+    expect(Journeys::JourneyJob).to have_been_enqueued.with("Fulfillment", run.id)
+  end
+
+  it "leaves the charge to the fulfillment" do
+    order = place_order
+
+    expect(PaymentGateway::Charge.count).to eq(0)
+  end
+
+  it "does not fulfil an empty order" do
     order = place_order(quantities: { zine.id.to_s => "0" })
 
     expect(order).not_to be_persisted
+    expect(Fulfillment::Record.count).to eq(0)
   end
 end
