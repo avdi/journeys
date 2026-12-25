@@ -90,7 +90,8 @@ The rules:
   and `accompany`, and for an enactment and `have_enacted`. The bench is met
   one handle at a time, and its own section gathers what is left.
 - A form with no inline version is built from the nearest form the reader
-  has. `transact` is one: it is taught from `enact`.
+  has. `field` is one: a durable class refuses a hand-written `initialize`,
+  and the chapter starts from that refusal.
 - The code at the end of a chapter is the code at the chapter's tag. The
   steps before it are shown in the text and are run before they are printed.
 
@@ -101,7 +102,7 @@ The rules:
 | `companion(:gateway) { }` | the constant `PaymentGateway` written in a stage | a spec supplies another gateway by name |
 | `enact def send_confirmation!` | the mailer call in a stage, then `enact(:send_confirmation, ...) { }` in the stage | the call site gets a method Ruby can check |
 | `docket unique_by:` | an enactment that runs again when a snagged stage is driven again | the effect must happen once |
-| `transact def charge_card!` | an `enact` whose answer the stage needs | the answer must be the same on every ask |
+| `transact def charge_card!` | an `enact` whose answer the stage needs, then `transact(:charge_card, as: Symbol, ...) { }` in the stage | the class declares its other effects, so the bench refuses an undeclared one; a docket can give `unique_by:` and has its type checked when the class loads |
 | `stage enact def` | a stage whose body is one enactment call | the stage and the effect are one thing |
 | `fail_on Error, reason:` | `rescue Error` and `fail!(:reason)` in the stage | every stage treats the error alike |
 | `field :order_id` | `initialize` and an instance variable | a stored run is found and rebuilt by it |
