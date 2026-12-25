@@ -1,0 +1,153 @@
+RSpec.describe PrintRun, type: :journey do
+  provide(:order) { create_order }
+  given { { order_id: order.id } }
+
+  let(:requested_at) { Time.utc(2026, 3, 1, 9, 0) }
+  let(:job_id) { "pj_123" }
+  let(:print_items) { [ { title: "Moss Atlas", page_count: 24, quantity: 2 } ] }
+
+  travelog :default do
+    traverse to: :submit
+    provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+    traverse to: :await_print
+    continue
+    checkpoint :waiting_for_the_printer
+    elapse 30
+    provide print_status: :done
+    traverse
+  end
+
+  it "submits the order's zines to the print vendor, under the order's reference" do
+    provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+
+    run = walk(:submit, expect: :await_print)
+
+    expect(run).to have_enacted(:submit_print_job)
+      .with(order_id: order.id, order_reference: order.reference, items: print_items, idempotency_key: order.reference)
+  end
+
+  it "fails when the vendor rejects the job" do
+    provide(:submit_print_job) { raise PrintVendor::Rejected }
+
+    run = walk(:submit, expect: be_failed)
+
+    expect(run.error).to eq(:print_rejected)
+  end
+
+  it "waits 30 seconds before it asks the vendor" do
+    run = walk(:await_print, expect: be_waiting)
+
+    expect(run.waiting_on.wake_at).to eq(clock.now + 30)
+  end
+
+  it "asks about the job that was submitted, and waits again while it prints" do
+    retrace(to: :waiting_for_the_printer)
+    elapse 30
+    provide(:print_status, "pj_123") { :printing }
+    provide(:time_print_checked) { requested_at + 30 }
+
+    continue(expect: :await_print)
+    run = continue(expect: be_waiting)
+
+    expect(run.waiting_on.wake_at).to eq(clock.now + 30)
+  end
+
+  it "finishes when the vendor is done" do
+    retrace(to: :waiting_for_the_printer)
+    elapse 30
+    provide(:print_status, "pj_123") { :done }
+
+    run = continue(expect: :arrive)
+
+    expect(run.traverse).to be_succeeded
+  end
+
+  it "fails when the vendor rejects the job after taking it" do
+    retrace(to: :waiting_for_the_printer)
+    elapse 30
+    provide(:print_status, "pj_123") { :rejected }
+
+    run = continue(expect: be_failed)
+
+    expect(run.error).to eq(:print_rejected)
+  end
+
+  it "fails when printing takes more than two hours" do
+    retrace(to: :waiting_for_the_printer)
+    elapse 30
+    provide(:print_status, "pj_123") { :printing }
+    provide(:time_print_checked) { requested_at + 2.hours + 1.second }
+
+    run = continue(expect: be_failed)
+
+    expect(run.error).to eq(:print_overdue)
+  end
+
+  it "snags when the vendor does not answer, and asks again when driven again" do
+    retrace(to: :waiting_for_the_printer)
+    elapse 30
+    fail_at(:print_status, with: PrintVendor::Unavailable, once: true)
+    provide(:print_status, "pj_123") { :done }
+
+    continue(expect: be_snagged)
+    continue(expect: be_waiting)
+    elapse 30
+    continue(expect: :arrive)
+  end
+
+  passthrough :order do
+    accompany(:orders) { Order }
+
+    it "reads the order by its id" do
+      provide submit_print_job: :submitted, print_job_id: job_id, time_print_requested: requested_at
+
+      run = walk(:submit)
+
+      expect(run).to have_enacted(:submit_print_job)
+        .with(order_id: order.id, order_reference: order.reference, items: print_items, idempotency_key: order.reference)
+    end
+  end
+
+  passthrough :submit_print_job do
+    accompany(:print_vendor) { PrintVendor }
+
+    it "submits one job to the vendor" do
+      provide print_job_id: job_id, time_print_requested: requested_at
+
+      walk(:submit)
+
+      expect(PrintVendor::Job.sole).to have_attributes(order_reference: order.reference, idempotency_key: order.reference)
+    end
+  end
+
+  passthrough :print_job_id do
+    accompany(:print_vendor) { PrintVendor }
+
+    let!(:job_id) { PrintVendor.submit(order_reference: order.reference, items: print_items, idempotency_key: order.reference) }
+
+    it "reads the job id back from the vendor and asks about that job" do
+      provide submit_print_job: :submitted, time_print_requested: requested_at
+      walk(:submit)
+      continue(expect: be_waiting)
+      elapse 30
+      provide(:print_status, job_id) { :done }
+
+      continue(expect: :arrive)
+    end
+  end
+
+  passthrough :print_status do
+    accompany(:print_vendor) { PrintVendor }
+
+    let(:job_id) { PrintVendor.submit(order_reference: order.reference, items: print_items) }
+
+    before { PrintVendor::Job.find_by!(reference: job_id).update!(created_at: 1.day.ago) }
+
+    it "asks the vendor about the job" do
+      retrace(to: :waiting_for_the_printer)
+      elapse 30
+
+      continue(expect: :arrive)
+    end
+  end
+end

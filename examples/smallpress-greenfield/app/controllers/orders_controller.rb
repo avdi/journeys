@@ -44,8 +44,8 @@ class OrdersController < ApplicationController
   def status_message(order, fulfillment)
     if fulfillment.failed? then failure_message(fulfillment.error)
     elsif fulfillment.succeeded? then "Your order is on its way. Tracking number: #{order.tracking_number}"
-    elsif fulfillment.past?(:await_print) then "Your zines are printed and waiting for a shipping label."
-    elsif fulfillment.past?(:send_to_printer) then "Your zines are being printed."
+    elsif fulfillment.past?(:print) then "Your zines are printed and waiting for a shipping label."
+    elsif fulfillment.past?(:confirm) then "Your zines are being printed."
     elsif fulfillment.past?(:charge) then "Payment received. We are sending your zines to the printer."
     else "We are processing your payment."
     end
