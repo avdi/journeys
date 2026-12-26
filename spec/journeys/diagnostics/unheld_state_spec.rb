@@ -16,13 +16,22 @@ module UnheldStateSpec
 
     field :order_id
     snapshot :job_id, quote: { persist: false }
+    need(:@rate) { 3 }
 
     stage def submit
       @job_id = 7
       @quote = 12
-      @rate = need(:@rate) { 3 }
+      need(:@rate)
       @nothing = nil
     end
+  end
+
+  class Namesake
+    include Journeys::Journey::Durable
+
+    need(:job_id) { |key| key * 2 }
+
+    stage def submit = @job_id = need(:job_id, 4)
   end
 
   class LooseChild
@@ -64,7 +73,13 @@ RSpec.describe Journeys::Journey::Diagnostics::UnheldStateListener do
     )
   end
 
-  it "accepts a field, a member, a memo declared persist: false, a need's cache, and nil" do
+  it "reports a variable that keeps a need's answer under the need's name" do
+    drive(UnheldStateSpec::Namesake)
+
+    expect(findings.map(&:to_s)).to contain_exactly(a_string_including("left :submit holding @job_id"))
+  end
+
+  it "accepts a field, a member, a memo declared persist: false, an @-form need, and nil" do
     drive(UnheldStateSpec::Held, order_id: 4)
 
     expect(findings).to be_empty
