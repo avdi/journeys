@@ -335,9 +335,11 @@ Everything below rests on two decisions, in this order.
   all awaited. `detach` returns an undriven child; `rejoin` takes the outcome;
   concurrency is the outfit's business; trouble is taken at `rejoin`.
   [ADR-0017](adr/0017-detachments.md)
-- **Succession / `relay`** — a tail call between journeys: hand the remaining work to
-  a successor and never return. Provisional until the stage commits; fresh log,
-  ledger reachable through `journey_previous_leg`. [ADR-0016](adr/0016-succession.md)
+- **Relay / `relay`** — a tail call between journeys: hand the remaining work to
+  the **next leg** and never return. Provisional until the stage commits; fresh log,
+  ledger reachable through `journey_previous_leg`. A durable run stores the class and
+  id of its next leg, so a run loaded after its relay stage finds the leg again.
+  A **leg** is one journey of a relay; `journey_last_leg` is the end of the chain. [ADR-0016](adr/0016-succession.md)
 - **Journey tree / stack / `Children`** — a parent's children, recursively, are a
   tree (the live `Children` register records what exists); the chain currently being
   driven is only its rightmost path. [ADR-0018](adr/0018-the-tree-walk-belongs-to-the-outfit.md)
@@ -695,7 +697,7 @@ full argument.
   numbered 1, 2, 3, … per name for as long as it lives, through a reload or a crash's
   resume.
   *Alternatives considered for the noun:* leg (the name for the journey a relay hands
-  over to — see Succession), trip.
+  over to — see Relay), trip.
   [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md),
   [ADR-0030](adr/0030-a-scout-starts-isolated.md),
   [ADR-0038](adr/0038-instance-identity-and-freshness.md)

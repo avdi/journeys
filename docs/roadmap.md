@@ -15,7 +15,7 @@ the ADRs, guide, and glossary become the record.
   unresolved and non-normative).** The owner
   explicitly drives a separate process after interpreting the original run's
   outcome. Implementation waits for the first production reversal and a decision
-  between two incompatible inputs: enumerate the predecessor's `enacted` ledger,
+  between two incompatible inputs: enumerate the previous leg's `enacted` ledger,
   or add a fifth register of scalar reversal instructions (proposed as `cairns`).
   Before either lands, settle cross-instance idempotency, same-instance crash
   recovery and unknown outcomes, world-side deduplication, instruction signature
@@ -24,7 +24,7 @@ the ADRs, guide, and glossary become the record.
   storage cost. Any persisted reversal must join `InFlightRuns`,
   `ArchiveSweep`, `CancellationCascade`, and `AccountPurge`.
   Those purge paths never wait for or launch a reversal: they abandon it, clear
-  account-derived instructions immediately, and leave no predecessor-derived or
+  account-derived instructions immediately, and leave no previous-leg-derived or
   account-linkable reversal reference in host-owned storage. A later owner
   must supply any required reference independently.
 

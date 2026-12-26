@@ -237,7 +237,7 @@ end
 ```
 
 `journey_last_leg` is the run itself unless the run handed its work on to a
-successor, which the advanced part covers. For every run in this part the job
+next leg, which the advanced part covers. For every run in this part the job
 calls `settle`.
 
 It loads the run. If the run is already finished or failed, it does nothing, so

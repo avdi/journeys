@@ -48,7 +48,7 @@ the refactoring track orders them by what the legacy code forces first.
 | 17 | Detachments | `detach`, `rejoin`; `Muster`; `snapshot` across the interval | one `PrintRun` per zine in a multi-title order |
 | 18 | Outfits and concurrency | deriving an outfit; per-drive kit; the fiber outfit; the same stage bodies under either | five print runs wait abreast |
 | 19 | Mail | handles; `post`; `receive`; `matching:`; who claims what | print runs report progress to the packing desk |
-| 20 | Succession | `relay`; fresh log, linked ledger | `Checkout` hands on to `Fulfillment` |
+| 20 | Relays | `relay`; legs; fresh log, linked ledger; the stored next leg | `Checkout` hands on to `Fulfillment` |
 | 21 | Listeners and telemetry | the events; a listener; `Journeys::Telemetry` | a progress log and a live status feed |
 | 22 | Guardrails: the cops | the seven `Journey/*` cops, on the app's own code and specs; turning them on in `.rubocop.yml` | a stage that reads `Time.now`; an enactment that reads the world; `travel_to` in a journey example |
 | 22a | Guardrails: diagnostics at run time | the postures `production`, `guarded`, `development`, `strict`; each diagnostic (`no_shadowed_needs`, `undeclared_edges`, `need_reasked`, `effect_wrote_state`, `unheld_waiting_child`, `unheld_state`, `step_cap`); warn against raise; setting a posture at boot and per outfit | a parent that rebuilds a waiting `PrintRun` on each wake; an effect that sets an instance variable |
