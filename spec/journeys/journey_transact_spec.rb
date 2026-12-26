@@ -559,7 +559,7 @@ RSpec.describe "Journey transact" do
       predecessor = probe.new
       predecessor.ask(3)
       successor = probe.new
-      successor.journey_succession.took_over_from(predecessor)
+      successor.journey_relay.took_over_from(predecessor)
       expect(successor.transact_answers(:relaunch_chunk)).to eq([])
     end
   end
@@ -585,7 +585,7 @@ RSpec.describe "Journey transact" do
       predecessor = probe.new
       predecessor.ask(3)
       successor = probe.new
-      successor.journey_succession.took_over_from(predecessor)
+      successor.journey_relay.took_over_from(predecessor)
 
       expect(successor.enacted?(:relaunch_chunk, chunk: 3)).to be(true)
       2.times { successor.ask(3) }

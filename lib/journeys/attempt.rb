@@ -10,7 +10,7 @@ module Journeys
     # It is one object because those steps are one transaction. The outcome
     # decides everything downstream together: whether the claimed mail settles or
     # returns to the queue, whether the cursor advances or holds, whether a
-    # nominated successor commits or is dropped, and which event the audience
+    # nominated next leg commits or is dropped, and which event the audience
     # hears. Splitting them is how a run ends up half-moved.
     class Attempt
       def initialize(journey:, stage:)
@@ -146,14 +146,14 @@ module Journeys
       # :reek:FeatureEnvy — the two registers it drops are the journey's.
       def hold
         journey = @journey
-        journey.journey_succession.discard_provisional
+        journey.journey_relay.discard_provisional
         journey.journey_position.discard_provisional
       end
 
       def commit
         journey = @journey
         stage = @stage
-        journey.journey_succession.commit
+        journey.journey_relay.commit
         arrived = journey.journey_position.commit(stage) == FINISHED
         journey.journey_notify(:stage_committed, stage:)
         return unless arrived

@@ -36,7 +36,7 @@ module Journeys
       end
 
       # Every receipt this run recorded under the name, decoded by its type,
-      # read as a replay reads one: never the predecessor's, and a recorded
+      # read as a replay reads one: never the previous leg's, and a recorded
       # receipt that no longer reads back as its type is refused.
       def recorded_answers
         refuse_undeclared!

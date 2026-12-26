@@ -55,7 +55,7 @@ RSpec.describe "Journey#relay" do
     it "commits the successor when the declaring stage completes" do
       run = handing_over.traverse
 
-      expect(run.journey_successor).to be_a(Journeys::Journey)
+      expect(run.journey_next_leg).to be_a(Journeys::Journey)
     end
 
     it "leaves the predecessor finished, not diverted" do
@@ -72,7 +72,7 @@ RSpec.describe "Journey#relay" do
       }.new.traverse
 
       expect(run).to be_snagged
-      expect(run.journey_successor).to be_nil
+      expect(run.journey_next_leg).to be_nil
     end
   end
 
@@ -80,8 +80,8 @@ RSpec.describe "Journey#relay" do
     it "drives the successor to completion in the same drive" do
       run = handing_over.traverse
 
-      expect(run.journey_successor).to be_succeeded
-      expect(run.journey_successor.product).to eq(:from_the_successor)
+      expect(run.journey_next_leg).to be_succeeded
+      expect(run.journey_next_leg.product).to eq(:from_the_successor)
     end
 
     it "still answers self, so a caller's contract does not move" do
@@ -98,7 +98,7 @@ RSpec.describe "Journey#relay" do
     it "walks to the end of the chain" do
       run = handing_over.traverse
 
-      expect(run.journey_last).to be(run.journey_successor)
+      expect(run.journey_last_leg).to be(run.journey_next_leg)
     end
   end
 
@@ -128,7 +128,7 @@ RSpec.describe "Journey#relay" do
 
       run.traverse(wait: false, concierge: recording_concierge(asked))
 
-      expect(run.journey_last).to be_waiting
+      expect(run.journey_last_leg).to be_waiting
       expect(asked).to eq([false])
     end
 
@@ -156,7 +156,7 @@ RSpec.describe "Journey#relay" do
       run = handing_over.traverse
 
       expect(run.log).to include("hand_over")
-      expect(run.journey_successor.log).not_to include("hand_over")
+      expect(run.journey_next_leg.log).not_to include("hand_over")
     end
 
     it "keeps the enacted ledger reachable, so the idempotency guard does not weaken" do
@@ -165,7 +165,7 @@ RSpec.describe "Journey#relay" do
         relay(next_class)
       }.new.traverse
 
-      expect(run.journey_successor).to be_enacted(:notification)
+      expect(run.journey_next_leg).to be_enacted(:notification)
     end
 
     it "answers when the predecessor's handover happened, through the link" do
@@ -174,17 +174,17 @@ RSpec.describe "Journey#relay" do
         relay(next_class)
       }.new.traverse
 
-      expect(run.journey_successor.enacted_at(:notification)).to be_a(String)
+      expect(run.journey_next_leg.enacted_at(:notification)).to be_a(String)
     end
 
     it "names what the successor took over from" do
       run = handing_over.traverse
 
-      expect(run.journey_successor.journey_predecessor).to be(run)
+      expect(run.journey_next_leg.journey_previous_leg).to be(run)
     end
 
     it "is nothing of the sort for a journey that succeeded nobody" do
-      expect(handing_over.journey_predecessor).to be_nil
+      expect(handing_over.journey_previous_leg).to be_nil
     end
   end
 
@@ -194,14 +194,14 @@ RSpec.describe "Journey#relay" do
       run.provisioner = { anything: :from_the_predecessor }
       run.traverse
 
-      expect(run.journey_successor.journey_provisioner).to eq(anything: :from_the_predecessor)
+      expect(run.journey_next_leg.journey_provisioner).to eq(anything: :from_the_predecessor)
     end
 
     it "takes constructor arguments the way the class form does" do
       target = successor_class
       run = predecessor_of(target) { relay(next_class, product: :configured) }.new.traverse
 
-      expect(run.journey_successor.product).to eq(:configured)
+      expect(run.journey_next_leg.product).to eq(:configured)
     end
   end
 end

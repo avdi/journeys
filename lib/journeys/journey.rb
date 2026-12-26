@@ -51,7 +51,7 @@ require "journeys/drive"
 require "journeys/postbox"
 require "journeys/trouble"
 require "journeys/position"
-require "journeys/succession"
+require "journeys/relay"
 require "journeys/flight"
 require "journeys/listenable"
 require "journeys/repeat_throttle"
@@ -550,11 +550,11 @@ module Journeys
     # item_id: 7)` — so a per-item effect answers about *that* item rather than
     # about some item. Without one it answers about the name.
     # The chain is walked, not copied (ADR-0016): `enacted?` is an idempotency
-    # guard, so it must not weaken across a succession — a successor asking
-    # whether an effect already left has to see what its predecessor handed over.
+    # guard, so it must not weaken across a relay — a next leg asking
+    # whether an effect already left has to see what its previous leg handed over.
     def enacted?(name, *, **)
       journey_enacted_here?(name, *, **) ||
-        journey_predecessor&.enacted?(name, *, **) ||
+        journey_previous_leg&.enacted?(name, *, **) ||
         false
     end
 
@@ -563,10 +563,10 @@ module Journeys
     # payload on the same terms as `enacted?`.
     def enacted_at(name, *, **)
       journey_enacted_at_here(name, *, **) ||
-        journey_predecessor&.enacted_at(name, *, **)
+        journey_previous_leg&.enacted_at(name, *, **)
     end
 
-    # What *this* journey handed over, without walking the succession.
+    # What *this* journey handed over, without walking the relay.
     def journey_enacted_here?(name, *args, **kwargs)
       key = name.to_sym
       discriminator = journey_handover(key, args, kwargs).discriminator
@@ -760,7 +760,7 @@ module Journeys
       ConditionStrategy.for(on_error:, handler:, journey: self).call(muster)
     end
 
-    # ── Succession (ADR-0016) ─────────────────────────────────────────────────
+    # ── Relay (ADR-0016) ─────────────────────────────────────────────────
     #
     # Nesting is `fork`: the parent stays on the stack and waits. A **relay** is
     # the tail call — a journey hands its remaining work to a *different*
@@ -770,29 +770,29 @@ module Journeys
     #
     #   stage def authenticate = relay(GatheringRequirements, session:)
     #
-    # It sets a **provisional successor**, committed only if the stage completes
+    # It sets a **provisional next leg**, committed only if the stage completes
     # — the same rule as a provisional next stage, so no new outcome state and no
-    # new terminal shape. The predecessor reaches `:finished` normally and the
-    # conveyance loops onto the successor from there: a succession is a tail
+    # new terminal shape. The previous leg reaches `:finished` normally and the
+    # conveyance loops onto the next leg from there: a relay is a tail
     # call, not a return-value protocol, so `traverse` still answers `self` and
     # nothing about the caller's contract moves.
     # Which references are held, and the provisional-until-committed rule over
-    # them, are the `Succession`'s (ADR-0025).
+    # them, are the `Relay`'s (ADR-0025).
     def relay(target, *args, **kwargs)
-      journey_succession.nominate(Excursion.new(journey: self, target:, args:, kwargs:).nominate)
+      journey_relay.nominate(Excursion.new(journey: self, target:, args:, kwargs:).nominate)
       self
     end
 
     # Public machinery on the `journey_do_stage` precedent: the boundary where a
-    # succession commits is the one moment both journeys are in hand, so the
-    # predecessor reaches its successor's link through here.
-    def journey_succession = @journey_succession ||= Succession.new(journey: self)
+    # relay commits is the one moment both journeys are in hand, so the
+    # previous leg reaches its next leg's link through here.
+    def journey_relay = @journey_relay ||= Relay.new(journey: self)
 
-    def journey_successor = journey_succession.successor
+    def journey_next_leg = journey_relay.next_leg
 
-    def journey_predecessor = journey_succession.predecessor
+    def journey_previous_leg = journey_relay.previous_leg
 
-    def journey_last = journey_succession.last
+    def journey_last_leg = journey_relay.last
 
     # Public machinery on the `journey_do_stage` precedent, because the strict
     # drive asks it of the *end of the chain* rather than of itself.
@@ -1031,11 +1031,11 @@ module Journeys
       @journey_waits = wait
     end
 
-    # A successor is driven by the drive that reached it (ADR-0016), so it
+    # A next leg is driven by the drive that reached it (ADR-0016), so it
     # takes that drive's terms: a job that asked not to be made to wait is not
     # made to wait by the journey its run handed on to.
-    def journey_pass_drive_terms(successor)
-      successor.journey_drive_terms(listeners: @journey_drive_listeners, wait: @journey_waits)
+    def journey_pass_drive_terms(next_leg)
+      next_leg.journey_drive_terms(listeners: @journey_drive_listeners, wait: @journey_waits)
     end
 
     # The name-universe targeted traversal and the stage predicates share: the
@@ -1079,10 +1079,10 @@ module Journeys
     alias_method :traverse!, def journey_traverse!(conveyance_arg = nil, to: nil, through: nil,
                                                    outfit: nil, listeners: nil, wait: true, **kit)
       journey_traverse(conveyance_arg, to:, through:, outfit:, listeners:, wait:, **kit)
-      # The end of the chain, not this journey: a predecessor that handed its
+      # The end of the chain, not this journey: a previous leg that handed its
       # remaining work on finished cleanly, and a caller asking for the strict
       # form wants to hear about where that work actually got to (ADR-0016).
-      last = journey_last
+      last = journey_last_leg
       last.journey_raise_error if last.journey_error?
       self
     end

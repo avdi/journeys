@@ -135,9 +135,9 @@ module Journeys
       # one of N.
       def detach = provided_or(synthesized_name(detached_class)) { hand_over(:child_detached) }
 
-      # Succession (ADR-0016): the same building and kitting-out, for a journey
+      # Relay (ADR-0016): the same building and kitting-out, for a journey
       # that will take over rather than be waited on.
-      def nominate = provided_or(synthesized_name(detached_class)) { hand_over(:successor_nominated) }
+      def nominate = provided_or(synthesized_name(detached_class)) { hand_over(:next_leg_nominated) }
 
       private
 

@@ -26,14 +26,14 @@ module Journeys
     # and its row says why.
     #
     # A run that relayed (ADR-0016) is over, and the drive went on to its
-    # successor. What is left to do is the successor's, under its own name: a
-    # job for the predecessor would find it over and stop.
+    # next leg. What is left to do is the next leg's, under its own name: a
+    # job for the previous leg would find it over and stop.
     def perform(journey_class_name, journey_id)
       journey = journey_class_name.constantize.find(journey_id)
       return if journey.over?
 
       journey.traverse(wait: false)
-      last = journey.journey_last
+      last = journey.journey_last_leg
       last.equal?(journey) ? settle(last) : hand_on(last)
     end
 
@@ -52,12 +52,12 @@ module Journeys
       self.class.set(wait_until: wake_at).perform_later(run.class.name, run.id) if wake_at
     end
 
-    # A snagged successor is given a job of its own at once: this job's retry
-    # would ask for the predecessor again.
-    def hand_on(successor)
-      return book(successor) if successor.journey_waiting?
+    # A snagged next leg is given a job of its own at once: this job's retry
+    # would ask for the previous leg again.
+    def hand_on(next_leg)
+      return book(next_leg) if next_leg.journey_waiting?
 
-      self.class.perform_later(successor.class.name, successor.id) if successor.journey_snagged?
+      self.class.perform_later(next_leg.class.name, next_leg.id) if next_leg.journey_snagged?
     end
   end
 

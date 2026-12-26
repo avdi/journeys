@@ -12,7 +12,7 @@ module Journeys
     # retry it, so the rest-check must run *after* the attempt, not before —
     # otherwise a retry would never step at all.
     #
-    # A succession is picked up here rather than by the caller (ADR-0016): a
+    # A relay is picked up here rather than by the caller (ADR-0016): a
     # journey that reached `:finished` having handed its remaining work on is not
     # done, it has moved, so the conveyance moves with it. That is what keeps
     # `relay` a tail call rather than a return-value protocol.
@@ -26,8 +26,8 @@ module Journeys
         loop do
           yield(journey.journey_do_stage)
           finished = journey.journey_finished?
-          successor = finished ? journey.journey_successor : nil
-          next journey = successor if successor
+          next_leg = finished ? journey.journey_next_leg : nil
+          next journey = next_leg if next_leg
           next if journey.journey_waiting? && journey.journey_attend == :proceed
 
           break if journey.journey_halted?
