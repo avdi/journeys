@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::SnapshotMember do
+RSpec.describe Journeys::SnapshotMember do
   it "persists unless it says otherwise" do
     expect(described_class.new(name: :items)).to be_persist
     expect(described_class.new(name: :items, persist: false)).not_to be_persist

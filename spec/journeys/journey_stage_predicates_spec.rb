@@ -37,7 +37,7 @@ RSpec.describe Journeys::Journey do
     it "raises StageError eagerly for an unknown stage name" do
       journey = journey_class { stage def alpha = nil }.new
       expect { journey.at?(:typo) }
-        .to raise_error(Journeys::Journey::StageError, /typo/)
+        .to raise_error(Journeys::StageError, /typo/)
     end
   end
 
@@ -74,7 +74,7 @@ RSpec.describe Journeys::Journey do
     it "raises StageError eagerly for an unknown stage name" do
       journey = journey_class { stage def alpha = nil }.new
       expect { journey.past?(:typo) }
-        .to raise_error(Journeys::Journey::StageError, /typo/)
+        .to raise_error(Journeys::StageError, /typo/)
     end
   end
 
@@ -114,7 +114,7 @@ RSpec.describe Journeys::Journey do
     it "raises StageError eagerly for an unknown stage name" do
       journey = journey_class { stage def alpha = nil }.new
       expect { journey.ahead_of?(:typo) }
-        .to raise_error(Journeys::Journey::StageError, /typo/)
+        .to raise_error(Journeys::StageError, /typo/)
     end
   end
 
@@ -165,7 +165,7 @@ RSpec.describe Journeys::Journey do
           def at_alpha? = "hand-written"
           stage def alpha = nil
         }
-      }.to raise_error(Journeys::Journey::StageError, /at_alpha\?/)
+      }.to raise_error(Journeys::StageError, /at_alpha\?/)
     end
 
     it "does not re-generate (or collide) when a subclass re-declares an inherited stage" do

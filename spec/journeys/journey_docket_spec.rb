@@ -6,7 +6,7 @@ require "spec_helper"
 # declaration, plus a scoped block form for properties several declarations
 # share.
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.docket" do
+RSpec.describe "Journeys.docket" do
   def journey_class(&body)
     Class.new do
       include Journeys::Journey
@@ -100,7 +100,7 @@ RSpec.describe "Journey.docket" do
         docket guaranteed: true
       }
       expect { klass.new.traverse }
-        .to raise_error(Journeys::Journey::StageError, /leftover docket/)
+        .to raise_error(Journeys::StageError, /leftover docket/)
     end
 
     it "raises when queued before a macro that carries no options, naming the fix" do
@@ -188,7 +188,7 @@ RSpec.describe "Journey.docket" do
         options guaranteed: true
       }
       expect { klass.new.traverse }
-        .to raise_error(Journeys::Journey::StageError, /leftover options/)
+        .to raise_error(Journeys::StageError, /leftover options/)
     end
 
     it "names itself when queued before a macro that carries no options" do

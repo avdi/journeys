@@ -13,7 +13,7 @@ RSpec.describe Journeys::JourneyJob do
   around do |example|
     ActiveJob::Base.logger = Logger.new(nil)
     ActiveJob::Base.queue_adapter = :test
-    Journeys::Journey.outfitted(Journeys::Journey.ambient_outfit.with(launch_strategy: strategy)) { example.run }
+    Journeys.outfitted(Journeys.ambient_outfit.with(launch_strategy: strategy)) { example.run }
   end
 
 
@@ -35,7 +35,7 @@ RSpec.describe Journeys::JourneyJob do
     it "refuses the launch, naming the failure by class, when the queue cannot be reached" do
       allow(queue).to receive(:enqueue).and_raise(IOError, "redis://user:secret@queue")
 
-      expect { launched_run }.to raise_error(Journeys::Journey::LaunchRefused, /\ARunProbe#1 was saved, but IOError\z/)
+      expect { launched_run }.to raise_error(Journeys::LaunchRefused, /\ARunProbe#1 was saved, but IOError\z/)
     end
 
     it "refuses the launch when a before_enqueue callback aborts it" do
@@ -43,7 +43,7 @@ RSpec.describe Journeys::JourneyJob do
       stub_const("VetoingJob", vetoing)
 
       expect { new_run.tap { _1.launch_strategy = described_class.new(job: vetoing) }.launch }
-        .to raise_error(Journeys::Journey::LaunchRefused, /a before_enqueue callback aborted it/)
+        .to raise_error(Journeys::LaunchRefused, /a before_enqueue callback aborted it/)
     end
   end
 
@@ -91,12 +91,12 @@ RSpec.describe Journeys::JourneyJob do
 
   describe "a run that relays to a durable successor" do
     let(:haven_registry) do
-      Journeys::Journey::HavenRegistry.new("RunProbe" => haven, "RelayProbe" => Journeys::Journey::MemoryHaven.new)
+      Journeys::HavenRegistry.new("RunProbe" => haven, "RelayProbe" => Journeys::MemoryHaven.new)
     end
 
     before do
       stub_const("RelayProbe", Class.new do
-        include Journeys::Journey::Durable
+        include Journeys::Durable
 
         stage def hand_on = relay(RunProbe, owner: "the predecessor")
       end)
@@ -148,7 +148,7 @@ RSpec.describe Journeys::JourneyJob do
   it "retries after losing a race to another writer" do
     run = launched_run
     queue.enqueued_jobs.clear
-    allow(RunProbe).to receive(:find).and_raise(Journeys::Journey::StaleStoreError)
+    allow(RunProbe).to receive(:find).and_raise(Journeys::StaleStoreError)
 
     described_class.perform_now("RunProbe", run.id)
 

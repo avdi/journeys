@@ -4,18 +4,18 @@ require "spec_helper"
 
 # What an unfired instanced fault's finding adds when its name was handed
 # over as an enactment: how the handovers were addressed instead.
-RSpec.describe Journeys::Journey::TestBench::HandoverHint do
-  let(:journal) { Journeys::Journey::TestBench::Journal.new }
+RSpec.describe Journeys::TestBench::HandoverHint do
+  let(:journal) { Journeys::TestBench::Journal.new }
 
-  def effect(*parts) = Journeys::Journey::Effect[*parts]
+  def effect(*parts) = Journeys::Effect[*parts]
 
   def hand_over(*instances)
     instances.each {|instance| journal.record(kind: :enactment, key: effect(:shelve, *instance)) }
   end
 
   def unfired(*parts)
-    address = Journeys::Journey::Address[*parts]
-    Journeys::Journey::TestBench::Findings::Finding.new(
+    address = Journeys::Address[*parts]
+    Journeys::TestBench::Findings::Finding.new(
       kind: :fault_unfired, address:, stage: nil, payload: {}
     )
   end

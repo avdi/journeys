@@ -6,7 +6,7 @@ require "spec_helper"
 # ADR-0007): a declaration names the effect, the bang method is the raw action, and
 # the generated bangless entry point is the mediated one Ruby can typo-check.
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.enact macro" do
+RSpec.describe "Journeys.enact macro" do
 
   let(:klass) do
     Class.new do
@@ -151,7 +151,7 @@ RSpec.describe "Journey.enact macro" do
         stage def sweep! = :done
       end
       expect { klass.new.traverse }
-        .to raise_error(Journeys::Journey::StageError, /has no sweep to run/)
+        .to raise_error(Journeys::StageError, /has no sweep to run/)
     end
   end
 
@@ -171,7 +171,7 @@ RSpec.describe "Journey.enact macro" do
           def self.name = "ForwardPromiseProbe"
           enact :not_written_yet
         end
-      }.to raise_error(Journeys::Journey::StageError, /not_written_yet!/)
+      }.to raise_error(Journeys::StageError, /not_written_yet!/)
     end
 
     it "refuses to clobber an existing method with the generated entry point" do
@@ -182,7 +182,7 @@ RSpec.describe "Journey.enact macro" do
           def deliver = :hand_written
           enact(:deliver) { :done }
         end
-      }.to raise_error(Journeys::Journey::StageError, /deliver/)
+      }.to raise_error(Journeys::StageError, /deliver/)
     end
   end
 
@@ -235,7 +235,7 @@ RSpec.describe "Journey.enact macro" do
         def self.name = "EnactNoActionProbe"
       end.new
       expect { journey.__send__(:enact, :mystery) }
-        .to raise_error(Journeys::Journey::StageError, /mystery!/)
+        .to raise_error(Journeys::StageError, /mystery!/)
     end
   end
 end

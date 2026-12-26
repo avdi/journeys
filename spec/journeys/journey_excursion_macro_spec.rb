@@ -22,7 +22,7 @@ module JourneyExcursionMacroSpecFixtures
 end
 
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.excursion macro" do
+RSpec.describe "Journeys.excursion macro" do
   def journey_class(&body)
     Class.new do
       include Journeys::Journey
@@ -153,7 +153,7 @@ RSpec.describe "Journey.excursion macro" do
 
     it "refuses a declaration with no body to promote" do
       expect { journey_class { excursion :interpret_item } }
-        .to raise_error(Journeys::Journey::StageError, /no interpret_item!/)
+        .to raise_error(Journeys::StageError, /no interpret_item!/)
     end
   end
 
@@ -270,15 +270,15 @@ RSpec.describe "Journey.excursion macro" do
 
       events = []
       recorder = ->(event, _journey, **payload) { events << payload[:effect] if event == :effect_enacted }
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [recorder])
+      outfit = Journeys.ambient_outfit.with(listeners: [recorder])
 
-      parent = Journeys::Journey.outfitted(outfit) { parent_class.new.traverse }
+      parent = Journeys.outfitted(outfit) { parent_class.new.traverse }
       expect(parent).to be_snagged
       expect(events).to eq([:charge])
 
       resumed = parent_class.from_snapshot(parent.snapshot)
       child_class.clear!
-      Journeys::Journey.outfitted(outfit) { resumed.traverse }
+      Journeys.outfitted(outfit) { resumed.traverse }
 
       expect(resumed).to be_succeeded
       expect(events).to eq([:charge])
@@ -318,9 +318,9 @@ RSpec.describe "Journey.excursion macro" do
       }
 
       events = []
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [excursion_event_recorder(events)])
+      outfit = Journeys.ambient_outfit.with(listeners: [excursion_event_recorder(events)])
 
-      parent = Journeys::Journey.outfitted(outfit) { parent_class.new.traverse }
+      parent = Journeys.outfitted(outfit) { parent_class.new.traverse }
       expect(parent).to be_snagged
       expect(events).to eq([%i[excursion_started process], %i[excursion_ended process]])
 
@@ -329,7 +329,7 @@ RSpec.describe "Journey.excursion macro" do
       # this call independent of whether the child merely continued.
       events.clear
       child_class.clear!
-      Journeys::Journey.outfitted(outfit) { parent.traverse }
+      Journeys.outfitted(outfit) { parent.traverse }
 
       expect(parent).to be_succeeded
       expect(events).to eq([%i[excursion_rejoined process], %i[excursion_ended process]])
@@ -344,15 +344,15 @@ RSpec.describe "Journey.excursion macro" do
       }
 
       events = []
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [excursion_event_recorder(events)])
+      outfit = Journeys.ambient_outfit.with(listeners: [excursion_event_recorder(events)])
 
-      parent = Journeys::Journey.outfitted(outfit) { parent_class.new.traverse }
+      parent = Journeys.outfitted(outfit) { parent_class.new.traverse }
       expect(parent).to be_snagged
 
       # No child_class.clear! — the redrive snags again, same as the first
       # drive, so it stays in flight and earns no conclusion event.
       events.clear
-      Journeys::Journey.outfitted(outfit) { parent.traverse }
+      Journeys.outfitted(outfit) { parent.traverse }
 
       expect(parent).to be_snagged
       expect(events).to eq([%i[excursion_rejoined process]])
@@ -367,9 +367,9 @@ RSpec.describe "Journey.excursion macro" do
       }
 
       events = []
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [excursion_event_recorder(events)])
+      outfit = Journeys.ambient_outfit.with(listeners: [excursion_event_recorder(events)])
 
-      parent = Journeys::Journey.outfitted(outfit) { parent_class.new.traverse }
+      parent = Journeys.outfitted(outfit) { parent_class.new.traverse }
       expect(parent).to be_snagged
       snagged_child = parent.instance_variable_get(:@process)
 
@@ -377,7 +377,7 @@ RSpec.describe "Journey.excursion macro" do
       # exercises the first disjunct. A declared fail! exercises the second.
       events.clear
       child_class.clear!
-      Journeys::Journey.outfitted(outfit) { parent.traverse }
+      Journeys.outfitted(outfit) { parent.traverse }
 
       expect(snagged_child).to be_failed
       expect(events).to eq([%i[excursion_rejoined process], %i[excursion_ended process]])
@@ -401,20 +401,20 @@ RSpec.describe "Journey.excursion macro" do
         stage def drive = process
       }
 
-      clock = Journeys::Journey::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12, 0, 0))
-      concierge = Journeys::Journey::TestConcierge.new(clock:)
+      clock = Journeys::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12, 0, 0))
+      concierge = Journeys::TestConcierge.new(clock:)
       events = []
-      outfit = Journeys::Journey.ambient_outfit.with(
+      outfit = Journeys.ambient_outfit.with(
         listeners: [excursion_event_recorder(events)], concierge:
       )
 
-      parent = Journeys::Journey.outfitted(outfit) { parent_class.new.traverse }
+      parent = Journeys.outfitted(outfit) { parent_class.new.traverse }
       expect(parent).to be_waiting
       expect(events).to eq([%i[excursion_started process], %i[excursion_ended process]])
 
       events.clear
       concierge.advance(300)
-      Journeys::Journey.outfitted(outfit) { parent.traverse }
+      Journeys.outfitted(outfit) { parent.traverse }
 
       expect(parent).to be_succeeded
       expect(events).to eq([%i[excursion_rejoined process], %i[excursion_ended process]])
@@ -448,7 +448,7 @@ RSpec.describe "Journey.excursion macro" do
           def interpret = :hand_written
           excursion :interpret, JourneyExcursionMacroSpecFixtures::Child
         }
-      }.to raise_error(Journeys::Journey::StageError, /refuses to clobber it/)
+      }.to raise_error(Journeys::StageError, /refuses to clobber it/)
     end
   end
 

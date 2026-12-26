@@ -94,15 +94,15 @@ RSpec.describe RuboCop::Cop::Journey::TravelInJourneyExample, :config do
       RUBY
     end
 
-    it "flags Journey.clocked however it is qualified, with or without a block" do
+    it "flags Journeys.clocked however it is qualified, with or without a block" do
       expect_offense(<<~RUBY)
         describe Poll, type: :journey do
-          it { Journey.clocked(c) { traverse } }
-               ^^^^^^^^^^^^^^^^^^ #{clocked_message('Journey.clocked')}
-          it { Journeys::Journey.clocked(c, &run) }
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{clocked_message('Journeys::Journey.clocked')}
-          it { ::Journeys::Journey.clocked(c) { traverse } }
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{clocked_message('::Journeys::Journey.clocked')}
+          it { Journeys.clocked(c) { traverse } }
+               ^^^^^^^^^^^^^^^^^^^ #{clocked_message('Journeys.clocked')}
+          it { Journeys.clocked(c, &run) }
+               ^^^^^^^^^^^^^^^^^^^^^^^^^ #{clocked_message('Journeys.clocked')}
+          it { ::Journeys.clocked(c) { traverse } }
+               ^^^^^^^^^^^^^^^^^^^^^ #{clocked_message('::Journeys.clocked')}
         end
       RUBY
     end
@@ -225,7 +225,7 @@ RSpec.describe RuboCop::Cop::Journey::TravelInJourneyExample, :config do
           it do
             Other::Journey.clocked(c) { traverse }
             clocked(c)
-            Journey.clock = c
+            Journeys.clock = c
           end
         end
       RUBY
@@ -244,10 +244,10 @@ RSpec.describe RuboCop::Cop::Journey::TravelInJourneyExample, :config do
     end
   end
 
-  it "is clean for Journey.clocked outside a journey group" do
+  it "is clean for Journeys.clocked outside a journey group" do
     expect_no_offenses(<<~RUBY)
-      RSpec.describe "Journey.clocked" do
-        it { Journeys::Journey.clocked(c) { traverse! } }
+      RSpec.describe "Journeys.clocked" do
+        it { Journeys.clocked(c) { traverse! } }
       end
     RUBY
   end

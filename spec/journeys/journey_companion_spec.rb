@@ -6,7 +6,7 @@ require "spec_helper"
 # through the outfit's companions, then the declaration's block, then
 # UnmetCompanion; lazily, once per in-memory journey, and never as an ask.
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.companion" do
+RSpec.describe "Journeys.companion" do
   # :reek:UtilityFunction — a spec-local fixture builder; no instance state.
   def journey_class(name = "CompanionProbe", &body)
     Class.new do
@@ -52,7 +52,7 @@ RSpec.describe "Journey.companion" do
     end
 
     it "falls to the block when the outfit answers unset" do
-      outfit_with(companions: Journeys::Journey::NullCompanions.new)
+      outfit_with(companions: Journeys::NullCompanions.new)
 
       expect(klass.new.read_courier).to eq(:real_courier)
     end
@@ -81,7 +81,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::UnmetCompanion,
+        .to raise_error(Journeys::UnmetCompanion,
                         /unanswered companion :courier for BodylessProbe/)
     end
 
@@ -93,7 +93,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::UnmetCompanion,
+        .to raise_error(Journeys::UnmetCompanion,
                         /companion :courier for NilProbe resolved to nil/)
     end
   end
@@ -262,7 +262,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /companion :courier's default asked need :route/)
     end
 
@@ -275,7 +275,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /companion :courier's default asked need :route/)
     end
 
@@ -288,7 +288,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.warm_then_read }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /companion :courier's default asked need :route/)
     end
 
@@ -301,7 +301,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /companion :vehicle's default asked need :route/)
     end
 
@@ -324,7 +324,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /companion :courier's default reads itself/)
     end
 
@@ -337,7 +337,7 @@ RSpec.describe "Journey.companion" do
       }
 
       expect { klass.new.read_courier }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /companion :courier's default reads itself \(\[:courier, :vehicle\]\)/)
     end
 
@@ -358,7 +358,7 @@ RSpec.describe "Journey.companion" do
 
         def recover_then_ask
           courier
-        rescue Journeys::Journey::UnmetCompanion
+        rescue Journeys::UnmetCompanion
           need(:route) { :a_route }
         end
       }
@@ -454,7 +454,7 @@ RSpec.describe "Journey.companion" do
 
     it "falls to the block when it answers unset, keeping what the block built" do
       calls = []
-      outfit_with(companions: source_class.new(Journeys::Journey.const_get(:UNSET)))
+      outfit_with(companions: source_class.new(Journeys.const_get(:UNSET)))
       journey = counting_companion_class(calls).new
       2.times { journey.read_courier }
 
@@ -464,7 +464,7 @@ RSpec.describe "Journey.companion" do
 
     it "runs the block again on every read while it answers unset for this read only" do
       calls = []
-      outfit_with(companions: source_class.new(Journeys::Journey.const_get(:UNSET_THIS_READ)))
+      outfit_with(companions: source_class.new(Journeys.const_get(:UNSET_THIS_READ)))
       journey = counting_companion_class(calls).new
       2.times { journey.read_courier }
 
@@ -473,7 +473,7 @@ RSpec.describe "Journey.companion" do
     end
 
     it "keeps a later answer once a this-read-only fall-through has passed" do
-      source = source_class.new(Journeys::Journey.const_get(:UNSET_THIS_READ))
+      source = source_class.new(Journeys.const_get(:UNSET_THIS_READ))
       outfit_with(companions: source)
       journey = klass.new
       journey.read_courier
@@ -504,14 +504,14 @@ RSpec.describe "Journey.companion" do
 
     it "refuses a subclass redeclaring an inherited companion" do
       expect { Class.new(parent) { companion(:courier) { :other } } }
-        .to raise_error(Journeys::Journey::StageError, /courier already defined/)
+        .to raise_error(Journeys::StageError, /courier already defined/)
     end
 
     it "refuses a subclass redeclaring an inherited need as a companion" do
       need_parent = journey_class("NeedParent") { need(:route) { :a_route } }
 
       expect { Class.new(need_parent) { companion(:route) { :other } } }
-        .to raise_error(Journeys::Journey::StageError, /:route is already a need/)
+        .to raise_error(Journeys::StageError, /:route is already a need/)
     end
   end
 
@@ -544,7 +544,7 @@ RSpec.describe "Journey.companion" do
           def courier = :hand_written
           companion(:courier) { :real_courier }
         end
-      }.to raise_error(Journeys::Journey::StageError, /courier already defined/)
+      }.to raise_error(Journeys::StageError, /courier already defined/)
     end
 
     it "refuses a predicate somebody wrote for an optional companion" do
@@ -553,14 +553,14 @@ RSpec.describe "Journey.companion" do
           def camera? = true
           companion(:camera, optional: true) { nil }
         end
-      }.to raise_error(Journeys::Journey::StageError, /camera\? already defined/)
+      }.to raise_error(Journeys::StageError, /camera\? already defined/)
     end
 
     it "leaves neither a declaration nor a reader behind when it refuses" do
       klass = journey_class { def camera? = true }
 
       expect { klass.companion(:camera, optional: true) { nil } }
-        .to raise_error(Journeys::Journey::StageError)
+        .to raise_error(Journeys::StageError)
       expect(klass.journey_companions).not_to have_key(:camera)
       expect(klass.private_method_defined?(:camera)).to be(false)
     end
@@ -570,7 +570,7 @@ RSpec.describe "Journey.companion" do
       child = Class.new(parent)
 
       expect { child.companion(:courier, optional: true) { :other } }
-        .to raise_error(Journeys::Journey::StageError)
+        .to raise_error(Journeys::StageError)
       expect(child.journey_companions.fetch(:courier).optional).to be(false)
     end
   end

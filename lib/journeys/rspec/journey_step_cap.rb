@@ -13,7 +13,7 @@
 module JourneyStepCap
   def journey_step_cap_listener
     ambient_outfit.listeners
-      .grep(Journeys::Journey::StepCapListener).last or
+      .grep(Journeys::StepCapListener).last or
       raise "no step-cap listener is watching; the `:strict` posture carries " \
             "one, and `step_cap` is for `type: :journey` examples"
   end

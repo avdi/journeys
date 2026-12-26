@@ -3,12 +3,12 @@
 require "spec_helper"
 require "journeys/seam_finder"
 
-RSpec.describe Journeys::Journey::SeamFinder do
+RSpec.describe Journeys::SeamFinder do
   # A small journey with one chapter worth extracting (`rank..polish`) and,
   # around it, one stage for each blocker the finder reports.
   before do
     stub_const("SeamProbe", Class.new do
-      include Journeys::Journey::Durable
+      include Journeys::Durable
 
       field :account_id
       field :ranked_count

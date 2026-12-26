@@ -5,14 +5,14 @@ require "spec_helper"
 # A stored run crosses a reload as its fields and snapshot members only.
 module UnheldStateSpec
   class Loose
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     stage def submit = @job_id = 7
     stage def ask = @job_id
   end
 
   class Held
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     field :order_id
     snapshot :job_id, quote: { persist: false }
@@ -27,7 +27,7 @@ module UnheldStateSpec
   end
 
   class Namesake
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     need(:job_id) { |key| key * 2 }
 
@@ -52,15 +52,15 @@ module UnheldStateSpec
   end
 end
 
-RSpec.describe Journeys::Journey::Diagnostics::UnheldStateListener do
+RSpec.describe Journeys::Diagnostics::UnheldStateListener do
   let(:findings) { [] }
 
   def drive(klass, **given)
-    havens = Journeys::Journey::HavenRegistry.new(klass.name => Journeys::Journey::MemoryHaven.new)
-    outfit = Journeys::Journey.default_outfit.with(listeners: [described_class.new])
-    Journeys::Journey.with_havens(havens) do
-      Journeys::Journey::Diagnostics.reporting_to(findings.method(:<<)) do
-        Journeys::Journey.outfitted(outfit) { klass.new(**given).traverse(wait: false) }
+    havens = Journeys::HavenRegistry.new(klass.name => Journeys::MemoryHaven.new)
+    outfit = Journeys.default_outfit.with(listeners: [described_class.new])
+    Journeys.with_havens(havens) do
+      Journeys::Diagnostics.reporting_to(findings.method(:<<)) do
+        Journeys.outfitted(outfit) { klass.new(**given).traverse(wait: false) }
       end
     end
   end

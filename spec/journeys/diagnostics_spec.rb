@@ -4,7 +4,7 @@ require "spec_helper"
 
 # ADR-0011: a diagnostic is a listener with an opinion, and a posture is the
 # named bundle of them a host wears.
-RSpec.describe Journeys::Journey::Diagnostics do
+RSpec.describe Journeys::Diagnostics do
   subject(:diagnostics) { described_class }
 
   let(:complaints) { [] }
@@ -93,7 +93,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
     it "answers with the class registered under a name" do
       expect(diagnostics.registry.fetch(:step_cap))
-        .to eq(Journeys::Journey::StepCapListener)
+        .to eq(Journeys::StepCapListener)
     end
   end
 
@@ -119,10 +119,10 @@ RSpec.describe Journeys::Journey::Diagnostics do
     it "checks in development what an author can fix where they are looking" do
       expect(diagnostics.listeners_for(:development).map(&:class))
         .to contain_exactly(
-          Journeys::Journey::Diagnostics::ShadowedNeedListener,
-          Journeys::Journey::Diagnostics::NeedReaskedListener,
-          Journeys::Journey::Diagnostics::UnheldWaitingChildListener,
-          Journeys::Journey::Diagnostics::UnheldStateListener,
+          Journeys::Diagnostics::ShadowedNeedListener,
+          Journeys::Diagnostics::NeedReaskedListener,
+          Journeys::Diagnostics::UnheldWaitingChildListener,
+          Journeys::Diagnostics::UnheldStateListener,
           diagnostics.registry.fetch(:effect_wrote_state)
         )
     end
@@ -136,23 +136,23 @@ RSpec.describe Journeys::Journey::Diagnostics do
     it "checks, guarded, only the diagnostics whose whole cost is an event handler" do
       expect(diagnostics.listeners_for(:guarded).map(&:class))
         .to contain_exactly(
-          Journeys::Journey::Diagnostics::ShadowedNeedListener,
-          Journeys::Journey::Diagnostics::UndeclaredEdgeListener,
-          Journeys::Journey::Diagnostics::NeedReaskedListener,
-          Journeys::Journey::Diagnostics::UnheldWaitingChildListener,
-          Journeys::Journey::Diagnostics::UnheldStateListener
+          Journeys::Diagnostics::ShadowedNeedListener,
+          Journeys::Diagnostics::UndeclaredEdgeListener,
+          Journeys::Diagnostics::NeedReaskedListener,
+          Journeys::Diagnostics::UnheldWaitingChildListener,
+          Journeys::Diagnostics::UnheldStateListener
         )
     end
 
     it "is worn process-wide by name, like any other posture" do
-      standing_posture = Journeys::Journey.default_diagnostics
-      standing_outfit = Journeys::Journey.default_outfit
-      Journeys::Journey.default_diagnostics = :guarded
+      standing_posture = Journeys.default_diagnostics
+      standing_outfit = Journeys.default_outfit
+      Journeys.default_diagnostics = :guarded
 
-      expect(Journeys::Journey.default_outfit.posture).to eq(:guarded)
+      expect(Journeys.default_outfit.posture).to eq(:guarded)
     ensure
-      Journeys::Journey.default_diagnostics = standing_posture
-      Journeys::Journey.default_outfit = standing_outfit
+      Journeys.default_diagnostics = standing_posture
+      Journeys.default_outfit = standing_outfit
     end
 
     it "checks everything on the registry under strict" do
@@ -162,7 +162,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
     it "checks a stage attempt asking one address twice under strict" do
       expect(diagnostics.listeners_for(:strict).map(&:class))
-        .to include(Journeys::Journey::Diagnostics::NeedReaskedListener)
+        .to include(Journeys::Diagnostics::NeedReaskedListener)
     end
 
     it "hands out fresh listeners, so one run's tally never reaches the next" do
@@ -178,7 +178,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
   describe "the shadowed-need diagnostic" do
     let(:listener) do
-      Journeys::Journey::Diagnostics::ShadowedNeedListener.new(mode:)
+      Journeys::Diagnostics::ShadowedNeedListener.new(mode:)
     end
 
     context "with a raising posture" do
@@ -192,7 +192,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
       it "complains in the StageError family, which no snag path swallows" do
         expect(described_class::Complaint.ancestors)
-          .to include(Journeys::Journey::StageError)
+          .to include(Journeys::StageError)
       end
 
       # A provisioner answering ahead of the inline block (a bench stand-in
@@ -295,7 +295,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
   describe "the undeclared-edge diagnostic" do
     let(:listener) do
-      Journeys::Journey::Diagnostics::UndeclaredEdgeListener.new(mode:)
+      Journeys::Diagnostics::UndeclaredEdgeListener.new(mode:)
     end
 
     context "with a raising posture" do
@@ -332,7 +332,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
   describe "the step cap under a posture" do
     it "says so instead of stopping the run when its posture only warns" do
       journey = shadowing_journey
-      listener = Journeys::Journey::StepCapListener.new(cap: 0, mode: :warn)
+      listener = Journeys::StepCapListener.new(cap: 0, mode: :warn)
 
       expect { 2.times { listener.call(:stage_started, journey) } }
         .not_to raise_error
@@ -342,10 +342,10 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
     it "still stops the run by default, which is what a cap is for" do
       journey = shadowing_journey
-      listener = Journeys::Journey::StepCapListener.new(cap: 0)
+      listener = Journeys::StepCapListener.new(cap: 0)
 
       expect { listener.call(:stage_started, journey) }
-        .to raise_error(Journeys::Journey::StepCapExceeded)
+        .to raise_error(Journeys::StepCapExceeded)
     end
   end
 
@@ -413,7 +413,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
     end
 
     it "tallies through the process's throttle, reporting the first with nothing suppressed" do
-      throttle = Journeys::Journey::RepeatThrottle.new
+      throttle = Journeys::RepeatThrottle.new
       allow(throttle).to receive(:report).and_call_original
       diagnostics.throttling_with(throttle) { 3.times { diagnostics.complain(finding, mode: :tally) } }
 
@@ -423,7 +423,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
   end
 
   describe "tallying with a throttle for a block" do
-    let(:throttle) { Journeys::Journey::RepeatThrottle.new }
+    let(:throttle) { Journeys::RepeatThrottle.new }
 
     it "tallies there while the block runs" do
       seen = diagnostics.throttling_with(throttle) { diagnostics.throttle }
@@ -477,7 +477,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
 
     def traversed_guarded(runs)
       diagnostics.listeners_for(:guarded).each { ambient_listener(_1) }
-      diagnostics.throttling_with(Journeys::Journey::RepeatThrottle.new) do
+      diagnostics.throttling_with(Journeys::RepeatThrottle.new) do
         runs.times { yield(_1).traverse }
       end
     end
@@ -491,7 +491,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
       expect(resolutions.count { _1[:attempt_ask_count] == 2 }).to eq(30)
       expect(complaints.map(&:suppressed)).to eq([0, 8])
       expect(complaints.map(&:key).uniq.sole.subject).to eq(:summary)
-      expect((1..10_000).count(&Journeys::Journey::RepeatThrottle::EVERY_DECADE)).to eq(5)
+      expect((1..10_000).count(&Journeys::RepeatThrottle::EVERY_DECADE)).to eq(5)
     end
 
     it "30 runs handing over an undeclared effect named from their payload are one fingerprint, " \
@@ -505,7 +505,7 @@ RSpec.describe Journeys::Journey::Diagnostics do
   end
 
   describe "wearing a posture on an outfit" do
-    let(:parent) { Journeys::Journey::Outfit.null }
+    let(:parent) { Journeys::Outfit.null }
 
     it "records which posture the outfit is checking under" do
       expect(parent.with(diagnostics: :development).posture).to eq(:development)

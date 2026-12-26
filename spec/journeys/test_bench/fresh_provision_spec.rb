@@ -5,9 +5,9 @@ require "spec_helper"
 # `provide_fresh` (ADR-0040): a generator answering every fresh ask of a
 # name, handed the minted instance only when its arity asks for it, and
 # refused on a need that is not asked fresh.
-RSpec.describe Journeys::Journey::TestBench::FreshProvision do
-  let(:need) { Journeys::Journey::Need }
-  let(:refused) { Journeys::Journey::TestBench::ProvisionRefused }
+RSpec.describe Journeys::TestBench::FreshProvision do
+  let(:need) { Journeys::Need }
+  let(:refused) { Journeys::TestBench::ProvisionRefused }
   let(:journey_class) do
     Class.new do
       include Journeys::Journey
@@ -43,7 +43,7 @@ RSpec.describe Journeys::Journey::TestBench::FreshProvision do
 
     it "answers a Ticks' instant for each ask" do
       from = Time.utc(2000, 1, 1)
-      ticks = Journeys::Journey::TestBench::Ticks.new(from:, every: 60)
+      ticks = Journeys::TestBench::Ticks.new(from:, every: 60)
 
       expect(answers(described_class.new(ticks))).to eq([from, from + 60, from + 120])
     end

@@ -18,19 +18,19 @@ RSpec.describe "type: :journey step cap", type: :journey do # rubocop:disable RS
     step_cap 10
 
     expect { looping_journey.traverse }
-      .to raise_error(Journeys::Journey::StepCapExceeded, /exceeded 10 stage attempts/)
+      .to raise_error(Journeys::StepCapExceeded, /exceeded 10 stage attempts/)
   end
 
   it "carries the tail of the log, which is what says where it was going round" do
     step_cap 10
     looping_journey.traverse
-  rescue Journeys::Journey::StepCapExceeded => caught
+  rescue Journeys::StepCapExceeded => caught
     expect(caught.tail.last(3)).to all(eq("round_and_round"))
   end
 
   it "is in the StageError family, so no snag path swallows it" do
-    expect(Journeys::Journey::StepCapExceeded.ancestors)
-      .to include(Journeys::Journey::StageError)
+    expect(Journeys::StepCapExceeded.ancestors)
+      .to include(Journeys::StageError)
   end
 
   it "counts across the tree, so a loop inside a child is caught too" do
@@ -44,7 +44,7 @@ RSpec.describe "type: :journey step cap", type: :journey do # rubocop:disable RS
       stage def delegate = excurse(worker)
     end.new
 
-    expect { owner.traverse }.to raise_error(Journeys::Journey::StepCapExceeded)
+    expect { owner.traverse }.to raise_error(Journeys::StepCapExceeded)
   end
 
   it "leaves an ordinary walk alone" do

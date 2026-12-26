@@ -4,7 +4,7 @@ require "journeys/test_bench"
 
 # A durable run's own write, refused by its store and answered, in every kind
 # of example: `refuse_write`, `refuse_ending` and `refuse_lodging`
-# (`Journey::TestBench::StoreFaults`). Each example writes its durable runs
+# (`TestBench::StoreFaults`). Each example writes its durable runs
 # through a registry of its own wrapping the one in place, so a refusal reaches
 # a run however it was reached, armed before or after the run was found.
 #
@@ -37,8 +37,8 @@ module JourneyStoreFaults
       return unless unfired.any? && answers_for_its_scripts?(example)
 
       said = unfired.map { "refusal_unfired #{_1.unfired_report}" }.join("\n")
-      finding = Journeys::Journey::Diagnostics::Finding.new(diagnostic: :refusal_unfired, message: said)
-      Journeys::Journey::Diagnostics.complain(finding, mode: UNFIRED_MODE)
+      finding = Journeys::Diagnostics::Finding.new(diagnostic: :refusal_unfired, message: said)
+      Journeys::Diagnostics.complain(finding, mode: UNFIRED_MODE)
     end
 
     private
@@ -51,7 +51,7 @@ module JourneyStoreFaults
   private
 
   # One per example.
-  def journey_store_faults = @journey_store_faults ||= Journeys::Journey::TestBench::StoreFaults.new
+  def journey_store_faults = @journey_store_faults ||= Journeys::TestBench::StoreFaults.new
 
   # A script armed in a group body or a before(:context) hook would outlive
   # the example that settles it.
@@ -68,11 +68,11 @@ RSpec.configure do |config|
 
   # Registered at the configuration level, so it runs outside every group's
   # own around hook: a group's `with_havens`/`with_memory_havens` builds from
-  # this registry (`Journey.havens.with`) and keeps refusing. The `type:
+  # this registry (`Journeys.havens.with`) and keeps refusing. The `type:
   # :journey` around hook, required before this file, runs outside it.
   config.around do |example|
-    refusing = journey_store_faults.registry_over(Journeys::Journey.havens)
-    Journeys::Journey.with_havens(refusing) { example.run }
+    refusing = journey_store_faults.registry_over(Journeys.havens)
+    Journeys.with_havens(refusing) { example.run }
   end
 
   config.after {|example| JourneyStoreFaults.settle(example, journey_store_faults) }

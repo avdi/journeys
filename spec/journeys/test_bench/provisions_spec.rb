@@ -5,7 +5,7 @@ require "spec_helper"
 # §F.3: a bench's own layer of last resort — standing answers read through
 # both the provisioner protocol (`[]`) and the registry protocol
 # (`answers?`/`resolve`).
-RSpec.describe Journeys::Journey::TestBench::Provisions do
+RSpec.describe Journeys::TestBench::Provisions do
   subject(:provisions) { described_class.new(journey: -> { :the_journey }) }
 
   # A scout as `resolve` reads one: the journey it drives, if any yet.
@@ -25,7 +25,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
     end
 
     it "raises UnmetNeed for a name nothing provided" do
-      expect { provisions[:nothing] }.to raise_error(Journeys::Journey::UnmetNeed, /nothing/)
+      expect { provisions[:nothing] }.to raise_error(Journeys::UnmetNeed, /nothing/)
     end
 
     it "answers a standing value verbatim even when the value itself responds to #call" do
@@ -36,13 +36,13 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
   end
 
   describe "by address" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
 
     it "provide(:x, 3) { } answers x[3] and not x[4]" do
       provisions.provide(:repo, 3) { :third_repo }
 
       expect(provisions.for_need(need[:repo, 3])).to eq(:third_repo)
-      expect { provisions.for_need(need[:repo, 4]) }.to raise_error(Journeys::Journey::UnmetNeed)
+      expect { provisions.for_need(need[:repo, 4]) }.to raise_error(Journeys::UnmetNeed)
     end
 
     it "provide(:x) { } answers every instance" do
@@ -83,12 +83,12 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
     it "names both provide spellings in UnmetNeed for an unmet instance" do
       spellings = /no test provision for repo\[3\]; provide\(:repo, id\) \{ ... \} or provide\(:repo\) \{/
       expect { provisions.for_need(need[:repo, 3]) }
-        .to raise_error(Journeys::Journey::UnmetNeed, spellings)
+        .to raise_error(Journeys::UnmetNeed, spellings)
     end
 
     it "describes an unmet String instance by its length only" do
       expect { provisions.for_need(need[:repo, "a@b.c"]) }
-        .to raise_error(Journeys::Journey::UnmetNeed, /for repo\[<a String of 5 characters>\]/)
+        .to raise_error(Journeys::UnmetNeed, /for repo\[<a String of 5 characters>\]/)
     end
 
     it "checks the grammar in both forms" do
@@ -99,7 +99,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
     it "leaves a bare ask unmet when only an instance was provided" do
       provisions.provide(:repo, 3) { :third_repo }
 
-      expect { provisions[:repo] }.to raise_error(Journeys::Journey::UnmetNeed)
+      expect { provisions[:repo] }.to raise_error(Journeys::UnmetNeed)
       expect(provisions.answers?(:repo)).to be(false)
     end
 
@@ -107,7 +107,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
       provisions.provide("repo[3]") { :third_repo }
 
       expect(provisions.for_need(need[:repo, 3])).to eq(:third_repo)
-      expect { provisions["repo[3]"] }.to raise_error(Journeys::Journey::UnmetNeed)
+      expect { provisions["repo[3]"] }.to raise_error(Journeys::UnmetNeed)
     end
 
     it "a provision made after a read answers later reads, by name and by address" do
@@ -124,7 +124,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
     end
 
     it "still raises UnmetNeed, not ArgumentError, for an out-of-grammar Symbol" do
-      expect { provisions[:"Not A Need"] }.to raise_error(Journeys::Journey::UnmetNeed)
+      expect { provisions[:"Not A Need"] }.to raise_error(Journeys::UnmetNeed)
     end
   end
 
@@ -191,7 +191,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
 
     it "memoizes journey-taking blocks separately by asked address" do
       calls = 0
-      need = Journeys::Journey::Need
+      need = Journeys::Need
       provisions.provide(:repo) do |journey|
         calls += 1
         [journey, calls]
@@ -268,10 +268,10 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
   end
 
   describe "#provide_fresh" do
-    let(:need) { Journeys::Journey::Need }
-    let(:refused) { Journeys::Journey::TestBench::ProvisionRefused }
+    let(:need) { Journeys::Need }
+    let(:refused) { Journeys::TestBench::ProvisionRefused }
 
-    def a_fresh_provision = Journeys::Journey::TestBench::FreshProvision.new(proc { Object.new })
+    def a_fresh_provision = Journeys::TestBench::FreshProvision.new(proc { Object.new })
 
     def asked(nth) = need.minted(:roll, nth)
 
@@ -309,7 +309,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
     it "replaces what the name answered, memoized or not" do
       provisions.provide(:roll) { :kept }
       provisions.resolve(need[:roll, 1], a_scout)
-      fresh = Journeys::Journey::TestBench::FreshProvision.new(proc { :fresh })
+      fresh = Journeys::TestBench::FreshProvision.new(proc { :fresh })
       provisions.provide_fresh(need[:roll], fresh)
 
       expect(provisions.resolve(asked(1), a_scout)).to eq(:fresh)
@@ -317,7 +317,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisions do
   end
 
   describe "a minted ask of a provide" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
 
     it "re-runs a block that takes no journey at each ask" do
       calls = 0

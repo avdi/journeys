@@ -6,10 +6,10 @@ require "spec_helper"
 # instance that says which ask, handover, or checkpoint it is. These examples
 # pin its one conversion, its written form, and the rules every construction
 # path shares.
-RSpec.describe Journeys::Journey::Address do
-  let(:need) { Journeys::Journey::Need }
-  let(:effect) { Journeys::Journey::Effect }
-  let(:checkpoint) { Journeys::Journey::Checkpoint }
+RSpec.describe Journeys::Address do
+  let(:need) { Journeys::Need }
+  let(:effect) { Journeys::Effect }
+  let(:checkpoint) { Journeys::Checkpoint }
 
   ulid = "01J9ZQ4X7KTRV3M8ND2WYHB5CE"
 
@@ -26,7 +26,7 @@ RSpec.describe Journeys::Journey::Address do
       ["now", 3] => [:now, 3],
       ["now[#{ulid}]"] => [:now, ulid],
     }.each do |args, (name, instance)|
-      it "reads #{args.inspect} as #{Journeys::Journey::Need.new(name:, instance:)}" do
+      it "reads #{args.inspect} as #{Journeys::Need.new(name:, instance:)}" do
         expect(need.coerce(*args)).to eq(need.new(name:, instance:))
       end
     end
@@ -233,7 +233,7 @@ RSpec.describe Journeys::Journey::Address do
       ["Effect", "store_canonical_item[4711]"],
     ].each do |kind, written|
       it "round-trips #{kind} #{written}" do
-        address = Journeys::Journey.const_get(kind).coerce(written)
+        address = Journeys.const_get(kind).coerce(written)
 
         expect(address.to_s).to eq(written)
         expect(address.class.coerce(address.to_s)).to eq(address)
@@ -457,7 +457,7 @@ RSpec.describe Journeys::Journey::Address do
   end
 
   describe "a minted Need" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
     let(:minted) { need.minted(:roll, 3) }
 
     it "answers minted?, as the address of a fresh ask" do

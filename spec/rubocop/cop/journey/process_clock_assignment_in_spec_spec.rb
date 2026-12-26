@@ -19,8 +19,8 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
         expect_offense(<<~RUBY)
           RSpec.describe Poll do
             #{opening}
-              Journey.clock = c
-              ^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+              Journeys.clock = c
+              ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
             end
           end
         RUBY
@@ -30,16 +30,16 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
     it "is flagged in an example group's body" do
       expect_offense(<<~RUBY)
         RSpec.describe Poll do
-          Journeys::Journey.clock = c
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Journeys::Journey.clock=` sets the process-wide clock, [...]
+          Journeys.clock = c
+          ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
         end
       RUBY
     end
 
     it "is flagged at the top of a file, named from the root" do
       expect_offense(<<~RUBY)
-        ::Journeys::Journey.clock = c
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `::Journeys::Journey.clock=` sets the process-wide clock, [...]
+        ::Journeys.clock = c
+        ^^^^^^^^^^^^^^^^^^^^ `::Journeys.clock=` sets the process-wide clock, [...]
       RUBY
     end
 
@@ -47,8 +47,8 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
       expect_offense(<<~RUBY)
         RSpec.describe Poll do
           around do |example|
-            Journey.clock = c
-            ^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+            Journeys.clock = c
+            ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
             example.run
           end
         end
@@ -57,8 +57,8 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
 
     it "says why, and what to do instead" do
       expect_offense(<<~RUBY)
-        it { Journey.clock = c }
-             ^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, which every later example in the process reads. Restore it from `Journey.process_clock` in an `around` hook or an `ensure`, or move a journey example's clock with `elapse` (ADR-0040 §6).
+        it { Journeys.clock = c }
+             ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, which every later example in the process reads. Restore it from `Journeys.process_clock` in an `around` hook or an `ensure`, or move a journey example's clock with `elapse` (ADR-0040 §6).
       RUBY
     end
   end
@@ -68,16 +68,16 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
       expect_offense(<<~RUBY)
         RSpec.describe Poll do
           around do |example|
-            seeded = Journey.clock
+            seeded = Journeys.clock
             example.run
           ensure
-            Journey.clock = seeded
-            ^^^^^^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+            Journeys.clock = seeded
+            ^^^^^^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
           end
 
           it do
-            Journey.clock = c
-            ^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+            Journeys.clock = c
+            ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
           end
         end
       RUBY
@@ -86,12 +86,12 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
     it "is flagged when the restore names a different local from the capture" do
       expect_offense(<<~RUBY)
         it do
-          seeded = Journey.process_clock
-          Journey.clock = c
-          ^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+          seeded = Journeys.process_clock
+          Journeys.clock = c
+          ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
         ensure
-          Journey.clock = other
-          ^^^^^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+          Journeys.clock = other
+          ^^^^^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
         end
       RUBY
     end
@@ -101,16 +101,16 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
         RSpec.describe Poll do
           describe "restored" do
             around do |example|
-              seeded = Journey.process_clock
+              seeded = Journeys.process_clock
               example.run
             ensure
-              Journey.clock = seeded
+              Journeys.clock = seeded
             end
           end
 
           describe "unrestored" do
-            it { Journey.clock = c }
-                 ^^^^^^^^^^^^^^^^^ `Journey.clock=` sets the process-wide clock, [...]
+            it { Journeys.clock = c }
+                 ^^^^^^^^^^^^^^^^^^ `Journeys.clock=` sets the process-wide clock, [...]
           end
         end
       RUBY
@@ -122,17 +122,17 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
       expect_no_offenses(<<~RUBY)
         RSpec.describe Poll do
           around do |example|
-            seeded = Journeys::Journey.process_clock
+            seeded = Journeys.process_clock
             example.run
           ensure
-            Journeys::Journey.clock = seeded
+            Journeys.clock = seeded
           end
 
           describe "nested" do
-            before { Journeys::Journey.clock = c }
+            before { Journeys.clock = c }
 
             it do
-              Journeys::Journey.clocked(b) { Journeys::Journey.clock = c }
+              Journeys.clocked(b) { Journeys.clock = c }
             end
           end
         end
@@ -143,10 +143,10 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
       expect_no_offenses(<<~RUBY)
         RSpec.describe Poll do
           around do |example|
-            seeded = Journey.process_clock
-            Journey.clock = c
+            seeded = Journeys.process_clock
+            Journeys.clock = c
             example.run
-            Journey.clock = seeded
+            Journeys.clock = seeded
           end
         end
       RUBY
@@ -155,11 +155,11 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
     it "is clean inside a body whose ensure restores what it captured" do
       expect_no_offenses(<<~RUBY)
         it "stamps" do
-          seeded = Journey.process_clock
-          Journey.clock = c
+          seeded = Journeys.process_clock
+          Journeys.clock = c
           expect(stamp).to eq(t)
         ensure
-          Journey.clock = seeded
+          Journeys.clock = seeded
         end
       RUBY
     end
@@ -167,12 +167,12 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
     it "is clean inside a begin whose ensure restores what it captured" do
       expect_no_offenses(<<~RUBY)
         def with_seed(c)
-          seeded = Journey.process_clock
+          seeded = Journeys.process_clock
           begin
-            Journey.clock = c
+            Journeys.clock = c
             yield
           ensure
-            Journey.clock = seeded
+            Journeys.clock = seeded
           end
         end
       RUBY
@@ -182,8 +182,8 @@ RSpec.describe RuboCop::Cop::Journey::ProcessClockAssignmentInSpec, :config do
   it "is clean for reading the clock, for another Journey's clock, and for a clock on any other receiver" do
     expect_no_offenses(<<~RUBY)
       it do
-        Journey.clock.call
-        Journey.clocked(c) { traverse }
+        Journeys.clock.call
+        Journeys.clocked(c) { traverse }
         Other::Journey.clock = c
         self.clock = c
         bench.clock = c

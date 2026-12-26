@@ -152,7 +152,7 @@ module JourneyTestBenchGroups
       return journey_bench_stand_pairs(needs, pairs.values)
     end
 
-    need = Journeys::Journey::Need.coerce(*address)
+    need = Journeys::Need.coerce(*address)
     journey_bench_refuse_address_with_pairs! if pairs.any?
     journey_bench_refuse_unanswered_provide!(need) unless block
     need.instance ? journey_bench_stand_instance(need, &block) : journey_bench_stand(need.name, &block)
@@ -166,7 +166,7 @@ module JourneyTestBenchGroups
   # an example's does. An example's or a travelog's own provision outranks
   # it, and a nested group's provision of the name shadows it.
   def provide_fresh(*address, **pairs, &generator)
-    fresh = Journeys::Journey::TestBench::FreshProvision
+    fresh = Journeys::TestBench::FreshProvision
     need = fresh.need_for(address, pairs, generator, journey_class: described_class)
     name = need.name
     journey_bench_refuse_harness_name!(:provide_fresh, name)
@@ -187,7 +187,7 @@ module JourneyTestBenchGroups
   # application's standing companions. Lazy, as a group's `provide` is: an
   # example that never reads the companion is no `:accompany_unread`.
   def accompany(*names, **pairs, &block)
-    Journeys::Journey::TestBench::Accompaniment.from(names, pairs, block).map do |accompaniment|
+    Journeys::TestBench::Accompaniment.from(names, pairs, block).map do |accompaniment|
       journey_bench_accompaniment(accompaniment)
     end
   end
@@ -361,7 +361,7 @@ module JourneyTestBenchGroups
 
   # :reek:FeatureEnvy — a refusal is worded from the address it refuses.
   def journey_bench_pair_need(key)
-    need = Journeys::Journey::Need.coerce(key.to_s)
+    need = Journeys::Need.coerce(key.to_s)
     return need unless need.instance
 
     raise ArgumentError, "a provide pair names every instance of its key; " \

@@ -2,9 +2,9 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::ReceiveDeclaration do
+RSpec.describe Journeys::ReceiveDeclaration do
   it "matches any mail when no pattern was named" do
-    expect(described_class.new(name: :apply).matching).to be(Journeys::Journey::ANY_MAIL)
+    expect(described_class.new(name: :apply).matching).to be(Journeys::ANY_MAIL)
   end
 
   it "has a handler only when a block was given" do

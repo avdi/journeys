@@ -7,7 +7,7 @@ require_relative "journey_test_bench_findings"
 require_relative "journey_test_bench_matchers"
 
 # The RSpec-facing layer of the test bench (split by concern: `_groups`,
-# `_findings`, `_matchers`, `_qualifiers`, `_group_travelogs`, `_fakes`): sugar over `Journey::TestBench`
+# `_findings`, `_matchers`, `_qualifiers`, `_group_travelogs`, `_fakes`): sugar over `TestBench`
 # (`lib/journey/test_bench/`) for `type: :journey` groups. On top of the
 # plain-Ruby harness underneath, it adds group-level declarations (`provide`,
 # `accompany`, `given`, `travelog`, `trip`, `passthrough`, `subject`), example-level verbs
@@ -22,7 +22,7 @@ require_relative "journey_test_bench_matchers"
 #
 # The `RSpec.configure` block at the bottom of this file installs the one kit
 # every `type: :journey` example relies on — `current_bench.standing_outfit`,
-# via `Journey.outfitted` — before the example runs; `TestBench#outfit` then
+# via `Journeys.outfitted` — before the example runs; `TestBench#outfit` then
 # derives a scout's own kit from that same ambient outfit once a scout actually
 # starts driving, deep inside the example body.
 module JourneyTestBenchSupport
@@ -151,10 +151,10 @@ module JourneyTestBenchSupport
           "that it runs before any type: :journey example."
   end
 
-  private_class_method def self.registry = @registry ||= Journeys::Journey::TestBench::Registry.new
+  private_class_method def self.registry = @registry ||= Journeys::TestBench::Registry.new
 
   private_class_method def self.companion_registry
-    @companion_registry ||= Journeys::Journey::TestBench::Registry.new
+    @companion_registry ||= Journeys::TestBench::Registry.new
   end
 
   private_class_method def self.before_each_hooks = @before_each_hooks ||= []
@@ -210,11 +210,11 @@ module JourneyTestBench
   # declaring it; the class's own travelog layer answers it, declared or
   # not, so it needs no vivifying here.
   def current_bench
-    @current_bench ||= Journeys::Journey::TestBench.new(
+    @current_bench ||= Journeys::TestBench.new(
       registry: journey_bench_group_registry,
       companions: journey_bench_group_companion_registry,
-      provisions: Journeys::Journey::TestBench::Provisions.new(journey: -> { subject }),
-      accompaniments: Journeys::Journey::TestBench::Accompaniments.new,
+      provisions: Journeys::TestBench::Provisions.new(journey: -> { subject }),
+      accompaniments: Journeys::TestBench::Accompaniments.new,
       posture: journey_bench_posture
     )
   end
@@ -260,7 +260,7 @@ module JourneyTestBench
     # Input refusals come before context refusals, so a malformed given is
     # named as malformed even where its context would refuse it too; #take
     # vets again at its own boundary.
-    Journeys::Journey::TestBench::Givens.vet(pairs, journey_class: described_class, call: "given")
+    Journeys::TestBench::Givens.vet(pairs, journey_class: described_class, call: "given")
     journey_bench_refuse_subject_beside_given!("given")
     journey_bench_refuse_given_once_walking!(scout, pairs.keys)
     journey_bench_givens_for(scout).take(pairs, source: :travelog)
@@ -281,7 +281,7 @@ module JourneyTestBench
   # written onto the same two places `provide` writes. Refused for a need
   # the described class asks once per address.
   def provide_fresh(*address, **pairs, &generator)
-    fresh = Journeys::Journey::TestBench::FreshProvision
+    fresh = Journeys::TestBench::FreshProvision
     need = fresh.need_for(address, pairs, generator, journey_class: described_class)
     provision = fresh.new(generator)
     current_scout.provide_fresh(need, provision)
@@ -290,7 +290,7 @@ module JourneyTestBench
 
   # `provide_fresh(:x, &ticks(from: t, every: 300))` answers t, t + 300,
   # t + 600, … one tick per fresh ask.
-  def ticks(from:, every:) = Journeys::Journey::TestBench::Ticks.new(from:, every:)
+  def ticks(from:, every:) = Journeys::TestBench::Ticks.new(from:, every:)
 
   # `provide`'s twin for companions, written onto the same two places: the
   # scout's own companions, at the example's or the travelog body's rung,
@@ -406,7 +406,7 @@ module JourneyTestBench
   # target, the same shape `TestBench#retrace` itself takes.
   def retrace(to: nil, travelog: nil, reloaded: false, integrated: false, given: nil)
     scout = journey_bench_scout_for_retrace
-    replay = Journeys::Journey::TestBench::Retrace.new(
+    replay = Journeys::TestBench::Retrace.new(
       scout:, travelogs: journey_bench_group_travelogs, target: to, travelog:,
       subject: -> { journey_bench_journey_for(scout) }
     )
@@ -479,7 +479,7 @@ module JourneyTestBench
     group = self.class
     return group.journey_bench_travelogs.layer(described_class) if group.is_a?(JourneyTestBenchGroups)
 
-    Journeys::Journey::TestBench::Travelogs.for(described_class)
+    Journeys::TestBench::Travelogs.for(described_class)
   end
 
   def journey_bench_group_companion_registry
@@ -508,7 +508,7 @@ module JourneyTestBench
   end
 
   def journey_bench_new_scout
-    scout = Journeys::Journey::TestBench::Scout.new(bench: current_bench, journey_class: described_class)
+    scout = Journeys::TestBench::Scout.new(bench: current_bench, journey_class: described_class)
     journey_bench_scouts << scout
     scout
   end
@@ -536,7 +536,7 @@ module JourneyTestBench
   def journey_bench_givens = @journey_bench_givens ||= {}.compare_by_identity
 
   def journey_bench_givens_for(scout)
-    journey_bench_givens[scout] ||= Journeys::Journey::TestBench::Givens.new(
+    journey_bench_givens[scout] ||= Journeys::TestBench::Givens.new(
       journey_class: described_class,
       defaults: -> { journey_bench_group_given }
     )
@@ -579,7 +579,7 @@ module JourneyTestBench
 
   def journey_bench_vetted_defaults(block)
     pairs = instance_exec(&block)
-    Journeys::Journey::TestBench::Givens.vet_nonempty(
+    Journeys::TestBench::Givens.vet_nonempty(
       pairs, journey_class: described_class, call: "given { … }"
     )
     pairs
@@ -632,7 +632,7 @@ module JourneyTestBench
     givens = journey_bench_givens[scout]
     if givens&.overridden?
       keys = givens.overridden_keys.map(&:inspect).join(", ")
-      journey_class_name = Journeys::Journey.class_label(described_class)
+      journey_class_name = Journeys.class_label(described_class)
       refusal = "start builds #{journey_class_name}'s journey itself, " \
                 "so given (#{keys}) has nothing to merge into; drop the given or the start"
       raise ArgumentError, refusal
@@ -694,7 +694,7 @@ module JourneyTestBench
   def journey_bench_assert_fault_after_retrace!(name, *instance)
     return if @journey_bench_active_scout || current_scout.started?
 
-    address = Journeys::Journey::Address.coerce(name, *instance)
+    address = Journeys::Address.coerce(name, *instance)
     raise ArgumentError, "#{address.reported_call(:fail_at)} arms the scout retrace hands back; call it " \
                          "after retrace — armed before, it would fire on the way to the target"
   end
@@ -742,8 +742,8 @@ RSpec.configure do |config|
   # machinery should stop the world rather than warn. Asked for once per
   # example, so its sequential minter counts from 1 in each.
   config.around(type: :journey) do |example|
-    Journeys::Journey.clocked(current_bench.clock.method(:now)) do
-      Journeys::Journey.outfitted(current_bench.standing_outfit) { example.run }
+    Journeys.clocked(current_bench.clock.method(:now)) do
+      Journeys.outfitted(current_bench.standing_outfit) { example.run }
     end
   end
 
@@ -777,7 +777,7 @@ RSpec.configure do |config|
         journey_bench_run_passthrough_guarantee!
         journey_bench_run_findings_posture!(example)
         journey_bench_report_to_sweep!(example)
-      rescue StandardError, Journeys::Journey::StageError => e
+      rescue StandardError, Journeys::StageError => e
         # A finding is `Diagnostics.complain(mode: :raise)` — a `Complaint`,
         # in the `StageError` family (never `StandardError`) so no business
         # `rescue` mistakes it for the business going wrong; this rescue is

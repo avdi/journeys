@@ -24,9 +24,9 @@ RSpec.describe "A Time snapshot member" do
       attr_accessor :requested_at
     }
     run = journey.new.tap { it.requested_at = moment }
-    members = JSON.parse(JSON.generate(Journeys::Journey::Snapshotter.new(journey: run).captured_members))
+    members = JSON.parse(JSON.generate(Journeys::Snapshotter.new(journey: run).captured_members))
 
-    expect(Journeys::Journey::Snapshotter.new(journey: run).restore_member(:requested_at, members.fetch("requested_at")))
+    expect(Journeys::Snapshotter.new(journey: run).restore_member(:requested_at, members.fetch("requested_at")))
       .to eq(moment)
   end
 end

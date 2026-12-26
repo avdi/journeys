@@ -4,7 +4,7 @@ require "spec_helper"
 
 # The test harness's own enactor: every handover is written to the manifest,
 # and a passed-through name additionally runs its action (ADR-0006).
-RSpec.describe Journeys::Journey::PassthroughEnactor do
+RSpec.describe Journeys::PassthroughEnactor do
   subject(:enactor) { described_class.new }
 
   describe "#call" do
@@ -27,7 +27,7 @@ RSpec.describe Journeys::Journey::PassthroughEnactor do
   end
 
   describe "#for_effect" do
-    let(:effect) { Journeys::Journey::Effect }
+    let(:effect) { Journeys::Effect }
 
     it "files an Effect's instance on the manifest entry" do
       enactor.for_effect(effect[:store_canonical_item, 4711], [], { item_id: 4711 }, -> { })
@@ -54,7 +54,7 @@ RSpec.describe Journeys::Journey::PassthroughEnactor do
 
   describe "an Enactment" do
     it "is a name, an instance, and the filed payload, the instance nil unless given" do
-      entry = Journeys::Journey::Enactment.new(name: :confirm_items, args: [], kwargs: {})
+      entry = Journeys::Enactment.new(name: :confirm_items, args: [], kwargs: {})
 
       expect(entry.to_h).to eq(name: :confirm_items, instance: nil, args: [], kwargs: {})
     end
@@ -89,8 +89,8 @@ RSpec.describe Journeys::Journey::PassthroughEnactor do
   end
 
   describe "#for_transact" do
-    let(:effect) { Journeys::Journey::Effect[:relaunch_chunk, 3] }
-    let(:answers) { Journeys::Journey::TestBench::Provisions.new.tap {|table| table.provide(relaunch_chunk: 4711) } }
+    let(:effect) { Journeys::Effect[:relaunch_chunk, 3] }
+    let(:answers) { Journeys::TestBench::Provisions.new.tap {|table| table.provide(relaunch_chunk: 4711) } }
 
     it "files the handover and runs the action for a passed-through name" do
       enactor = described_class.new(passthrough: [:relaunch_chunk], answers:)
@@ -112,7 +112,7 @@ RSpec.describe Journeys::Journey::PassthroughEnactor do
 
     it "refuses a transact nothing answers, rather than inventing an answer" do
       expect { enactor.for_transact(effect, [], { chunk: 3 }, ->(**) { 1 }) }
-        .to raise_error(Journeys::Journey::UnmetNeed, /unprovided transact relaunch_chunk\[3\]/)
+        .to raise_error(Journeys::UnmetNeed, /unprovided transact relaunch_chunk\[3\]/)
     end
   end
 end

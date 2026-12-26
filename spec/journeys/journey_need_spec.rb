@@ -50,7 +50,7 @@ RSpec.describe "Journey#need" do
   it "still raises UnmetNeed when a nil answer meets no default" do
     outfit_with(provisioner: { nothing_here: nil })
     expect { journey.resolve_no_default }
-      .to raise_error(Journeys::Journey::UnmetNeed, /nothing_here/)
+      .to raise_error(Journeys::UnmetNeed, /nothing_here/)
   end
 
   it "assigns the ivar for an @-prefixed name but keys on the bare name" do
@@ -64,7 +64,7 @@ RSpec.describe "Journey#need" do
   end
 
   it "raises UnmetNeed with no provision, block, or raw method" do
-    expect { journey.resolve_no_default }.to raise_error(Journeys::Journey::UnmetNeed, /nothing_here/)
+    expect { journey.resolve_no_default }.to raise_error(Journeys::UnmetNeed, /nothing_here/)
   end
 
   it "runs the default block in the journey's own context" do
@@ -80,9 +80,9 @@ RSpec.describe "Journey#need" do
   end
 
   describe "an instanced ask" do
-    let(:need_address) { Journeys::Journey::Need }
-    let(:stage_error) { Journeys::Journey::StageError }
-    let(:unmet_need) { Journeys::Journey::UnmetNeed }
+    let(:need_address) { Journeys::Need }
+    let(:stage_error) { Journeys::StageError }
+    let(:unmet_need) { Journeys::UnmetNeed }
 
     def probe(&body)
       Class.new do
@@ -225,7 +225,7 @@ RSpec.describe "Journey#need" do
       end
       journey = klass.new
 
-      expect { journey.traverse! }.to raise_error(Journeys::Journey::UnaddressableNeed)
+      expect { journey.traverse! }.to raise_error(Journeys::UnaddressableNeed)
       expect(journey.journey_error).to be_nil
     end
 

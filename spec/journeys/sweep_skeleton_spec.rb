@@ -18,7 +18,7 @@ RSpec.describe SweepSkeletonFixtures::Relay, type: :journey do
   subject(:relay) { described_class.new }
 
   def unwalked_report
-    Journeys::Journey::Sweep.new(atlas: [described_class],
+    Journeys::Sweep.new(atlas: [described_class],
                                      walked: { trials: [], full_walks: [described_class.name] })
       .tap(&:traverse!).to_s
   end

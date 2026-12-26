@@ -7,14 +7,14 @@ require "journeys/active_record_haven"
 # the ActiveRecord haven and the job that drives its runs are specced against.
 RSpec.shared_context "with a table of runs" do
   let(:haven) { Journeys::ActiveRecordHaven.new(record: "RunProbe::Record") }
-  let(:haven_registry) { Journeys::Journey::HavenRegistry.new("RunProbe" => haven) }
+  let(:haven_registry) { Journeys::HavenRegistry.new("RunProbe" => haven) }
 
   # Time is the virtual clock's, moved by `clock.advance`, so a parked run never sleeps.
-  let(:clock) { Journeys::Journey::VirtualClock.new }
+  let(:clock) { Journeys::VirtualClock.new }
 
   around do |example|
-    clocked = Journeys::Journey.ambient_outfit.with(concierge: Journeys::Journey::TestConcierge.new(clock:))
-    Journeys::Journey.with_havens(haven_registry) { Journeys::Journey.outfitted(clocked) { example.run } }
+    clocked = Journeys.ambient_outfit.with(concierge: Journeys::TestConcierge.new(clock:))
+    Journeys.with_havens(haven_registry) { Journeys.outfitted(clocked) { example.run } }
   end
 
   before do
@@ -47,7 +47,7 @@ RSpec.shared_context "with a table of runs" do
 
   def run_probe_class
     Class.new do
-      include Journeys::Journey::Durable
+      include Journeys::Durable
 
       field :owner, required: true
       field :count, default: 0

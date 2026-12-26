@@ -29,7 +29,7 @@ RSpec.describe "Journey charter completeness" do
 
     it "rejects an effect the charter does not declare" do
       expect { klass.new.hand_over_undeclared }
-        .to raise_error(Journeys::Journey::UndeclaredEnactment, /improvised/)
+        .to raise_error(Journeys::UndeclaredEnactment, /improvised/)
     end
 
     it "is inherited, over the declarations a subclass adds" do
@@ -40,7 +40,7 @@ RSpec.describe "Journey charter completeness" do
       journey = subclass.new
       expect { journey.__send__(:extra) }.not_to raise_error
       expect { journey.hand_over_undeclared }
-        .to raise_error(Journeys::Journey::UndeclaredEnactment)
+        .to raise_error(Journeys::UndeclaredEnactment)
     end
 
     it "leaves an unchartered journey free to enact by symbol" do
@@ -73,7 +73,7 @@ RSpec.describe "Journey charter completeness" do
 
     it "rejects a need the macro never declared, even with a default block" do
       expect { klass.new.read_undeclared }
-        .to raise_error(Journeys::Journey::UndeclaredNeed, /improvised/)
+        .to raise_error(Journeys::UndeclaredNeed, /improvised/)
     end
 
     it "a fresh declaration satisfies charter :needs" do
@@ -182,7 +182,7 @@ RSpec.describe "Journey charter completeness" do
         stage def only = nil
       end
       expect { subclass.new.traverse }
-        .to raise_error(Journeys::Journey::StageError,
+        .to raise_error(Journeys::StageError,
                         /must charter its enactments .* required by/)
     end
 
@@ -202,7 +202,7 @@ RSpec.describe "Journey charter completeness" do
         charter :enactments
       end
       expect { subclass.new.traverse }
-        .to raise_error(Journeys::Journey::StageError, /must charter its needs/)
+        .to raise_error(Journeys::StageError, /must charter its needs/)
     end
   end
 
@@ -218,7 +218,7 @@ RSpec.describe "Journey charter completeness" do
         enact def deliver! = :done
       end
       expect { klass.new.traverse! }
-        .to raise_error(Journeys::Journey::UnfulfilledEnactment, /:deliver/)
+        .to raise_error(Journeys::UnfulfilledEnactment, /:deliver/)
     end
 
     it "is satisfied by a handover anywhere in the run" do

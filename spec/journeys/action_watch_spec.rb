@@ -4,7 +4,7 @@ require "spec_helper"
 
 # ADR-0041: an action writes no journey state. The watch is how a handover
 # sees what one action wrote, whoever wrote it.
-RSpec.describe Journeys::Journey::ActionWatch do
+RSpec.describe Journeys::ActionWatch do
   # Each writer is one way an action, or a helper it calls, can write.
   let(:journey_class) do
     Class.new do
@@ -172,17 +172,17 @@ RSpec.describe Journeys::Journey::ActionWatch do
   end
 
   describe "a durable journey's field" do
-    let(:haven) { Journeys::Journey::MemoryHaven.new }
+    let(:haven) { Journeys::MemoryHaven.new }
     let(:journey) { DurableWatchProbe.new(owner: "someone") }
 
     around do |example|
-      registry = Journeys::Journey::HavenRegistry.new("DurableWatchProbe" => haven)
-      Journeys::Journey.with_havens(registry) { example.run }
+      registry = Journeys::HavenRegistry.new("DurableWatchProbe" => haven)
+      Journeys.with_havens(registry) { example.run }
     end
 
     before do
       stub_const("DurableWatchProbe", Class.new do
-        include Journeys::Journey::Durable
+        include Journeys::Durable
 
         field :owner, required: true
         field :count, default: 0

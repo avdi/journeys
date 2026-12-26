@@ -74,6 +74,253 @@ require "journeys/null_enactor"
 require "journeys/passthrough_enactor"
 
 module Journeys
+  FINISHED = :finished
+
+  # A snapshot predating the enacted register (ADR-0006), or one hand-built by
+  # a test helper, restores as a journey that has handed nothing over.
+  EMPTY_ENACTED = EnactedLedger.new.freeze
+
+  # The reserved keywords the driving verbs peel and forward to
+  # `journey_outfit.with` (ADR-0013). The call site names only what it wants
+  # changed; deriving from the outfit in hand is what the verb does with that.
+  OUTFIT_KEYWORDS = %i[conveyance provisioner enactor launch_strategy on_error concierge
+                       courier minter].freeze
+
+  # How `Method#parameters` spells the keyword slots a `given:` annotation
+  # may name, required and optional.
+  KEYWORD_PARAMETERS = %i[keyreq key].freeze
+
+  # The parameter slots a promoted body's arguments cross into a generated
+  # journey through (ADR-0012). Stages are zero-arity, so an argument cannot be a
+  # stage parameter — it becomes a constructor keyword and an ivar the sole
+  # stage reads. A splat has no name to become one, and is left out.
+  PROMOTABLE_PARAMETERS = %i[req opt keyreq key].freeze
+
+  # An omitted `matching:` matches any mail — Erlang's catch-all receive, and
+  # the right default for a journey whose whole job is its mail loop.
+  ANY_MAIL = Object.new
+  def ANY_MAIL.===(_mail) = true
+  ANY_MAIL.freeze
+
+  UNSET = Object.new
+  # A companions source's "unanswered, for this read only": the declared
+  # default answers it, and the next read asks the source again.
+  UNSET_THIS_READ = Object.new
+  private_constant :UNSET, :UNSET_THIS_READ
+
+  # `version` (ADR-0009) defaults to 1 so every hand-built Snapshot (test
+  # rehydration helpers) that predates schema versioning keeps working
+  # unchanged; #snapshot always stamps the
+  # capturing class's own current snapshot_version explicitly. `enacted`
+  # (ADR-0006) defaults empty on the same principle — a snapshot that predates
+  # the register restores as a journey that has handed nothing over, which
+  # needs no upcaster.
+  Snapshot = Data.define(:cursor, :log, :error, :failed, :members, :version, # rubocop:disable Lint/DataDefineOverride
+                         :enacted, :wait, :next_leg) do
+    def initialize(version: 1, enacted: EMPTY_ENACTED, wait: nil, next_leg: nil, **rest) = super
+  end
+
+  # A need's own default and the rung that names it in `need_resolved`.
+  OwnDefault = Data.define(:callable, :via)
+  private_constant :OwnDefault
+
+  # Every journey class on file, recorded when it takes the DSL: the set the
+  # sweep accounts for. Anonymous spec fixtures and generated excursion
+  # children are on it too; scoping what to hold to account is the sweep's
+  # own business.
+  def self.atlas = @atlas ||= Set.new
+
+  # The one seam every stamp the framework writes reads time through
+  # (ADR-0023): a concierge's `now`, a handover's timestamp, a run's
+  # `ended_at`. None of them call `Time.now` or `Time.current` directly.
+  # Defaulting to Ruby's own `Time.now` keeps the framework honest about
+  # owning no Rails dependency; the host application assigns `Time.current` at boot so
+  # a host's configured time zone governs every stamp a journey produces,
+  # with no conditional anywhere in framework code.
+  #
+  # Two rungs, as the outfit has: `clocked` layers a clock over the
+  # process-wide one for a block, fiber-locally, which is how a spec binds
+  # its example's clock. `clock=` sets the process-wide seed only. A fiber or
+  # thread started inside the block inherits the binding; a pooled worker
+  # created before it, and a `before(:context)` hook, see the process clock.
+  def self.clock = ambient_clock_override || process_clock
+
+  def self.now = clock.call
+
+  def self.process_clock = @process_clock ||= -> { Time.now }
+
+  def self.clock=(callable)
+    @process_clock = callable
+  end
+
+  # The fiber-local rung alone: nil where nothing has layered over the
+  # process-wide seed.
+  def self.ambient_clock_override = Fiber[:journey_clock]
+
+  private_class_method def self.ambient_clock_override=(callable)
+    Fiber[:journey_clock] = callable
+  end
+
+  # Restores whatever was in effect, including nothing.
+  def self.clocked(callable)
+    previous = ambient_clock_override
+    self.ambient_clock_override = callable
+    yield
+  ensure
+    self.ambient_clock_override = previous
+  end
+
+  # The framework's own two, and the stepping loop both of them walk is
+  # `InlineConveyance`'s.
+  def self.inline_conveyance(journey, &) = conveyance(:inline).call(journey, &)
+
+  # A Symbol names a registered conveyance (ADR-0013), because the registry decides
+  # and nothing sniffs a type. Anything else is taken as the
+  # conveyance itself.
+  def self.conveyances
+    @conveyances ||= { inline: InlineConveyance.new, fiber: FiberConveyance.new }
+  end
+
+  def self.conveyance(name)
+    return name unless name.is_a?(Symbol)
+
+    conveyances.fetch(name) { raise StageError, "unknown conveyance #{name.inspect}" }
+  end
+
+  # The fiber kit (ADR-0021), handed out as a pair because it only works as one:
+  # the conveyance runs every drive as a guest of the concierge, and the
+  # concierge is the desk they are all guests of. Derived like any other outfit
+  # — from whatever is in effect, never manufactured — so an application that
+  # has already made its choices keeps them and changes how it waits.
+  #
+  #   Journeys.outfitted(Journeys.fiber_outfit) { run.traverse }
+  #
+  # A fresh desk per call is the default because one desk per tree is the whole
+  # virtual-clock and one-`select` story (ADR-0013); hand one in when the caller is
+  # the one who wants to hold the clock, which is what a spec does.
+  def self.fiber_outfit(from: ambient_outfit, concierge: FiberConcierge.new)
+    from.with(conveyance: conveyance(:fiber), concierge:)
+  end
+
+  # What a private journey wears (ADR-0012): one driven by an action with no
+  # journey in hand, an adapter's or a haven's own, or a fact's default.
+  # Derived from whatever is in effect, so listeners, courier, minter and
+  # posture still reach it; driven inline, because the action answers
+  # synchronously and must not nest a fiber drive; and answered by nothing
+  # around it, because no enclosing provisioner or enactor is the action's to
+  # lend — a drive under a bench would otherwise answer its needs from the
+  # bench's provisions and keep its effects from the world. Built per call:
+  # the ambient outfit is fiber-local. `seams` are the private journey's own,
+  # such as the companions its action answers from.
+  def self.private_outfit(from: ambient_outfit, **seams)
+    from.with(conveyance: conveyance(:inline), provisioner: NullProvisioner.new,
+              enactor: NullEnactor.new, **seams)
+  end
+
+  def self.guides = Guides.registry
+
+  def self.guide(name, klass = nil, &) = Guides.register(name, klass, &)
+
+  # How every named thing here resolves: the registry first, then the
+  # framework's own naming convention. `retries:` finds `RetriesGuide` and
+  # `on_error: :return` finds `ReturnStrategy` with nothing registered at all,
+  # so what this framework ships is reachable by convention while an
+  # application still gets a registry for names that are not constants. The
+  # lookup does not inherit, so a same-named constant outside this namespace
+  # can never be mistaken for one of ours.
+  #
+  # The camelization is hand-rolled rather than ActiveSupport's: this is
+  # framework code on the far side of ADR-0023's line, and reaching for Rails to
+  # capitalize a word would be a dependency bought at a preposterous price.
+  def self.by_name(name, suffix)
+    constant = :"#{constant_name(name)}#{suffix}"
+    const_get(constant, false) if const_defined?(constant, false)
+  end
+
+  # Hand-rolled for the reason above: framework code on the far side of
+  # ADR-0023's line does not reach for Rails to capitalize a word.
+  def self.constant_name(name) = name.to_s.split("_").map(&:capitalize).join
+
+  # A journey class with nothing declared on it, for the two constructors that
+  # build one at runtime: `journey { … }` and a promoted body (ADR-0012).
+  def self.blank_journey_class = Class.new.tap {|klass| klass.include(Journey) }
+
+  def self.ambient_outfit = ambient_outfit_override || default_outfit
+
+  # The fiber-local rung alone — nil where nothing has layered over the
+  # process-wide seed — so a caller that saves and restores it plants no
+  # fiber-local that was not there.
+  def self.ambient_outfit_override = Fiber[:journey_ambient_outfit]
+
+  def self.ambient_outfit=(outfit)
+    Fiber[:journey_ambient_outfit] = outfit
+  end
+
+  # Scoped derivation: what a host does at a request boundary and a spec does
+  # around an example. Restores whatever was in effect, including nothing.
+  def self.outfitted(outfit)
+    previous = ambient_outfit_override
+    self.ambient_outfit = outfit
+    yield
+  ensure
+    self.ambient_outfit = previous
+  end
+
+  # The process-wide kit, wearing whatever diagnostic posture the seed names
+  # (ADR-0011). The posture is put on here rather than in the seed's writer so
+  # a host may set the two in either order, and the derived outfit is
+  # remembered — a host names its posture once at boot, and every journey
+  # after that picks the listeners up without deriving again.
+  # :reek:NilCheck — an unseeded posture is no posture, not a named one.
+  def self.default_outfit
+    seeded = @default_outfit ||= Outfit.null
+    posture = default_diagnostics
+    return seeded if posture.nil? || seeded.posture == posture
+
+    @default_outfit = seeded.with(diagnostics: posture)
+  end
+
+  def self.default_outfit=(outfit)
+    @default_outfit = outfit
+  end
+
+  # How many stage attempts a harness-driven tree may take before the loop is
+  # called what it is (ADR-0019). Generous by default, because a legitimately long
+  # walk exists; an example that needs more says so for itself.
+  def self.test_step_cap = @test_step_cap ||= 100
+
+  def self.test_step_cap=(cap)
+    @test_step_cap = cap
+  end
+
+  # The process-wide seed, the same shape and the same name as
+  # `default_outfit`: what a journey launches through when nothing nearer has
+  # said otherwise. A host sets it once at boot.
+  #
+  # It is deliberately *not* fiber-scoped, and needs no second scoping
+  # mechanism of its own: `ambient_outfit` is already that, and a fourth rung
+  # under a three-rung ladder would only be another place to look. Anything
+  # narrower than the whole process — a request, a job, an example — derives
+  # an outfit instead:
+  #
+  #   Journeys.outfitted(Journeys.ambient_outfit.with(launch_strategy: refusing)) { ... }
+  def self.default_launch_strategy = @default_launch_strategy ||= InlineLaunchStrategy.new
+
+  def self.default_launch_strategy=(strategy)
+    @default_launch_strategy = strategy
+  end
+
+  # The process-wide diagnostic posture (ADR-0011), the same shape and the same
+  # name as `default_launch_strategy`: the bundle of checking listeners an
+  # outfit picks up when nothing nearer has said otherwise. A host sets it once
+  # at boot — `:development` in a dev boot, nothing in production. Anything
+  # narrower derives an outfit with `with(diagnostics:)`.
+  def self.default_diagnostics = @default_diagnostics
+
+  def self.default_diagnostics=(posture)
+    @default_diagnostics = posture
+  end
+
   # A Journey is an ordered plan of stages (the itinerary) walked by a
   # conveyance, with traversal state in four registers: the log (history of
   # completed stages), the cursor (next stage to attempt), the error register,
@@ -86,87 +333,7 @@ module Journeys
   module Journey
     include Telemetry
 
-    FINISHED = :finished
-
-    # A snapshot predating the enacted register (ADR-0006), or one hand-built by
-    # a test helper, restores as a journey that has handed nothing over.
-    EMPTY_ENACTED = EnactedLedger.new.freeze
-
-    # The reserved keywords the driving verbs peel and forward to
-    # `journey_outfit.with` (ADR-0013). The call site names only what it wants
-    # changed; deriving from the outfit in hand is what the verb does with that.
-    OUTFIT_KEYWORDS = %i[conveyance provisioner enactor launch_strategy on_error concierge
-                         courier minter].freeze
-
-    # How `Method#parameters` spells the keyword slots a `given:` annotation
-    # may name, required and optional.
-    KEYWORD_PARAMETERS = %i[keyreq key].freeze
-
-    # The parameter slots a promoted body's arguments cross into a generated
-    # journey through (ADR-0012). Stages are zero-arity, so an argument cannot be a
-    # stage parameter — it becomes a constructor keyword and an ivar the sole
-    # stage reads. A splat has no name to become one, and is left out.
-    PROMOTABLE_PARAMETERS = %i[req opt keyreq key].freeze
-
-    # An omitted `matching:` matches any mail — Erlang's catch-all receive, and
-    # the right default for a journey whose whole job is its mail loop.
-    ANY_MAIL = Object.new
-    def ANY_MAIL.===(_mail) = true
-    ANY_MAIL.freeze
-
-    UNSET = Object.new
-    # A companions source's "unanswered, for this read only": the declared
-    # default answers it, and the next read asks the source again.
-    UNSET_THIS_READ = Object.new
-    private_constant :UNSET, :UNSET_THIS_READ
-
     def self.included(base) = base.extend(ClassMethods)
-
-    # Every journey class on file, recorded when it takes the DSL: the set the
-    # sweep accounts for. Anonymous spec fixtures and generated excursion
-    # children are on it too; scoping what to hold to account is the sweep's
-    # own business.
-    def self.atlas = @atlas ||= Set.new
-
-    # The one seam every stamp the framework writes reads time through
-    # (ADR-0023): a concierge's `now`, a handover's timestamp, a run's
-    # `ended_at`. None of them call `Time.now` or `Time.current` directly.
-    # Defaulting to Ruby's own `Time.now` keeps the framework honest about
-    # owning no Rails dependency; the host application assigns `Time.current` at boot so
-    # a host's configured time zone governs every stamp a journey produces,
-    # with no conditional anywhere in framework code.
-    #
-    # Two rungs, as the outfit has: `clocked` layers a clock over the
-    # process-wide one for a block, fiber-locally, which is how a spec binds
-    # its example's clock. `clock=` sets the process-wide seed only. A fiber or
-    # thread started inside the block inherits the binding; a pooled worker
-    # created before it, and a `before(:context)` hook, see the process clock.
-    def self.clock = ambient_clock_override || process_clock
-
-    def self.now = clock.call
-
-    def self.process_clock = @process_clock ||= -> { Time.now }
-
-    def self.clock=(callable)
-      @process_clock = callable
-    end
-
-    # The fiber-local rung alone: nil where nothing has layered over the
-    # process-wide seed.
-    def self.ambient_clock_override = Fiber[:journey_clock]
-
-    private_class_method def self.ambient_clock_override=(callable)
-      Fiber[:journey_clock] = callable
-    end
-
-    # Restores whatever was in effect, including nothing.
-    def self.clocked(callable)
-      previous = ambient_clock_override
-      self.ambient_clock_override = callable
-      yield
-    ensure
-      self.ambient_clock_override = previous
-    end
 
     # ── Registers ──────────────────────────────────────────────────────────
     #
@@ -239,12 +406,12 @@ module Journeys
 
     alias_method :failed?, def journey_failed? = journey_outcome.failed?
 
-    # Which kind of ending a failed journey met (`Journey::FAMILIES`), or nil
+    # Which kind of ending a failed journey met (`FAMILIES`), or nil
     # for one that has not failed. A reason the application registered answers
     # with its own family; an exception register, or a reason nobody
     # registered, is a defect.
     alias_method :failure_family, def journey_failure_family
-      Journey.family_of(journey_error) if journey_failed?
+      Journeys.family_of(journey_error) if journey_failed?
     end
 
     alias_method :snagged?, def journey_snagged? = journey_outcome.snagged?
@@ -300,7 +467,7 @@ module Journeys
     # The join key every event and every report names this run by. Identity
     # without position: the cursor belongs to the reference below. A
     # concretization with a row id extends it here, so both surfaces gain the id
-    # at once. Registers only, and it must not raise — `Journey.identity_of` is
+    # at once. Registers only, and it must not raise — `Journeys.identity_of` is
     # what reads it, and it bounds what a host answers.
     def journey_identity = { journey: journey_class_label }
 
@@ -308,10 +475,10 @@ module Journeys
     # context, a report a host's subscriber serializes (ADR-0011). Registers
     # only: members are cargo, and a run in flight holds normalized bodies and
     # prompt messages in plain ivars.
-    def journey_reference = Journey.reference_of(self)
+    def journey_reference = Journeys.reference_of(self)
 
     # What this run's class is called wherever the machinery names it.
-    def journey_class_label = Journey.class_label(self.class)
+    def journey_class_label = Journeys.class_label(self.class)
 
     # Class and where it stands — never the instance variables its members
     # and outfit live in, which are private and run to tens of kilobytes.
@@ -381,7 +548,7 @@ module Journeys
     # itself, whose `to_s` is the rendered description a row or a log line wants.
     alias_method :waiting_on, def journey_waiting_on = journey_wait
 
-    def journey_concierge = journey_outfit.concierge || Journey.ambient_outfit.concierge
+    def journey_concierge = journey_outfit.concierge || Journeys.ambient_outfit.concierge
 
     # ── Mail (ADR-0019) ────────────────────────────────────────────────
     #
@@ -391,7 +558,7 @@ module Journeys
     # is the `Postbox`'s (ADR-0025); what stays here is the vocabulary a stage
     # body writes.
 
-    def journey_courier = journey_outfit.courier || Journey.ambient_outfit.courier
+    def journey_courier = journey_outfit.courier || Journeys.ambient_outfit.courier
 
     # Public machinery on the `journey_do_stage` precedent.
     def journey_postbox = @journey_postbox ||= Postbox.new(journey: self)
@@ -811,7 +978,7 @@ module Journeys
     # terminal "attempt" — tolerated once so a driving loop can stop on its own
     # observation of `finished?`; any further attempt is misuse.
     def journey_do_stage
-      Journey.in_flight(self) do
+      Journeys.in_flight(self) do
         current = journey_cursor
         next journey_settle_at_rest if current == FINISHED
 
@@ -843,90 +1010,15 @@ module Journeys
 
     # ── Conveyance ───────────────────────────────────────────────────────────
 
-    # The framework's own two, and the stepping loop both of them walk is
-    # `InlineConveyance`'s.
-    def self.inline_conveyance(journey, &) = conveyance(:inline).call(journey, &)
-
-    # A Symbol names a registered conveyance (ADR-0013), because the registry decides
-    # and nothing sniffs a type. Anything else is taken as the
-    # conveyance itself.
-    def self.conveyances
-      @conveyances ||= { inline: InlineConveyance.new, fiber: FiberConveyance.new }
-    end
-
-    def self.conveyance(name)
-      return name unless name.is_a?(Symbol)
-
-      conveyances.fetch(name) { raise StageError, "unknown conveyance #{name.inspect}" }
-    end
-
-    # The fiber kit (ADR-0021), handed out as a pair because it only works as one:
-    # the conveyance runs every drive as a guest of the concierge, and the
-    # concierge is the desk they are all guests of. Derived like any other outfit
-    # — from whatever is in effect, never manufactured — so an application that
-    # has already made its choices keeps them and changes how it waits.
-    #
-    #   Journey.outfitted(Journey.fiber_outfit) { run.traverse }
-    #
-    # A fresh desk per call is the default because one desk per tree is the whole
-    # virtual-clock and one-`select` story (ADR-0013); hand one in when the caller is
-    # the one who wants to hold the clock, which is what a spec does.
-    def self.fiber_outfit(from: ambient_outfit, concierge: FiberConcierge.new)
-      from.with(conveyance: conveyance(:fiber), concierge:)
-    end
-
-    # What a private journey wears (ADR-0012): one driven by an action with no
-    # journey in hand, an adapter's or a haven's own, or a fact's default.
-    # Derived from whatever is in effect, so listeners, courier, minter and
-    # posture still reach it; driven inline, because the action answers
-    # synchronously and must not nest a fiber drive; and answered by nothing
-    # around it, because no enclosing provisioner or enactor is the action's to
-    # lend — a drive under a bench would otherwise answer its needs from the
-    # bench's provisions and keep its effects from the world. Built per call:
-    # the ambient outfit is fiber-local. `seams` are the private journey's own,
-    # such as the companions its action answers from.
-    def self.private_outfit(from: ambient_outfit, **seams)
-      from.with(conveyance: conveyance(:inline), provisioner: NullProvisioner.new,
-                enactor: NullEnactor.new, **seams)
-    end
-
     # ── Guides (ADR-0015) ────────────────────────────────────────────────────
     #
     # The registration surface an application writes to; the registry itself and
     # the rules for engaging a guide are `Guides`' (ADR-0025).
 
-    def self.guides = Guides.registry
-
-    def self.guide(name, klass = nil, &) = Guides.register(name, klass, &)
-
-    # How every named thing here resolves: the registry first, then the
-    # framework's own naming convention. `retries:` finds `RetriesGuide` and
-    # `on_error: :return` finds `ReturnStrategy` with nothing registered at all,
-    # so what this framework ships is reachable by convention while an
-    # application still gets a registry for names that are not constants. The
-    # lookup does not inherit, so a same-named constant outside this namespace
-    # can never be mistaken for one of ours.
-    #
-    # The camelization is hand-rolled rather than ActiveSupport's: this is
-    # framework code on the far side of ADR-0023's line, and reaching for Rails to
-    # capitalize a word would be a dependency bought at a preposterous price.
-    def self.by_name(name, suffix)
-      constant = :"#{constant_name(name)}#{suffix}"
-      const_get(constant, false) if const_defined?(constant, false)
-    end
-
-    # Hand-rolled for the reason above: framework code on the far side of
-    # ADR-0023's line does not reach for Rails to capitalize a word.
-    def self.constant_name(name) = name.to_s.split("_").map(&:capitalize).join
-
-    # A journey class with nothing declared on it, for the two constructors that
-    # build one at runtime: `journey { … }` and a promoted body (ADR-0012).
-    def self.blank_journey_class = Class.new.tap {|klass| klass.include(self) }
-
     alias_method :conveyance, def journey_conveyance
       @journey_conveyance || journey_own_outfit&.conveyance ||
-        self.class.journey_default_conveyance || Journey.ambient_outfit.conveyance ||
-        Journey.conveyance(:inline)
+        self.class.journey_default_conveyance || Journeys.ambient_outfit.conveyance ||
+        Journeys.conveyance(:inline)
     end
 
     attr_writer :journey_conveyance
@@ -941,49 +1033,10 @@ module Journeys
     # once, and a fiber-local one a request, a job, or an example layers over it
     # without disturbing the rest of the process.
 
-    def self.ambient_outfit = ambient_outfit_override || default_outfit
-
-    # The fiber-local rung alone — nil where nothing has layered over the
-    # process-wide seed — so a caller that saves and restores it plants no
-    # fiber-local that was not there.
-    def self.ambient_outfit_override = Fiber[:journey_ambient_outfit]
-
-    def self.ambient_outfit=(outfit)
-      Fiber[:journey_ambient_outfit] = outfit
-    end
-
-    # Scoped derivation: what a host does at a request boundary and a spec does
-    # around an example. Restores whatever was in effect, including nothing.
-    def self.outfitted(outfit)
-      previous = ambient_outfit_override
-      self.ambient_outfit = outfit
-      yield
-    ensure
-      self.ambient_outfit = previous
-    end
-
-    # The process-wide kit, wearing whatever diagnostic posture the seed names
-    # (ADR-0011). The posture is put on here rather than in the seed's writer so
-    # a host may set the two in either order, and the derived outfit is
-    # remembered — a host names its posture once at boot, and every journey
-    # after that picks the listeners up without deriving again.
-    # :reek:NilCheck — an unseeded posture is no posture, not a named one.
-    def self.default_outfit
-      seeded = @default_outfit ||= Outfit.null
-      posture = default_diagnostics
-      return seeded if posture.nil? || seeded.posture == posture
-
-      @default_outfit = seeded.with(diagnostics: posture)
-    end
-
-    def self.default_outfit=(outfit)
-      @default_outfit = outfit
-    end
-
     # Public machinery on the `journey_do_stage` precedent, and deliberately
     # alias-free: a stage body has no business holding an outfit, it names what
     # it wants changed on the verb.
-    def journey_outfit = @journey_outfit || Journey.ambient_outfit
+    def journey_outfit = @journey_outfit || Journeys.ambient_outfit
     attr_writer :journey_outfit
 
     # One somebody installed *here*, as distinct from falling back to the
@@ -1002,7 +1055,7 @@ module Journeys
 
     def journey_on_error
       @journey_on_error || journey_own_outfit&.on_error ||
-        self.class.journey_default_on_error || Journey.ambient_outfit.on_error || :propagate
+        self.class.journey_default_on_error || Journeys.ambient_outfit.on_error || :propagate
     end
     attr_writer :journey_on_error
 
@@ -1111,65 +1164,13 @@ module Journeys
     # is named for that, because a seed and a scope sharing one name is how they
     # get confused.
     def launch_strategy
-      @launch_strategy || journey_outfit.launch_strategy || Journey.default_launch_strategy
+      @launch_strategy || journey_outfit.launch_strategy || Journeys.default_launch_strategy
     end
 
     attr_writer :launch_strategy
 
-    # How many stage attempts a harness-driven tree may take before the loop is
-    # called what it is (ADR-0019). Generous by default, because a legitimately long
-    # walk exists; an example that needs more says so for itself.
-    def self.test_step_cap = @test_step_cap ||= 100
-
-    def self.test_step_cap=(cap)
-      @test_step_cap = cap
-    end
-
-    # The process-wide seed, the same shape and the same name as
-    # `default_outfit`: what a journey launches through when nothing nearer has
-    # said otherwise. A host sets it once at boot.
-    #
-    # It is deliberately *not* fiber-scoped, and needs no second scoping
-    # mechanism of its own: `ambient_outfit` is already that, and a fourth rung
-    # under a three-rung ladder would only be another place to look. Anything
-    # narrower than the whole process — a request, a job, an example — derives
-    # an outfit instead:
-    #
-    #   Journey.outfitted(Journey.ambient_outfit.with(launch_strategy: refusing)) { ... }
-    def self.default_launch_strategy = @default_launch_strategy ||= InlineLaunchStrategy.new
-
-    def self.default_launch_strategy=(strategy)
-      @default_launch_strategy = strategy
-    end
-
-    # The process-wide diagnostic posture (ADR-0011), the same shape and the same
-    # name as `default_launch_strategy`: the bundle of checking listeners an
-    # outfit picks up when nothing nearer has said otherwise. A host sets it once
-    # at boot — `:development` in a dev boot, nothing in production. Anything
-    # narrower derives an outfit with `with(diagnostics:)`.
-    def self.default_diagnostics = @default_diagnostics
-
-    def self.default_diagnostics=(posture)
-      @default_diagnostics = posture
-    end
-
     # ── Snapshot (frozen, detached; ADR-0008) ────────────────────
 
-    # `version` (ADR-0009) defaults to 1 so every hand-built Snapshot (test
-    # rehydration helpers) that predates schema versioning keeps working
-    # unchanged; #snapshot always stamps the
-    # capturing class's own current snapshot_version explicitly. `enacted`
-    # (ADR-0006) defaults empty on the same principle — a snapshot that predates
-    # the register restores as a journey that has handed nothing over, which
-    # needs no upcaster.
-    Snapshot = Data.define(:cursor, :log, :error, :failed, :members, :version, # rubocop:disable Lint/DataDefineOverride
-                           :enacted, :wait, :next_leg) do
-      def initialize(version: 1, enacted: EMPTY_ENACTED, wait: nil, next_leg: nil, **rest) = super
-    end
-
-    # A need's own default and the rung that names it in `need_resolved`.
-    OwnDefault = Data.define(:callable, :via)
-    private_constant :OwnDefault
 
     include Snapshottable, Listenable
 
@@ -1203,7 +1204,7 @@ module Journeys
 
     # Fills the Telemetry mixin's subject hook, so every event a run emits
     # carries the join key without each emitter repeating it.
-    def telemetry_subject = Journey.identity_of(self)
+    def telemetry_subject = Journeys.identity_of(self)
 
     def validated_bound(bound)
       raise ArgumentError, "expected a Bound, got #{bound.class}" unless bound.is_a?(Bound)

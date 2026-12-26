@@ -4,7 +4,7 @@ require "spec_helper"
 
 # §D.2: the bench's standing answers for well-known need names, layered so a
 # nearer registry shadows a farther one, memoized per scout.
-RSpec.describe Journeys::Journey::TestBench::Registry do
+RSpec.describe Journeys::TestBench::Registry do
   # :reek:UncommunicativeVariableName — named to dodge rubocop-rspec's
   # globally-included CopHelper#registry, which otherwise shadows a
   # same-named `subject` here whenever any spec/rubocop/** file has
@@ -89,7 +89,7 @@ RSpec.describe Journeys::Journey::TestBench::Registry do
   end
 
   describe "by address" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
 
     it "resolves an instanced registration ahead of the same layer's name registration" do
       bench_registry.register(:answer) { :every_answer }
@@ -186,7 +186,7 @@ RSpec.describe Journeys::Journey::TestBench::Registry do
   end
 
   describe "#register_provision" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
 
     # A provision answering with what it was asked and handed.
     let(:echo) do
@@ -212,7 +212,7 @@ RSpec.describe Journeys::Journey::TestBench::Registry do
   end
 
   describe "a minted ask" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
 
     it "is kept by no memo: a factory runs at each one" do
       bench_registry.register(:roll) { Object.new }
@@ -224,13 +224,13 @@ RSpec.describe Journeys::Journey::TestBench::Registry do
     end
 
     it "leaves nothing a later ask of the same written address could be served from" do
-      provision = Journeys::Journey::TestBench::FreshProvision.new(proc { :rolled })
+      provision = Journeys::TestBench::FreshProvision.new(proc { :rolled })
       bench_registry.register_provision(:roll, provision)
       scout = a_scout
       bench_registry.resolve(need.minted(:roll, 1), scout)
 
       expect { bench_registry.resolve(need[:roll, 1], scout) }
-        .to raise_error(Journeys::Journey::TestBench::ProvisionRefused)
+        .to raise_error(Journeys::TestBench::ProvisionRefused)
     end
   end
 end

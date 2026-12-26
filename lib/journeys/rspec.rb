@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The RSpec layer over `Journeys::Journey::TestBench`: `type: :journey` groups,
+# The RSpec layer over `Journeys::TestBench`: `type: :journey` groups,
 # their verbs and matchers, ambient-outfit scoping, and the suite-wide sweep.
 #
 #   require "journeys/rspec"

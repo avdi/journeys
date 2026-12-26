@@ -23,7 +23,7 @@ RSpec.describe Journeys::Journey, "#need self ask" do
       "(#{chain.join(' → ')}); a default never asks its own need (ADR-0037)"
   end
 
-  let(:stage_error) { Journeys::Journey::StageError }
+  let(:stage_error) { Journeys::StageError }
 
   it "refuses a default that asks its own need" do
     journey = journey_with {
@@ -111,7 +111,7 @@ RSpec.describe Journeys::Journey, "#need self ask" do
     end
 
     def traverse_counting_mints(journey)
-      journey.traverse!(outfit: Journeys::Journey::Outfit.null.with(minter:))
+      journey.traverse!(outfit: Journeys::Outfit.null.with(minter:))
     end
 
     it "refuses its default asking it fresh, minting nothing for the refused ask" do
@@ -195,7 +195,7 @@ RSpec.describe Journeys::Journey, "#need self ask" do
 
       need(:x) do
         need(:y)
-      rescue Journeys::Journey::StageError
+      rescue Journeys::StageError
         :rescued
       end
       need(:y) { need(:x) }

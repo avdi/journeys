@@ -7,7 +7,7 @@ require "spec_helper"
 # Whichever was written is the word a refusal uses.
 # rubocop:disable RSpec/DescribeClass
 RSpec.describe "Journey enactment spellings" do
-  let(:stage_error) { Journeys::Journey::StageError }
+  let(:stage_error) { Journeys::StageError }
 
   def journey_class(&body)
     Class.new do

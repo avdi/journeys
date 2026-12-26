@@ -9,7 +9,7 @@ module Journeys
   # given the name of its record class, which it resolves on every call so a
   # code reload never leaves it holding a stale constant.
   #
-  #   Journeys::Journey.havens.register "Order::Fulfillment",
+  #   Journeys.havens.register "Order::Fulfillment",
   #     Journeys::ActiveRecordHaven.new(record: "Order::Fulfillment::Record")
   #
   # Each register has a column of its own, each declared field a column of its
@@ -17,7 +17,7 @@ module Journeys
   # When a class is admitted — its first `new` or `find` — the column audit
   # holds the record's table to the declaring journey's declarations, so a
   # boot, a precompile or a fresh migration never needs the table.
-  class ActiveRecordHaven < Journey::Haven
+  class ActiveRecordHaven < Haven
     # The persisted face of a wait (ADR-0020): scalars a scheduler selects by
     # and a human reads.
     WAKE_COLUMNS = %w[wake_key wake_at wake_description].freeze
@@ -74,12 +74,12 @@ module Journeys
                                      lodging: Lodging.new(journey, row))
       end
     rescue ::ActiveRecord::ActiveRecordError, *Refusal::RESTORE_FAULTS => cause
-      Refusal.new(subject: "#{Journey.class_label(klass)} #{id}", verb: "restored", cause:).raise!
+      Refusal.new(subject: "#{Journeys.class_label(klass)} #{id}", verb: "restored", cause:).raise!
     end
 
     # The classified error for a refused write, built and not raised.
     def refusal(klass, cause, verb: "stored")
-      Refusal.new(subject: Journey.class_label(klass), verb:, cause:).exception
+      Refusal.new(subject: Journeys.class_label(klass), verb:, cause:).exception
     end
 
     # Admitting a class is auditing its family: raises `ConfigurationError`
@@ -89,7 +89,7 @@ module Journeys
       problems = refusing(klass, "checked") { ColumnAudit.new(declarer, resolved_record).problems }
       return if problems.empty?
 
-      raise Journey::ConfigurationError, "#{Journey.class_label(declarer)} in #{@record_name}: #{problems.join("; ")}"
+      raise ConfigurationError, "#{Journeys.class_label(declarer)} in #{@record_name}: #{problems.join("; ")}"
     end
 
     private
@@ -109,7 +109,7 @@ module Journeys
     rescue NameError => missing
       raise unless missing.missing_name?(@record_name)
 
-      raise Journey::ConfigurationError, "#{@record_name}, the record this haven was given, does not exist"
+      raise ConfigurationError, "#{@record_name}, the record this haven was given, does not exist"
     end
 
     # The record opts in from its own class body: the journey it persists and
@@ -140,18 +140,18 @@ module Journeys
         # never true of NULL, so the missing stage is named outright.
         def journey_in_flight
           stage = arel_table[:stage]
-          where(stage.eq(nil).or(stage.not_eq(Journey::FINISHED.to_s))).where(failed: [false, nil])
+          where(stage.eq(nil).or(stage.not_eq(FINISHED.to_s))).where(failed: [false, nil])
         end
 
         # The rows `journey_in_flight` refuses: a finished cursor or a failed
         # mark. Together the two hold every row once.
         def journey_ended
-          where(arel_table[:stage].eq(Journey::FINISHED.to_s).or(arel_table[:failed].eq(true)))
+          where(arel_table[:stage].eq(FINISHED.to_s).or(arel_table[:failed].eq(true)))
         end
 
         # The parked runs whose wake has come, for a sweep that books the jobs
         # a lost queue never ran.
-        def journey_due_to_wake(now = Journey.ambient_outfit.concierge.now) = journey_in_flight.where(wake_at: ..now)
+        def journey_due_to_wake(now = Journeys.ambient_outfit.concierge.now) = journey_in_flight.where(wake_at: ..now)
       end
     end
 
@@ -199,16 +199,16 @@ module Journeys
     Refusal = Data.define(:subject, :verb, :cause) do
       def error_class
         case cause
-        when ::ActiveRecord::StaleObjectError then Journey::StaleStoreError
-        when *self.class::RECORD_FAULTS, *self.class::RESTORE_FAULTS then Journey::FaultyRecordError
-        else Journey::StoreError
+        when ::ActiveRecord::StaleObjectError then StaleStoreError
+        when *self.class::RECORD_FAULTS, *self.class::RESTORE_FAULTS then FaultyRecordError
+        else StoreError
         end
       end
 
       # Ruby's exception protocol, so `raise refusal, cause: nil` raises it.
       def exception(*)
         refused_by = cause.class
-        error_class.new("#{subject} could not be #{verb}: #{Journey.class_label(refused_by)}")
+        error_class.new("#{subject} could not be #{verb}: #{Journeys.class_label(refused_by)}")
           .tap { _1.refused_by = refused_by }
       end
 
@@ -234,7 +234,7 @@ module Journeys
       # a row that is not there, a column that does not parse, and a snapshot
       # stamped with a version the class has no bridge from.
       RESTORE_FAULTS = [::ActiveRecord::RecordNotFound, ::JSON::ParserError,
-                        Journey::SnapshotVersionMismatch].freeze
+                        SnapshotVersionMismatch].freeze
     end
     private_constant :Refusal
 
@@ -250,7 +250,7 @@ module Journeys
 
       def snapshot
         row = @row
-        Journey::Snapshot.new(cursor: row.stage.presence&.to_sym, log: row.log || [], error: stored_error,
+        Snapshot.new(cursor: row.stage.presence&.to_sym, log: row.log || [], error: stored_error,
                               failed: row.failed || false, members: stored_members,
                               version: row.snapshot_schema_version || 1, enacted: parsed(row.enacted),
                               wait: stored_wait, next_leg: stored_next_leg)
@@ -270,7 +270,7 @@ module Journeys
 
       def stored_wait
         key = @row.wake_key.presence
-        key && Journey::Wait.restore(wake_key: key, wake_at: @row.wake_at, description: @row.wake_description)
+        key && Wait.restore(wake_key: key, wake_at: @row.wake_at, description: @row.wake_description)
       end
 
       def stored_next_leg = (parsed(@row[NEXT_LEG_COLUMN]) if @row.has_attribute?(NEXT_LEG_COLUMN))
@@ -350,8 +350,8 @@ module Journeys
         return unless named
         return @row[NEXT_LEG_COLUMN] = encoded(named) if @row.has_attribute?(NEXT_LEG_COLUMN)
 
-        raise Journey::ConfigurationError,
-              "#{Journey.class_label(@journey.class)} relays to #{named.first}, and #{@row.class.table_name} has no " \
+        raise ConfigurationError,
+              "#{Journeys.class_label(@journey.class)} relays to #{named.first}, and #{@row.class.table_name} has no " \
               "#{NEXT_LEG_COLUMN} column to name it in; add a text column of that name"
       end
 
@@ -371,8 +371,8 @@ module Journeys
         error = @journey.journey_error
         return if error.nil?
         return error.to_s if reason?(error)
-        return Journey.trouble_reference(error) if
-          Journey.trouble_reference_only?(@journey) || Journey.interpreter_quoted?(error)
+        return Journeys.trouble_reference(error) if
+          Journeys.trouble_reference_only?(@journey) || Journeys.interpreter_quoted?(error)
 
         error.is_a?(Exception) ? error.message : error.to_s
       end
@@ -384,7 +384,7 @@ module Journeys
         error.to_s if @journey.journey_failed? && reason?(error)
       end
 
-      def reason?(error) = error.is_a?(Symbol) && Journey.nameable_reason?(error)
+      def reason?(error) = error.is_a?(Symbol) && Journeys.nameable_reason?(error)
 
       def member_columns = @journey.class.journey_snapshot_members.keys.map(&:to_s) & @row.class.column_names
 
@@ -408,12 +408,12 @@ module Journeys
         refuse(cause)
       end
 
-      def refuse(cause) = Refusal.new(subject: Journey.class_label(@journey.class), verb: "stored", cause:).raise!
+      def refuse(cause) = Refusal.new(subject: Journeys.class_label(@journey.class), verb: "stored", cause:).raise!
 
-      def run_label = "#{Journey.class_label(@journey.class)} #{@row.id}"
+      def run_label = "#{Journeys.class_label(@journey.class)} #{@row.id}"
 
       def raise_moved
-        raise Journey::StaleStoreError, "#{run_label} was moved while its claim was held", cause: nil
+        raise StaleStoreError, "#{run_label} was moved while its claim was held", cause: nil
       end
 
       # Asked after the savepoint rolled back, of the version the lodging

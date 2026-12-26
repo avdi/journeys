@@ -6,10 +6,10 @@ require "spec_helper"
 # ADR-0020.
 #
 # The instance variables below belong to the fixture journeys.
-RSpec.describe Journeys::Journey::Wait do
+RSpec.describe Journeys::Wait do
   let(:concierge) do
-    clock = Journeys::Journey::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12))
-    Journeys::Journey::TestConcierge.new(clock:)
+    clock = Journeys::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12))
+    Journeys::TestConcierge.new(clock:)
   end
 
   before { outfit_with(concierge:) }
@@ -71,22 +71,22 @@ RSpec.describe Journeys::Journey::Wait do
 
   describe "wakes by name (ADR-0020)" do
     it "resolves `for:` and `until:` through the registry like any other wake" do
-      expect(Journeys::Journey::Wake.resolve(:for)).to be(Journeys::Journey::AfterWake)
-      expect(Journeys::Journey::Wake.resolve(:until)).to be(Journeys::Journey::AtWake)
+      expect(Journeys::Wake.resolve(:for)).to be(Journeys::AfterWake)
+      expect(Journeys::Wake.resolve(:until)).to be(Journeys::AtWake)
     end
 
     it "finds a wake the framework ships by convention, with nothing registered" do
-      expect(Journeys::Journey::Wake.resolve(:readable))
-        .to be(Journeys::Journey::ReadableWake)
+      expect(Journeys::Wake.resolve(:readable))
+        .to be(Journeys::ReadableWake)
     end
 
     it "refuses a name nobody registered, listing what it knows" do
-      expect { Journeys::Journey::Wake.resolve(:teleport) }
-        .to raise_error(Journeys::Journey::UnknownWake, /teleport/)
+      expect { Journeys::Wake.resolve(:teleport) }
+        .to raise_error(Journeys::UnknownWake, /teleport/)
     end
 
     it "takes an application's own wake by its registered name" do
-      quota_wake = Class.new(Journeys::Journey::Wake) do
+      quota_wake = Class.new(Journeys::Wake) do
         def initialize(user)
           super()
           @user = user
@@ -97,14 +97,14 @@ RSpec.describe Journeys::Journey::Wait do
 
         def description = "quota for #{@user}"
       end
-      Journeys::Journey::Wake.register(:quota, quota_wake)
+      Journeys::Wake.register(:quota, quota_wake)
 
       run = waiting_journey { wait quota: "alice" }.traverse
 
       expect(run).to be_waiting
       expect(run.journey_wait.description).to eq("quota for alice")
     ensure
-      Journeys::Journey::Wake.registry.delete(:quota)
+      Journeys::Wake.registry.delete(:quota)
     end
 
     it "hands the journey's own courier and handle to a mail wake the call site only named" do
@@ -204,7 +204,7 @@ RSpec.describe Journeys::Journey::Wait do
   describe "IO readiness" do
     it "waits for the handle, and the spec makes it ready" do
       reader, writer = IO.pipe
-      run = waiting_journey { wait on: Journeys::Journey::Wake.readable(reader) }
+      run = waiting_journey { wait on: Journeys::Wake.readable(reader) }
 
       run.traverse
       expect(run).to be_waiting
@@ -225,7 +225,7 @@ RSpec.describe Journeys::Journey::Wait do
     it "is due when either member is" do
       reader, writer = IO.pipe
       deadline = concierge.now + 60
-      wake = Journeys::Journey::Wake.readable(reader) | Journeys::Journey::Wake.at(deadline)
+      wake = Journeys::Wake.readable(reader) | Journeys::Wake.at(deadline)
       run = waiting_journey { wait on: wake }
 
       run.traverse
@@ -243,7 +243,7 @@ RSpec.describe Journeys::Journey::Wait do
     it "books the earliest deadline among its members" do
       soon = concierge.now + 60
       later = concierge.now + 600
-      wake = Journeys::Journey::Wake.at(later) | Journeys::Journey::Wake.at(soon)
+      wake = Journeys::Wake.at(later) | Journeys::Wake.at(soon)
       run = waiting_journey { wait on: wake }.traverse
 
       expect(run.journey_wait.wake_at).to eq(soon)
@@ -251,7 +251,7 @@ RSpec.describe Journeys::Journey::Wait do
 
     it "carries no wake_at when no member is temporal" do
       reader, = IO.pipe
-      wake = Journeys::Journey::Wake.readable(reader)
+      wake = Journeys::Wake.readable(reader)
       run = waiting_journey { wait on: wake }.traverse
 
       expect(run.journey_wait.wake_at).to be_nil
@@ -307,7 +307,7 @@ RSpec.describe Journeys::Journey::Wait do
 
     # :reek:UtilityFunction — spec-local fixture builders hold no state.
     def unwatchable
-      Class.new(Journeys::Journey::Wake) do
+      Class.new(Journeys::Wake) do
         # :reek:UnusedParameters — a wake that is never due ignores the clock.
         def due?(now:) = false
         def description = "the unwatchable"
@@ -364,11 +364,11 @@ RSpec.describe Journeys::Journey::Wait do
     end
 
     it "parks the owner behind a waiting member when the drive is told not to wait" do
-      outfit_with(concierge: Journeys::Journey::Concierge.new)
+      outfit_with(concierge: Journeys::Concierge.new)
       owner = party_of(waiting_journey { wait for: 300 }).tap { _1.traverse(wait: false) }
 
       expect(owner).to be_waiting
-      expect(owner.journey_wait.wake_at).to be_within(1).of(Journeys::Journey.now + 300)
+      expect(owner.journey_wait.wake_at).to be_within(1).of(Journeys.now + 300)
     end
 
     it "waits behind a member on a deadline though another member is stuck" do
@@ -381,7 +381,7 @@ RSpec.describe Journeys::Journey::Wait do
 
     it "keeps driving the round while a sibling is still freeing the waiter" do
       reader, writer = IO.pipe
-      waiter = waiting_journey { wait on: Journeys::Journey::Wake.readable(reader) }
+      waiter = waiting_journey { wait on: Journeys::Wake.readable(reader) }
       writing = Class.new do
         include Journeys::Journey
         def self.name = "WaitWriter"
@@ -415,7 +415,7 @@ RSpec.describe Journeys::Journey::Wait do
     end
 
     it "answers :stuck for a wake offering nothing anyone can watch" do
-      barren = Class.new(Journeys::Journey::Wake) do
+      barren = Class.new(Journeys::Wake) do
         # :reek:UnusedParameters — a wake that is never due ignores the clock.
         def due?(now:) = false
         def description = "the unwatchable"
@@ -427,14 +427,14 @@ RSpec.describe Journeys::Journey::Wait do
   end
 
   # Wait.from_data parses the persisted wake_at with stdlib Time.iso8601,
-  # restoring a plain Time, while the framework's own now (Journey.clock, set to
+  # restoring a plain Time, while the framework's own now (Journeys.clock, set to
   # Time.current at boot) is an ActiveSupport::TimeWithZone. due?'s now >=
   # wake_at has to hold across that mix, which this pins against a real zone
   # rather than the plain Time the active_support_free_spec's subprocess is
   # restricted to.
   describe "a restored wait compared against a real TimeWithZone" do
     def restored(wake_at:)
-      wake = Journeys::Journey::Wake.at(wake_at)
+      wake = Journeys::Wake.at(wake_at)
       described_class.from_data(described_class.for(wake, now: wake_at - 1).to_data)
     end
 

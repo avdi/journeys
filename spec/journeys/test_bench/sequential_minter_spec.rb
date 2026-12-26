@@ -4,7 +4,7 @@ require "spec_helper"
 
 # The bench's minter: each fresh ask of a name is numbered 1, 2, 3, … so a
 # spec can name the nth ask.
-RSpec.describe Journeys::Journey::TestBench::SequentialMinter do
+RSpec.describe Journeys::TestBench::SequentialMinter do
   subject(:minter) { described_class.new }
 
   it "mints 1, 2, 3 for one name" do

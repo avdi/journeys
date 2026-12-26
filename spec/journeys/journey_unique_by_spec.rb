@@ -106,7 +106,7 @@ RSpec.describe "Journey enact unique_by:" do
   end
 
   describe "the effect a handover carries" do
-    let(:effect) { Journeys::Journey::Effect }
+    let(:effect) { Journeys::Effect }
 
     let(:effect_probe) do
       Class.new do
@@ -194,7 +194,7 @@ RSpec.describe "Journey enact unique_by:" do
 
       it "files the discriminator #{discriminator.inspect} as the instance under PassthroughEnactor, once" do
         journey = klass.new
-        enactor = Journeys::Journey::PassthroughEnactor.new(passthrough: [:store_canonical_item])
+        enactor = Journeys::PassthroughEnactor.new(passthrough: [:store_canonical_item])
         journey.journey_enactor = enactor
 
         journey.store_twice(discriminator)
@@ -213,15 +213,15 @@ RSpec.describe "Journey enact unique_by:" do
       end
 
       def withholding_the_name
-        raise_error(Journeys::Journey::StageError) {|error|
+        raise_error(Journeys::StageError) {|error|
           expect(error.message).to start_with("enact for UncharteredEnactProbe: ")
           expect(error.message).not_to include("Bad Name")
         }
       end
 
       {
-        "NullEnactor" => -> { Journeys::Journey::NullEnactor.new },
-        "PassthroughEnactor" => -> { Journeys::Journey::PassthroughEnactor.new },
+        "NullEnactor" => -> { Journeys::NullEnactor.new },
+        "PassthroughEnactor" => -> { Journeys::PassthroughEnactor.new },
         "a lambda enactor" => -> { ->(_name, args, kwargs, action) { action.call(*args, **kwargs) } },
       }.each do |enactor_label, enactor|
         it "raises StageError at the handover under #{enactor_label}" do
@@ -243,7 +243,7 @@ RSpec.describe "Journey enact unique_by:" do
         end
 
         expect { chartered.new.enact(:"Bad Name") { nil } }
-          .to raise_error(Journeys::Journey::StageError) {|error|
+          .to raise_error(Journeys::StageError) {|error|
             expect(error.message).to start_with("enact for CharteredEnactProbe: ")
             expect(error.message).not_to include("Bad Name")
           }
@@ -322,7 +322,7 @@ RSpec.describe "Journey enact unique_by:" do
         enact def store!(item:) = item
       end
       expect { klass.new.__send__(:store, item: Object.new) }
-        .to raise_error(Journeys::Journey::StageError, /unique_by: ->\(item:\) \{ item\.id \}/)
+        .to raise_error(Journeys::StageError, /unique_by: ->\(item:\) \{ item\.id \}/)
     end
 
     it "names the discriminator's class and never its value, which can be a listener's payment card note" do
@@ -334,7 +334,7 @@ RSpec.describe "Journey enact unique_by:" do
         enact def store!(item:) = item
       end
       expect { klass.new.__send__(:store, item: { subject: "SECRET-MATERIAL" }) }
-        .to raise_error(Journeys::Journey::StageError) {|error|
+        .to raise_error(Journeys::StageError) {|error|
           expect(error.message).to include("Hash")
           expect(error.message).not_to include("SECRET-MATERIAL")
         }

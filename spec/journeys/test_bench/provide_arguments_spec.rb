@@ -4,8 +4,8 @@ require "spec_helper"
 
 # The grammar of `provide`, shared by the example's standing provisions and
 # the scout: one address and a block, or `name: value` pairs.
-RSpec.describe Journeys::Journey::TestBench::ProvideArguments do
-  let(:need) { Journeys::Journey::Need }
+RSpec.describe Journeys::TestBench::ProvideArguments do
+  let(:need) { Journeys::Need }
 
   def entries(*address, **pairs, &block) = described_class.entries(*address, **pairs, &block)
 

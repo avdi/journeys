@@ -5,14 +5,14 @@ require "spec_helper"
 # A durable run: what a transact recorded reaches the row at the stage
 # boundary, so a reload replays it, and a refused answer stays refused.
 RSpec.describe "Journey transact on a durable run" do # rubocop:disable RSpec/DescribeClass
-  let(:haven) { Journeys::Journey::MemoryHaven.new }
-  let(:haven_registry) { Journeys::Journey::HavenRegistry.new("TransactDurableProbe" => haven) }
+  let(:haven) { Journeys::MemoryHaven.new }
+  let(:haven_registry) { Journeys::HavenRegistry.new("TransactDurableProbe" => haven) }
 
-  around {|example| Journeys::Journey.with_havens(haven_registry) { example.run } }
+  around {|example| Journeys.with_havens(haven_registry) { example.run } }
 
   before do
     stub_const("TransactDurableProbe", Class.new do
-      include Journeys::Journey::Durable
+      include Journeys::Durable
 
       field :owner, required: true
       field :run_id
@@ -57,7 +57,7 @@ RSpec.describe "Journey transact on a durable run" do # rubocop:disable RSpec/De
     end
     run = TransactDurableProbe.new(owner: "someone")
     run.traverse
-    expect(run.error).to be_a(Journeys::Journey::UnanswerableTransact)
+    expect(run.error).to be_a(Journeys::UnanswerableTransact)
 
     TransactDurableProbe.find(run.id).traverse
 

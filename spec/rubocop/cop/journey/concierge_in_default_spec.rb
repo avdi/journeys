@@ -52,26 +52,22 @@ RSpec.describe RuboCop::Cop::Journey::ConciergeInDefault, :config do
     RUBY
   end
 
-  it "flags Journey.clock and Journeys::Journey.clock in a need's default" do
+  it "flags Journeys.clock in a need's default" do
     expect_offense(<<~RUBY)
       class Run
         include Journey
-        need(:time_x) { Journey.clock.call }
-                        ^^^^^^^^^^^^^ #{message('Journey.clock')}
-        need(:time_y) { Journeys::Journey.clock.call }
-                        ^^^^^^^^^^^^^^^^^^^^^^^ #{message('Journeys::Journey.clock')}
+        need(:time_x) { Journeys.clock.call }
+                        ^^^^^^^^^^^^^^ #{message('Journeys.clock')}
       end
     RUBY
   end
 
-  it "flags Journey.now and Journeys::Journey.now in a need's default" do
+  it "flags Journeys.now in a need's default" do
     expect_offense(<<~RUBY)
       class Run
         include Journey
-        need(:time_x) { Journey.now }
-                        ^^^^^^^^^^^ #{message('Journey.now')}
-        need(:time_y) { Journeys::Journey.now }
-                        ^^^^^^^^^^^^^^^^^^^^^ #{message('Journeys::Journey.now')}
+        need(:time_x) { Journeys.now }
+                        ^^^^^^^^^^^^ #{message('Journeys.now')}
       end
     RUBY
   end
@@ -80,10 +76,8 @@ RSpec.describe RuboCop::Cop::Journey::ConciergeInDefault, :config do
     expect_offense(<<~RUBY)
       class Run
         include Journey
-        need(:time_x) { ::Journey.clock.call }
-                        ^^^^^^^^^^^^^^^ #{message('::Journey.clock')}
-        need(:time_y) { ::Journeys::Journey.clock.call }
-                        ^^^^^^^^^^^^^^^^^^^^^^^^^ #{message('::Journeys::Journey.clock')}
+        need(:time_x) { ::Journeys.clock.call }
+                        ^^^^^^^^^^^^^^^^ #{message('::Journeys.clock')}
       end
     RUBY
   end

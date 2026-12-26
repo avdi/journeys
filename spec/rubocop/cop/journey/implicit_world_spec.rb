@@ -222,16 +222,16 @@ RSpec.describe RuboCop::Cop::Journey::ImplicitWorld, :config do
     end
 
     it "reports the framework clock" do
-      expect_hit("Time", "Journey.clock", "Journey.clock", after: ".call")
+      expect_hit("Time", "Journeys.clock", "Journeys.clock", after: ".call")
     end
 
-    it("reports the framework's now") { expect_hit("Time", "Journey.now", "Journey.now") }
+    it("reports the framework's now") { expect_hit("Time", "Journeys.now", "Journeys.now") }
 
     it "leaves the framework's now in a need default to Journey/ConciergeInDefault" do
       expect_no_offenses(<<~RUBY)
         class Run
           include Journey
-          need(:at) { Journey.now }
+          need(:at) { Journeys.now }
         end
       RUBY
     end
@@ -416,7 +416,7 @@ RSpec.describe RuboCop::Cop::Journey::ImplicitWorld, :config do
       expect_quiet("Podhost::Configuration")
     end
 
-    it("accepts a pure framework function") { expect_quiet("Journey.class_label(x)") }
+    it("accepts a pure framework function") { expect_quiet("Journeys.class_label(x)") }
 
     it "accepts a facade call when no list names the facade" do
       expect_no_offenses(<<~RUBY)
@@ -741,7 +741,7 @@ RSpec.describe RuboCop::Cop::Journey::ImplicitWorld, :config do
     it "is not an includer of a module nested in Journey" do
       expect_no_offenses(<<~RUBY)
         class Run
-          include Journey::ClassMethods
+          include Journeys::ClassMethods
           def x = Time.now
         end
       RUBY

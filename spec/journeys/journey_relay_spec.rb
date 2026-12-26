@@ -92,7 +92,7 @@ RSpec.describe "Journey#relay" do
     it "raises from the strict form when the successor is the one that failed" do
       run = handing_over(failing_successor_class)
 
-      expect { run.traverse! }.to raise_error(Journeys::Journey::JourneyError)
+      expect { run.traverse! }.to raise_error(Journeys::JourneyError)
     end
 
     it "walks to the end of the chain" do
@@ -114,7 +114,7 @@ RSpec.describe "Journey#relay" do
 
     # Records how each wait was attended, and never sleeps.
     def recording_concierge(asked)
-      Class.new(Journeys::Journey::Concierge) {
+      Class.new(Journeys::Concierge) {
         define_method(:attend) do |wait, blocking: true|
           asked << blocking
           super(wait, blocking: false)

@@ -41,7 +41,7 @@ RSpec.describe "Journey#enact" do
   end
 
   it "raises StageError naming the missing bang method when there is no action at all" do
-    expect { journey.run_no_action }.to raise_error(Journeys::Journey::StageError, /mystery!/)
+    expect { journey.run_no_action }.to raise_error(Journeys::StageError, /mystery!/)
   end
 
   it "returns nil even when the action itself returns a value" do

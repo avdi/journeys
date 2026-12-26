@@ -5,7 +5,7 @@ require "spec_helper"
 # The source a need's `default_of:` chain ends at. Whether that source has a
 # block to share is its caller's question: `block_for` refuses a blockless
 # one, and the sweep credits nothing for it.
-RSpec.describe Journeys::Journey::NeedDefaults do
+RSpec.describe Journeys::NeedDefaults do
   def defaults_of(&body)
     klass = Class.new do
       include Journeys::Journey

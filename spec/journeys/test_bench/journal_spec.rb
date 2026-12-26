@@ -3,10 +3,10 @@
 require "spec_helper"
 
 # §D.7: one ordered record of everything that crossed a walk's seams.
-RSpec.describe Journeys::Journey::TestBench::Journal do
+RSpec.describe Journeys::TestBench::Journal do
   subject(:journal) { described_class.new }
 
-  def need(name, instance = nil) = Journeys::Journey::Need[name, instance]
+  def need(name, instance = nil) = Journeys::Need[name, instance]
 
   def child_class
     Class.new do
@@ -85,7 +85,7 @@ RSpec.describe Journeys::Journey::TestBench::Journal do
   end
 
   describe "addresses" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
 
     it "#record splits a Need key into name and instance" do
       crossing = journal.record(kind: :need, key: need[:answer, 3])
@@ -128,7 +128,7 @@ RSpec.describe Journeys::Journey::TestBench::Journal do
     end
 
     it "prints an enactment crossing as name[instance]" do
-      effect = Journeys::Journey::Effect
+      effect = Journeys::Effect
       journal.record(kind: :enactment, key: effect[:store_canonical_item, 4711])
       journal.record(kind: :enactment, key: effect[:confirm_items])
 
@@ -233,10 +233,10 @@ address: :selection, args: [1], kwargs: { a: 2 })
        "is one listener on an outfit the child derives from" do
       child_klass = child_class
       parent_klass = parent_class(child_klass)
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [journal])
+      outfit = Journeys.ambient_outfit.with(listeners: [journal])
       parent = parent_klass.new
 
-      Journeys::Journey.outfitted(outfit) { parent.traverse }
+      Journeys.outfitted(outfit) { parent.traverse }
 
       # The parent's own :need_resolved-adjacent bookkeeping is not the
       # bench's; what a plain excursion gives the journal for free is the
@@ -268,9 +268,9 @@ address: :selection, args: [1], kwargs: { a: 2 })
         stage :run_child
         define_method(:run_child) { excurse(child_klass, purpose: :dedup) }
       end
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [journal])
+      outfit = Journeys.ambient_outfit.with(listeners: [journal])
 
-      Journeys::Journey.outfitted(outfit) { parent_klass.new.traverse }
+      Journeys.outfitted(outfit) { parent_klass.new.traverse }
 
       crossing = journal.excursed(:journal_child_with_args_probe)
       expect(crossing.payload[:args]).to eq([])
@@ -287,9 +287,9 @@ address: :selection, args: [1], kwargs: { a: 2 })
         stage :run_child
         define_method(:run_child) { fetch_child(purpose: :declared) }
       end
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [journal])
+      outfit = Journeys.ambient_outfit.with(listeners: [journal])
 
-      Journeys::Journey.outfitted(outfit) { parent_klass.new.traverse }
+      Journeys.outfitted(outfit) { parent_klass.new.traverse }
 
       crossing = journal.excursed(:fetch_child)
       expect(crossing.payload[:kwargs]).to eq(purpose: :declared)
@@ -305,9 +305,9 @@ address: :selection, args: [1], kwargs: { a: 2 })
         stage :run_child
         define_method(:run_child) { excurse(:selection) { child_klass.new(purpose: :inline) } }
       end
-      outfit = Journeys::Journey.ambient_outfit.with(listeners: [journal])
+      outfit = Journeys.ambient_outfit.with(listeners: [journal])
 
-      Journeys::Journey.outfitted(outfit) { parent_klass.new.traverse }
+      Journeys.outfitted(outfit) { parent_klass.new.traverse }
 
       crossing = journal.excursed(:selection)
       expect(crossing.payload[:args]).to be_nil
@@ -417,7 +417,7 @@ address: :selection, args: [1], kwargs: { a: 2 })
   end
 
   describe "#findings" do
-    def address(name, instance = nil) = Journeys::Journey::Address.new(name:, instance:)
+    def address(name, instance = nil) = Journeys::Address.new(name:, instance:)
 
     def scripted(address)
       journal.record(kind: :fault_scripted, key: address, payload: { after_effect: false })

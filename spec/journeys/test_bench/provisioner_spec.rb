@@ -4,11 +4,11 @@ require "spec_helper"
 
 # §D.3: the bench's provisioner — the ordered rungs a need answers through,
 # and the narrower ladder an excursion answers through.
-RSpec.describe Journeys::Journey::TestBench::Provisioner do
+RSpec.describe Journeys::TestBench::Provisioner do
   # Private on Journey; the ladder's own `[]` never leaks it (the framework
   # falls through to a need's default instead) — only `for_excursion` hands
   # it back directly, which is what these specs assert against.
-  let(:unset) { Journeys::Journey.const_get(:UNSET) }
+  let(:unset) { Journeys.const_get(:UNSET) }
 
   # A fixture journey class with one macro need, one macro
   # need declaring an `as:` archetype (rung 5 only ever sees a macro-declared
@@ -44,9 +44,9 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
   # :reek:BooleanParameter :reek:ControlParameter — `integrated:` names
   # whether the fixture scout starts integrated, opting out of the bench's
   # own isolated-by-default state (ADR-0030).
-  def a_scout(registry: Journeys::Journey::TestBench::Registry.new, integrated: false)
-    bench = Journeys::Journey::TestBench.new(registry:)
-    scout = Journeys::Journey::TestBench::Scout.new(bench:, journey_class:)
+  def a_scout(registry: Journeys::TestBench::Registry.new, integrated: false)
+    bench = Journeys::TestBench.new(registry:)
+    scout = Journeys::TestBench::Scout.new(bench:, journey_class:)
     scout.integrate! if integrated
     scout
   end
@@ -101,7 +101,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
     end
 
     it "rung 3 (:registry): the registry answers and journals :registry" do
-      registry = Journeys::Journey::TestBench::Registry.new
+      registry = Journeys::TestBench::Registry.new
       registry.register(:item_repository) { :registry_repo }
       scout = a_scout(registry:)
 
@@ -132,7 +132,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
 
       value = scout.provisioner[:item_repository]
 
-      expect(value).to be_a(Journeys::Journey::TestBench::StandIn)
+      expect(value).to be_a(Journeys::TestBench::StandIn)
       expect(scout.journal.needed(:item_repository).rung).to eq(:stand_in)
     end
   end
@@ -159,7 +159,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
     it "falls past the archetype to a stand-in, recording the archetype it declined" do
       scout = a_started_scout
 
-      expect(scout.provisioner[:time_checked]).to be_a(Journeys::Journey::TestBench::StandIn)
+      expect(scout.provisioner[:time_checked]).to be_a(Journeys::TestBench::StandIn)
       expect(scout.journal.needed(:time_checked))
         .to have_attributes(rung: :stand_in, payload: { declined: Time })
       expect(scout.journal.findings.map(&:kind)).not_to include(:archetype_answered)
@@ -191,7 +191,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
   end
 
   describe "resolving by address" do
-    let(:need) { Journeys::Journey::Need }
+    let(:need) { Journeys::Need }
     let(:third) { need[:item_repository, 3] }
 
     it "an example provision for one instance answers ahead of the example's name-level provision" do
@@ -220,7 +220,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
     end
 
     it "a travelog instanced provision beats the registry" do
-      registry = Journeys::Journey::TestBench::Registry.new
+      registry = Journeys::TestBench::Registry.new
       registry.register(:item_repository) { :registry_repo }
       scout = a_scout(registry:)
       scout.provisioner.provide(third, :travelog_third, source: :travelog)
@@ -231,7 +231,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
     end
 
     it "a registry instanced entry beats the same layer's name entry" do
-      registry = Journeys::Journey::TestBench::Registry.new
+      registry = Journeys::TestBench::Registry.new
       registry.register(:item_repository) { :every_repo }
       registry.register(third) { :third_repo }
       scout = a_scout(registry:)
@@ -309,7 +309,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
 
     it "a name-level registry factory gives each asked instance its own value" do
       calls = 0
-      registry = Journeys::Journey::TestBench::Registry.new
+      registry = Journeys::TestBench::Registry.new
       registry.register(:item_repository) { calls += 1 }
       scout = a_scout(registry:)
 
@@ -369,7 +369,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
     end
 
     it "answers UNSET for a name with nothing said, even though the registry would answer" do
-      registry = Journeys::Journey::TestBench::Registry.new
+      registry = Journeys::TestBench::Registry.new
       registry.register(:selection) { :registry_value }
       scout = a_scout(registry:)
 
@@ -433,7 +433,7 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
       expect(scout.journey).to be_snagged
       expect(scout.journal.crossings(kind: :need, key: :flagged)).to be_empty
       expect(scout.journey.default_ran).to be_nil
-      expect(fault_crossing.payload).to eq(at: :need, scripted: Journeys::Journey::Address[:flagged])
+      expect(fault_crossing.payload).to eq(at: :need, scripted: Journeys::Address[:flagged])
     end
 
     it "lets the retry read the provision, which then counts as read" do
@@ -531,9 +531,9 @@ RSpec.describe Journeys::Journey::TestBench::Provisioner do
       end
     end
 
-    let(:refused) { Journeys::Journey::TestBench::ProvisionRefused }
+    let(:refused) { Journeys::TestBench::ProvisionRefused }
 
-    def fresh(&) = Journeys::Journey::TestBench::FreshProvision.new(proc(&))
+    def fresh(&) = Journeys::TestBench::FreshProvision.new(proc(&))
 
     it "journals the provision as fresh, at its source" do
       scout = a_scout

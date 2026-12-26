@@ -5,7 +5,7 @@
 # state, so every such example also exercises capture/restore.
 #
 # All synthesis goes through the official rehydration mechanism — a
-# `Journey::Snapshot` fed to `from_snapshot` for in-memory journeys, row state
+# `Snapshot` fed to `from_snapshot` for in-memory journeys, row state
 # fed to `find` for ActiveRecord ones. No helper pokes journey internals.
 # Setups that genuinely want to WALK a live journey to a point use the core
 # `traverse(to:/through:)` targets instead of these helpers.
@@ -24,7 +24,7 @@ module JourneyRehydration
   # :reek:BooleanParameter — mirrors the Snapshot failed flag.
   # :reek:UtilityFunction — a helper over the framework's parking contract.
   def staged_at(klass, stage_name, members: {}, error: nil, failed: false, attributes: {})
-    Journeys::Journey::Waypoint
+    Journeys::Waypoint
       .new(members:, error:, failed:, attributes:)
       .park(klass, stage_name)
   end

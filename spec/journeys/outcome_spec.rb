@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::Outcome do
+RSpec.describe Journeys::Outcome do
   it "halts a failure, whose reason is in the error register" do
     expect(described_class.failed(:no_recovery)).to be_halted.and be_error
     expect(described_class.failed(false)).to be_halted.and be_error

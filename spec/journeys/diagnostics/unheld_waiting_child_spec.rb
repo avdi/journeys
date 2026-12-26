@@ -19,27 +19,27 @@ module UnheldWaitingChildSpec
   end
 
   class Fresh
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     stage def poll = excurse(Poll)
   end
 
   class Held
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     snapshot poll_run: Poll
     stage def poll = excurse(@poll_run ||= Poll.new)
   end
 
   class Namesake
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     snapshot poll: Poll
     stage def ask = excurse(Poll)
   end
 
   class Slotted
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     snapshot poll_run: Poll
     excursion :poll_run, Poll
@@ -53,13 +53,13 @@ module UnheldWaitingChildSpec
   end
 
   class Scattered
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     stage def poll = rejoin([detach(Linger), detach(Linger)])
   end
 
   class Gathered
-    include Journeys::Journey::Durable
+    include Journeys::Durable
 
     snapshot polls: [Linger], straggler: Linger
 
@@ -71,15 +71,15 @@ module UnheldWaitingChildSpec
   end
 end
 
-RSpec.describe Journeys::Journey::Diagnostics::UnheldWaitingChildListener do
+RSpec.describe Journeys::Diagnostics::UnheldWaitingChildListener do
   let(:findings) { [] }
 
   def drive(klass)
-    havens = Journeys::Journey::HavenRegistry.new(klass.name => Journeys::Journey::MemoryHaven.new)
-    outfit = Journeys::Journey.default_outfit.with(listeners: [described_class.new])
-    Journeys::Journey.with_havens(havens) do
-      Journeys::Journey::Diagnostics.reporting_to(findings.method(:<<)) do
-        Journeys::Journey.outfitted(outfit) { klass.new.traverse(wait: false) }
+    havens = Journeys::HavenRegistry.new(klass.name => Journeys::MemoryHaven.new)
+    outfit = Journeys.default_outfit.with(listeners: [described_class.new])
+    Journeys.with_havens(havens) do
+      Journeys::Diagnostics.reporting_to(findings.method(:<<)) do
+        Journeys.outfitted(outfit) { klass.new.traverse(wait: false) }
       end
     end
   end

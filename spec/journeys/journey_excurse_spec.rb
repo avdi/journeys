@@ -296,7 +296,7 @@ RSpec.describe "Journey#excurse" do
     it "drives the child through the same conveyance instance as the parent" do
       seen = []
       spy = ->(journey, &block) {
-        Journeys::Journey.inline_conveyance(journey) {|name| seen << name; block&.call(name) }
+        Journeys.inline_conveyance(journey) {|name| seen << name; block&.call(name) }
       }
       child_class = journey_class {
         stage def compute = nil

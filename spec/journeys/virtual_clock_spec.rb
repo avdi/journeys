@@ -4,7 +4,7 @@ require "spec_helper"
 
 # ADR-0040 §5: the spec's clock. Virtual, starting at a fixed epoch, and moved
 # only by `elapse`, forwards or back.
-RSpec.describe Journeys::Journey::VirtualClock do
+RSpec.describe Journeys::VirtualClock do
   let(:epoch) { Time.utc(2000, 1, 1) }
   let(:noon) { Time.utc(2026, 7, 26, 12) }
 

@@ -5,7 +5,7 @@ require "spec_helper"
 # The `enacted` register's value object: names, optional per-entry
 # discriminators, and the time each handover happened (ADR-0006 — the register
 # is a ledger).
-RSpec.describe Journeys::Journey::EnactedLedger do
+RSpec.describe Journeys::EnactedLedger do
   subject(:ledger) { described_class.new }
 
   let(:noon) { "2026-07-25T12:00:00Z" }

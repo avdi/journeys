@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::TerminalErrors do
+RSpec.describe Journeys::TerminalErrors do
   subject(:terminal_errors) { described_class.new }
 
   let(:broad)   { Class.new(StandardError) }

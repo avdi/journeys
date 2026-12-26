@@ -23,9 +23,9 @@ end
 # One example's quarantined failures or diagnostic tally must not silence the next's.
 RSpec.configure do |config|
   config.before do
-    Journeys::Journey::QuarantinedListener.throttle =
-      Journeys::Journey::RepeatThrottle.new(release_when: Journeys::Journey::QuarantinedListener::RELEASE_CADENCE)
-    Journeys::Journey::Diagnostics.throttle = Journeys::Journey::RepeatThrottle.new
+    Journeys::QuarantinedListener.throttle =
+      Journeys::RepeatThrottle.new(release_when: Journeys::QuarantinedListener::RELEASE_CADENCE)
+    Journeys::Diagnostics.throttle = Journeys::RepeatThrottle.new
   end
 end
 

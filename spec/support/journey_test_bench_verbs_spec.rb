@@ -25,7 +25,7 @@ RSpec.describe JourneyTestBench do
   # Composites over several scout verbs, with no single verb to mirror.
   let(:sugar_only_verbs) { %i[excurse given retrace walk] }
 
-  let(:scout_public) { Journeys::Journey::TestBench::Scout.public_instance_methods(false) }
+  let(:scout_public) { Journeys::TestBench::Scout.public_instance_methods(false) }
   let(:sugar_public) { described_class.public_instance_methods(false) }
 
   it "gives every scout verb its example sugar, and every sugar verb its scout verb" do

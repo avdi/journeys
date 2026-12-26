@@ -13,7 +13,7 @@ module RuboCop
             %w[Randomness Time Environment Files Network Globals Sql].freeze
 
           # The framework's own modules: a class including `Journey` or
-          # `Journey::Durable` directly is a journey. An application names
+          # `Journeys::Durable` directly is a journey. An application names
           # the modules its journeys include in `JourneyModules`.
           DEFAULT_JOURNEY_MODULES = %w[Journey Durable].freeze
 
@@ -25,7 +25,7 @@ module RuboCop
                        "Date.today", "Date.current", "Date.yesterday",
                        "Date.tomorrow", "DateTime.now", "DateTime.current",
                        "Process.clock_gettime", "sleep", "Kernel.sleep",
-                       "Timeout.timeout", "Journey.clock", "Journey.now",
+                       "Timeout.timeout", "Journeys.clock", "Journeys.now",
                        ".ago()", ".from_now()", ".since()", ".until()"],
             "Environment" => ["ENV", "Rails.env", "Rails.application",
                               "Rails.configuration", "Rails.cache",

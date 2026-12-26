@@ -16,7 +16,7 @@ require "spec_helper"
 #
 # The probe drives real call sites — a traversed journey, an excursion, a
 # promoted excursion, an enactment — rather than only the extracted helper
-# methods (`Journey.demodulize`/`Journey.underscore`, `Concierge#now`), so a
+# methods (`Journeys.demodulize`/`Journeys.underscore`, `Concierge#now`), so a
 # correctly-written helper wired to the wrong call site still fails here.
 # `Sweep::Report#subject_name` composes the same `demodulize`/`underscore`
 # pair `Excursion#synthesized_name` does below; it is not separately driven.
@@ -45,7 +45,7 @@ RSpec.describe "lib/journey without ActiveSupport" do
       end
 
       journey = StandaloneProbeJourney.new
-      Journeys::Journey.inline_conveyance(journey) {}
+      Journeys.inline_conveyance(journey) {}
       raise "journey did not complete: #{journey.journey_error.inspect}" unless journey.journey_succeeded?
       raise "companion did not resolve" unless journey.instance_variable_get(:@seen) == :ok
       raise "declarations did not inherit" unless StandaloneProbeJourney.journey_declarations.snapshot_members.include?(:seen)
@@ -54,33 +54,33 @@ RSpec.describe "lib/journey without ActiveSupport" do
       # snapshot_version of its own reads its superclass's through it.
       raise "snapshot_version did not inherit" unless StandaloneProbeJourney.snapshot_version == 3
 
-      # Journey.clock: the seam itself, and every concierge that reads time
+      # Journeys.clock: the seam itself, and every concierge that reads time
       # through it.
-      raise "clock wrong type" unless Journeys::Journey.clock.call.is_a?(Time)
-      raise "Concierge#now wrong type" unless Journeys::Journey::Concierge.new.now.is_a?(Time)
+      raise "clock wrong type" unless Journeys.clock.call.is_a?(Time)
+      raise "Concierge#now wrong type" unless Journeys::Concierge.new.now.is_a?(Time)
 
-      # Journey.clocked: a bound clock answers Journey.now inside the block,
+      # Journeys.clocked: a bound clock answers Journeys.now inside the block,
       # and the process clock answers again once it ends.
-      Journeys::Journey.clocked(-> { Time.at(0) }) do
-        raise "unbound" unless Journeys::Journey.now == Time.at(0)
+      Journeys.clocked(-> { Time.at(0) }) do
+        raise "unbound" unless Journeys.now == Time.at(0)
       end
-      raise "binding outlived its block" if Journeys::Journey.now == Time.at(0)
+      raise "binding outlived its block" if Journeys.now == Time.at(0)
 
       # TestConcierge/TestFiberConcierge#now and #advance (delegate -> explicit
       # forwarding methods).
-      tc = Journeys::Journey::TestConcierge.new(clock: Journeys::Journey::VirtualClock.new(now: Time.now))
+      tc = Journeys::TestConcierge.new(clock: Journeys::VirtualClock.new(now: Time.now))
       before = tc.now
       tc.advance(5)
       raise "TestConcierge#advance broken" unless tc.now == before + 5
 
-      tfc = Journeys::Journey::TestFiberConcierge.new(clock: Journeys::Journey::VirtualClock.new(now: Time.now))
+      tfc = Journeys::TestFiberConcierge.new(clock: Journeys::VirtualClock.new(now: Time.now))
       before = tfc.now
       tfc.advance(3)
       raise "TestFiberConcierge#advance broken" unless tfc.now == before + 3
 
       # Concierge#select_on's non_empty helper (replacing .presence), inherited
       # by FiberConcierge#linger too.
-      concierge = Journeys::Journey::Concierge.new
+      concierge = Journeys::Concierge.new
       raise "non_empty(empty) should answer nil" unless concierge.send(:non_empty, []).nil?
       raise "non_empty(non-empty) should pass through" unless concierge.send(:non_empty, [1]) == [1]
 
@@ -97,7 +97,7 @@ RSpec.describe "lib/journey without ActiveSupport" do
       end
 
       owner = StandaloneProbeExcursionOwner.new
-      Journeys::Journey.inline_conveyance(owner) {}
+      Journeys.inline_conveyance(owner) {}
       raise "excursion did not complete: #{owner.journey_error.inspect}" unless owner.journey_succeeded?
 
       # ExcursionDeclaration::Promotion#keywords_of (index_with -> to_h), via a
@@ -113,7 +113,7 @@ RSpec.describe "lib/journey without ActiveSupport" do
       promoted_owner.send(:greet, name: "ok")
       raise "promoted excursion keyword forwarding broken" unless promoted_owner.seen == "ok"
 
-      # Handover#now (Time.current -> Journey.clock.call), via a real enact.
+      # Handover#now (Time.current -> Journeys.clock.call), via a real enact.
       class StandaloneProbeEnactor
         include Journeys::Journey
         def run = enact(:ping) { nil }
@@ -125,28 +125,28 @@ RSpec.describe "lib/journey without ActiveSupport" do
 
       # Wait.from_data: the round trip through plain ISO-8601 strings.
       wake_at = Time.now.round
-      wait = Journeys::Journey::Wait.restore(wake_key: "k", wake_at:, description: "d")
-      restored = Journeys::Journey::Wait.from_data(wait.to_data)
+      wait = Journeys::Wait.restore(wake_key: "k", wake_at:, description: "d")
+      restored = Journeys::Wait.from_data(wait.to_data)
       raise "Wait round trip lost its wake_at" unless restored.wake_at == wake_at
-      raise "Wait.from_data(nil) should answer nil" unless Journeys::Journey::Wait.from_data(nil).nil?
-      raise "Wait.from_data({}) should answer nil" unless Journeys::Journey::Wait.from_data({}).nil?
+      raise "Wait.from_data(nil) should answer nil" unless Journeys::Wait.from_data(nil).nil?
+      raise "Wait.from_data({}) should answer nil" unless Journeys::Wait.from_data({}).nil?
 
       # EnactedLedger: blank-data handling and cross-type equality.
-      ledger = Journeys::Journey::EnactedLedger.from_data(nil)
+      ledger = Journeys::EnactedLedger.from_data(nil)
       raise "EnactedLedger.from_data(nil) should be empty" unless ledger.empty?
       raise "EnactedLedger#== should tolerate a non-ledger" if ledger == "nope"
-      raise "EnactedLedger#== should still compare ledgers" unless ledger == Journeys::Journey::EnactedLedger.from_data({})
+      raise "EnactedLedger#== should still compare ledgers" unless ledger == Journeys::EnactedLedger.from_data({})
 
-      # Journey.demodulize / Journey.underscore: the acronym/digit edge
+      # Journeys.demodulize / Journeys.underscore: the acronym/digit edge
       # neither call site above happens to produce a name shaped like.
-      raise "demodulize broken" unless Journeys::Journey.demodulize("Foo::BarBaz") == "BarBaz"
-      raise "underscore broken" unless Journeys::Journey.underscore("BarBaz") == "bar_baz"
-      raise "underscore digit-acronym broken" unless Journeys::Journey.underscore("OAuth2Client") == "o_auth2_client"
+      raise "demodulize broken" unless Journeys.demodulize("Foo::BarBaz") == "BarBaz"
+      raise "underscore broken" unless Journeys.underscore("BarBaz") == "bar_baz"
+      raise "underscore digit-acronym broken" unless Journeys.underscore("OAuth2Client") == "o_auth2_client"
 
       # Address.coerce: parsing a written address, and refusing a bad one.
-      raise "Address" unless Journeys::Journey::Need.coerce("now[3]") == Journeys::Journey::Need[:now, 3]
+      raise "Address" unless Journeys::Need.coerce("now[3]") == Journeys::Need[:now, 3]
       begin
-        Journeys::Journey::Need.coerce("now[007]")
+        Journeys::Need.coerce("now[007]")
         raise "Address accepted a non-canonical integer"
       rescue ArgumentError
         nil
@@ -155,27 +155,27 @@ RSpec.describe "lib/journey without ActiveSupport" do
       # TestBench::Ticks: a provide_fresh series stepping a Time by Numeric
       # seconds.
       require "journeys/test_bench"
-      ticks = Journeys::Journey::TestBench::Ticks.new(from: Time.at(0), every: 300)
+      ticks = Journeys::TestBench::Ticks.new(from: Time.at(0), every: 300)
       raise "Ticks broken" unless ticks.to_proc.call(3) == Time.at(600)
 
       # TestBench::StoreFaults: a durable run's boundary write, refused
       # through a registry wrapping an in-memory haven.
       require "journeys/test_bench/store_faults"
       class StandaloneDurableProbe
-        include Journeys::Journey::Durable
+        include Journeys::Durable
         field :owner
         stage def only = nil
       end
 
-      faults = Journeys::Journey::TestBench::StoreFaults.new
-      memory = Journeys::Journey::HavenRegistry.new("StandaloneDurableProbe" => Journeys::Journey::MemoryHaven.new)
-      Journeys::Journey.with_havens(faults.registry_over(memory)) do
+      faults = Journeys::TestBench::StoreFaults.new
+      memory = Journeys::HavenRegistry.new("StandaloneDurableProbe" => Journeys::MemoryHaven.new)
+      Journeys.with_havens(faults.registry_over(memory)) do
         run = StandaloneDurableProbe.new(owner: "o").tap { _1.traverse(to: :only) }
         faults.refuse_write(StandaloneDurableProbe, at: :only, with: RuntimeError)
         begin
           run.continue
           raise "the boundary write was not refused"
-        rescue Journeys::Journey::StoreError
+        rescue Journeys::StoreError
           nil
         end
       end

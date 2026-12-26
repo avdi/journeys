@@ -19,7 +19,7 @@ RSpec.describe JourneySweep do
   end
 
   before do
-    listener.call(:need_resolved, probe, need: :x, address: Journeys::Journey::Need[:x, "a@b.c"],
+    listener.call(:need_resolved, probe, need: :x, address: Journeys::Need[:x, "a@b.c"],
                                          provided: false, via: :inline, inline: true)
   end
 
@@ -40,8 +40,8 @@ RSpec.describe JourneySweep do
     subject(:fresh_listener) { described_class::Listener.new }
 
     let(:declaring_probe) do
-      needs = { roll: Journeys::Journey::NeedDeclaration.new(name: :roll, fresh: true),
-                count: Journeys::Journey::NeedDeclaration.new(name: :count) }
+      needs = { roll: Journeys::NeedDeclaration.new(name: :roll, fresh: true),
+                count: Journeys::NeedDeclaration.new(name: :count) }
       declarations = Struct.new(:needs).new(needs)
       Class.new {
         def self.name = "Example::Probe"
@@ -56,7 +56,7 @@ RSpec.describe JourneySweep do
 
     def resolve(name, instance, via:)
       fresh_listener.call(:need_resolved, declaring_probe,
-                          need: name, address: Journeys::Journey::Need[name, instance],
+                          need: name, address: Journeys::Need[name, instance],
                           provided: via == :provisioner, via:, inline: false)
     end
 

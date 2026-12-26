@@ -161,7 +161,7 @@ RSpec.describe Journeys::Journey do
       parent = parent_class { excurse(child.new, on_error: :improvise) }.new
 
       expect { parent.traverse }
-        .to raise_error(Journeys::Journey::UnknownConditionStrategy)
+        .to raise_error(Journeys::UnknownConditionStrategy)
     end
   end
 

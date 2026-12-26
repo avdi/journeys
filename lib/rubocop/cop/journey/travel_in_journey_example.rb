@@ -11,7 +11,7 @@ module RuboCop
       #
       # It flags a call, on no receiver or `self`, to Rails' `travel_to`,
       # `travel` or `freeze_time`, or to an application's wrapper over them
-      # listed under `MovingHelpers`; and `Journey.clocked`, which layers a
+      # listed under `MovingHelpers`; and `Journeys.clocked`, which layers a
       # clock over the one the bench binds, so `elapse` no longer moves the
       # framework's stamps. Either is flagged anywhere under an example group
       # or example whose metadata carries `type: :journey`, whatever else that
@@ -20,7 +20,7 @@ module RuboCop
       # Limits: it reads one file, lexically. A `shared_examples` defined in
       # another file, and a group whose metadata a helper or a splat supplies,
       # are invisible to it. The bench's runtime refusal covers the travel
-      # helpers there; nothing covers `Journey.clocked` there.
+      # helpers there; nothing covers `Journeys.clocked` there.
       #
       # @example
       #   # bad
@@ -53,7 +53,7 @@ module RuboCop
         def_node_matcher :own_send_name, "(send {nil? self} $_ ...)"
 
         def_node_matcher :clocked_call?, <<~PATTERN
-          (send (const {nil? cbase (const {nil? cbase} :Journeys)} :Journey) :clocked ...)
+          (send (const {nil? cbase} :Journeys) :clocked ...)
         PATTERN
 
         def on_send(node)

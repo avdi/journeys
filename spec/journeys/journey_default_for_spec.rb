@@ -68,6 +68,6 @@ RSpec.describe Journeys::Journey, "#journey_default_for" do
     journey = journey_with { need(:bare) }
 
     expect { journey.journey_default_for(:bare) }
-      .to raise_error(Journeys::Journey::UnmetNeed, "DefaultProbe declares no default for need :bare")
+      .to raise_error(Journeys::UnmetNeed, "DefaultProbe declares no default for need :bare")
   end
 end

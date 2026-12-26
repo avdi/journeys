@@ -5,8 +5,8 @@ require "spec_helper"
 # A scout's companions (ADR-0037): the example's `accompany`, a travelog
 # body's, then the registry layers; unanswered, the declared default runs
 # only on an integrated scout or under a passed-through need's default.
-RSpec.describe Journeys::Journey::TestBench::Companions do
-  let(:unset) { Journeys::Journey.const_get(:UNSET) }
+RSpec.describe Journeys::TestBench::Companions do
+  let(:unset) { Journeys.const_get(:UNSET) }
   let(:journey_class) do
     Class.new do
       include Journeys::Journey
@@ -17,16 +17,16 @@ RSpec.describe Journeys::Journey::TestBench::Companions do
       stage def read_courier = nil
     end
   end
-  let(:companion_registry) { Journeys::Journey::TestBench::Registry.new }
+  let(:companion_registry) { Journeys::TestBench::Registry.new }
   # The reading journey, as much of it as the source asks: which need's
   # default is running.
   let(:reading_journey) { Data.define(:journey_answering_need) }
   let(:bench) do
-    Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new,
+    Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new,
                                          companions: companion_registry)
   end
 
-  def a_scout = Journeys::Journey::TestBench::Scout.new(bench:, journey_class:)
+  def a_scout = Journeys::TestBench::Scout.new(bench:, journey_class:)
 
   def ask(scout, name = :courier, journey: journey_class.new) = scout.companions.companion_for(name, journey:)
 
@@ -112,7 +112,7 @@ RSpec.describe Journeys::Journey::TestBench::Companions do
       scout.accompany(:courier) { nil }
 
       expect { ask(scout) }
-        .to raise_error(Journeys::Journey::UnmetCompanion,
+        .to raise_error(Journeys::UnmetCompanion,
                         "companion :courier answered nil; " \
                         "an optional companion cannot be made absent here; nil means unanswered")
     end
@@ -120,7 +120,7 @@ RSpec.describe Journeys::Journey::TestBench::Companions do
     it "refuses a registry factory that answers nil" do
       companion_registry.register(:courier) { nil }
 
-      expect { ask(a_scout) }.to raise_error(Journeys::Journey::UnmetCompanion, /answered nil/)
+      expect { ask(a_scout) }.to raise_error(Journeys::UnmetCompanion, /answered nil/)
     end
   end
 
@@ -139,12 +139,12 @@ RSpec.describe Journeys::Journey::TestBench::Companions do
       ask(scout)
       scout.isolate!
 
-      expect { ask(scout) }.to raise_error(Journeys::Journey::UnmetCompanion)
+      expect { ask(scout) }.to raise_error(Journeys::UnmetCompanion)
     end
 
     it "raises on an isolated scout, naming the bench's two fixes" do
       expect { ask(a_scout) }.to raise_error(
-        Journeys::Journey::UnmetCompanion,
+        Journeys::UnmetCompanion,
         "companion :courier for CompanionsProbe: nothing on this isolated scout answers it; register " \
         "bench.companion(:courier) { … } in JourneyTestBenchSupport.configure, or accompany(:courier) { … }"
       )
@@ -154,7 +154,7 @@ RSpec.describe Journeys::Journey::TestBench::Companions do
       scout = a_scout
       scout.passthrough(:route)
 
-      expect(ask(scout, journey: journey_answering(:route))).to be(Journeys::Journey.const_get(:UNSET_THIS_READ))
+      expect(ask(scout, journey: journey_answering(:route))).to be(Journeys.const_get(:UNSET_THIS_READ))
       expect(rungs(scout)).to eq([:default])
     end
 
@@ -163,7 +163,7 @@ RSpec.describe Journeys::Journey::TestBench::Companions do
       scout.passthrough(:route)
 
       expect { ask(scout, journey: journey_answering(:other_need)) }
-        .to raise_error(Journeys::Journey::UnmetCompanion, /nothing on this isolated scout answers it/)
+        .to raise_error(Journeys::UnmetCompanion, /nothing on this isolated scout answers it/)
     end
   end
 end

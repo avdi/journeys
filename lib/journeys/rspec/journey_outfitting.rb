@@ -18,12 +18,12 @@ module JourneyOutfitting
   PARKED = ->(_journey) { }
 
   # The scope each example or scenario runs in.
-  def self.scoped(&) = Journeys::Journey.outfitted(Journeys::Journey.ambient_outfit, &)
+  def self.scoped(&) = Journeys.outfitted(Journeys.ambient_outfit, &)
 
-  delegate :ambient_outfit, to: :"Journeys::Journey"
+  delegate :ambient_outfit, to: :Journeys
 
   def outfit_with(**changes)
-    Journeys::Journey.ambient_outfit = ambient_outfit.with(**changes)
+    Journeys.ambient_outfit = ambient_outfit.with(**changes)
   end
 
   def ambient_listener(listener)
@@ -46,9 +46,9 @@ module JourneyOutfitting
   private
 
   def launching_with(strategy, &)
-    Journeys::Journey.outfitted(ambient_outfit.with(launch_strategy: strategy), &)
+    Journeys.outfitted(ambient_outfit.with(launch_strategy: strategy), &)
   end
 
-  def refusing_strategy = ->(journey) { raise Journeys::Journey::LaunchRefused.for(journey) }
+  def refusing_strategy = ->(journey) { raise Journeys::LaunchRefused.for(journey) }
   def inline_strategy = Journeys::InlineLaunchStrategy.new
 end

@@ -4,9 +4,9 @@ require "spec_helper"
 
 # Which journal crossings a reader asked for: by kind, and by a key that is
 # an address or a plain name.
-RSpec.describe Journeys::Journey::TestBench::CrossingQuery do
-  let(:need) { Journeys::Journey::Need }
-  let(:journal) { Journeys::Journey::TestBench::Journal.new }
+RSpec.describe Journeys::TestBench::CrossingQuery do
+  let(:need) { Journeys::Need }
+  let(:journal) { Journeys::TestBench::Journal.new }
 
   let!(:crossings) do
     [crossing(:need, :x), crossing(:need, need[:x, 3]), crossing(:need, need[:x, 4]),

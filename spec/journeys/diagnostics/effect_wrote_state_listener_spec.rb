@@ -4,8 +4,8 @@ require "spec_helper"
 
 # ADR-0041: an action writes no journey state, and what the cop cannot see
 # behind a helper, this sees at run time.
-RSpec.describe Journeys::Journey::Diagnostics::EffectWroteStateListener do
-  let(:complaint) { Journeys::Journey::Diagnostics::Complaint }
+RSpec.describe Journeys::Diagnostics::EffectWroteStateListener do
+  let(:complaint) { Journeys::Diagnostics::Complaint }
   let(:listener) { described_class.new(mode: :raise) }
 
   let(:journey_class) do
@@ -53,7 +53,7 @@ RSpec.describe Journeys::Journey::Diagnostics::EffectWroteStateListener do
     end
   end
 
-  def outfit(*listeners, **kit) = Journeys::Journey::Outfit.null.with(listeners:, **kit)
+  def outfit(*listeners, **kit) = Journeys::Outfit.null.with(listeners:, **kit)
 
   def watched(journey, listener) = journey.traverse(outfit: outfit(listener))
 
@@ -70,7 +70,7 @@ RSpec.describe Journeys::Journey::Diagnostics::EffectWroteStateListener do
 
   it "reports rather than raises in warn mode" do
     complaints = []
-    Journeys::Journey::Diagnostics.reporting_to(complaints.method(:<<)) do
+    Journeys::Diagnostics.reporting_to(complaints.method(:<<)) do
       watched(journey_class.new, described_class.new(mode: :warn))
     end
 
@@ -89,14 +89,14 @@ RSpec.describe Journeys::Journey::Diagnostics::EffectWroteStateListener do
   end
 
   it "says nothing about an action the enactor intercepted" do
-    intercepting = outfit(listener, enactor: Journeys::Journey::PassthroughEnactor.new)
+    intercepting = outfit(listener, enactor: Journeys::PassthroughEnactor.new)
 
     expect { journey_class.new.traverse(outfit: intercepting) }.not_to raise_error
   end
 
   it "complains about an action the enactor passed through" do
     passing = outfit(listener,
-                     enactor: Journeys::Journey::PassthroughEnactor.new(passthrough: [:confirm_items]))
+                     enactor: Journeys::PassthroughEnactor.new(passthrough: [:confirm_items]))
 
     expect { journey_class.new.traverse(outfit: passing) }.to raise_error(complaint, /wrote refused/)
   end

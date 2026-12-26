@@ -4,17 +4,17 @@ require "spec_helper"
 
 # ADR-0040 §5: a test concierge reads and moves the clock it is given, which
 # starts at the epoch unless the spec says otherwise.
-RSpec.describe Journeys::Journey::ClockedConcierge do
+RSpec.describe Journeys::ClockedConcierge do
   let(:epoch) { Time.utc(2000, 1, 1) }
   let(:noon) { Time.utc(2026, 7, 26, 12) }
 
-  describe Journeys::Journey::TestConcierge do
+  describe Journeys::TestConcierge do
     it "starts at the epoch" do
       expect(described_class.new.now).to eq(epoch)
     end
 
     it "reads and advances the clock it is given" do
-      clock = Journeys::Journey::VirtualClock.new(now: noon)
+      clock = Journeys::VirtualClock.new(now: noon)
       concierge = described_class.new(clock:)
 
       concierge.advance(60)
@@ -28,13 +28,13 @@ RSpec.describe Journeys::Journey::ClockedConcierge do
     end
   end
 
-  describe Journeys::Journey::TestFiberConcierge do
+  describe Journeys::TestFiberConcierge do
     it "starts at the epoch" do
       expect(described_class.new.now).to eq(epoch)
     end
 
     it "reads and advances the clock it is given" do
-      clock = Journeys::Journey::VirtualClock.new(now: noon)
+      clock = Journeys::VirtualClock.new(now: noon)
       concierge = described_class.new(clock:)
 
       concierge.advance(to: noon + 90)

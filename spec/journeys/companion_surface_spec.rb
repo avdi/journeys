@@ -38,8 +38,8 @@ RSpec.describe "Journey companion surface" do
     end
   end
   let(:scout) do
-    Journeys::Journey::TestBench::Scout
-      .new(bench: Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new),
+    Journeys::TestBench::Scout
+      .new(bench: Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new),
            journey_class:).tap {|scout| scout.start(journey_class.new) }
   end
 
@@ -56,14 +56,14 @@ RSpec.describe "Journey companion surface" do
       define_method(:probed, &stage_body)
       stage :probed
     end
-    probe_scout = Journeys::Journey::TestBench::Scout
-      .new(bench: Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new),
+    probe_scout = Journeys::TestBench::Scout
+      .new(bench: Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new),
            journey_class: probe)
     probe_scout.start(probe.new)
     probe_scout.accompany(repo: store_fake)
     probe_scout.traverse(through: :probed)
     nil
-  rescue Journeys::Journey::UndeclaredCompanionUse => e
+  rescue Journeys::UndeclaredCompanionUse => e
     e.message
   end
 
@@ -104,8 +104,8 @@ RSpec.describe "Journey companion surface" do
       companion :repo, optional: true, queries: %i[find]
       stage def ask = @present = repo?
     end
-    probe = Journeys::Journey::TestBench::Scout.new(
-      bench: Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new),
+    probe = Journeys::TestBench::Scout.new(
+      bench: Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new),
       journey_class: optional
     )
     probe.start(optional.new)
@@ -134,8 +134,8 @@ RSpec.describe "Journey companion surface" do
         companion(:repo) { :unused }
         stage def ask = @size = repo.size
       end
-      open_scout = Journeys::Journey::TestBench::Scout.new(
-        bench: Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new),
+      open_scout = Journeys::TestBench::Scout.new(
+        bench: Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new),
         journey_class: open
       )
       open_scout.start(open.new)
@@ -145,7 +145,7 @@ RSpec.describe "Journey companion surface" do
     end
   end
 
-  describe Journeys::Journey::Hole do
+  describe Journeys::Hole do
     it "stands outside every hole for a stage body" do
       described_class.within(:command) do
         described_class.outside { expect(described_class.current).to be_nil }

@@ -4,7 +4,7 @@ require "spec_helper"
 
 # §D.4: a named story of one walk of a journey class, and the collection
 # that keeps a class's travelogs.
-RSpec.describe Journeys::Journey::TestBench::Travelogs do
+RSpec.describe Journeys::TestBench::Travelogs do
   subject(:travelogs) { described_class.for(journey_class) }
 
   let(:journey_class) do
@@ -143,7 +143,7 @@ RSpec.describe Journeys::Journey::TestBench::Travelogs do
 
       travelog = travelogs.fetch(:parked)
       expect(travelog.body).to be_nil
-      expect(travelog.snapshot).to be_a(Journeys::Journey::Waypoint)
+      expect(travelog.snapshot).to be_a(Journeys::Waypoint)
       expect(travelog.at).to eq(:call_transcriber)
     end
 

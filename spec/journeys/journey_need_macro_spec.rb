@@ -3,7 +3,7 @@
 require "spec_helper"
 
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.need macro" do
+RSpec.describe "Journeys.need macro" do
 
   let(:klass) do
     Class.new do
@@ -48,7 +48,7 @@ RSpec.describe "Journey.need macro" do
         def repo = :hand_written
         need(:repo) { :real_repo }
       end
-    }.to raise_error(Journeys::Journey::StageError, /repo!/)
+    }.to raise_error(Journeys::StageError, /repo!/)
   end
 
   it "leaves a same-named method alone for an @-prefixed key, which generates no accessor" do
@@ -83,7 +83,7 @@ RSpec.describe "Journey.need macro" do
   end
 
   describe "instanced asks of a declared need" do
-    let(:stage_error) { Journeys::Journey::StageError }
+    let(:stage_error) { Journeys::StageError }
 
     def declaring(&body)
       Class.new do
@@ -122,7 +122,7 @@ RSpec.describe "Journey.need macro" do
   end
 
   describe "a need declared fresh" do
-    let(:stage_error) { Journeys::Journey::StageError }
+    let(:stage_error) { Journeys::StageError }
     let(:declared_fresh) do
       /:roll is declared fresh, so every ask is a new question; ask need_fresh\(:roll\)\z/
     end
@@ -241,7 +241,7 @@ RSpec.describe "Journey.need macro" do
       journey = declaring { need(:roll, fresh: true) { 4 } }.new
 
       expect(journey.need_fresh(:roll)).to eq(4)
-      expect(recording_provisioner.heard).to eq([Journeys::Journey::Need[:roll, 1]])
+      expect(recording_provisioner.heard).to eq([Journeys::Need[:roll, 1]])
     end
 
     it "a fresh need declared without a block falls to the raw roll! rung" do
@@ -255,8 +255,8 @@ RSpec.describe "Journey.need macro" do
   end
 
   describe "a need sharing another need's default (default_of:)" do
-    let(:stage_error) { Journeys::Journey::StageError }
-    let(:need_address) { Journeys::Journey::Need }
+    let(:stage_error) { Journeys::StageError }
+    let(:need_address) { Journeys::Need }
 
     let(:minter) do
       Class.new {

@@ -4,7 +4,7 @@ require "spec_helper"
 
 # §D.4: replays a travelog to a stage, a checkpoint, or its end, branching
 # from a parent declared with from:/at:.
-RSpec.describe Journeys::Journey::TestBench::Retrace do
+RSpec.describe Journeys::TestBench::Retrace do
   let(:journey_class) do
     Class.new do
       include Journeys::Journey
@@ -19,11 +19,11 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
     end
   end
 
-  def a_bench = Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new)
+  def a_bench = Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new)
 
-  def travelogs = Journeys::Journey::TestBench::Travelogs.for(journey_class)
+  def travelogs = Journeys::TestBench::Travelogs.for(journey_class)
 
-  def a_scout(bench: a_bench) = Journeys::Journey::TestBench::Scout.new(bench:, journey_class:)
+  def a_scout(bench: a_bench) = Journeys::TestBench::Scout.new(bench:, journey_class:)
 
   def subject_maker = -> { journey_class.new }
 
@@ -33,7 +33,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
   end
 
   def retrace_failure_saying(*fragments)
-    an_instance_of(Journeys::Journey::TestBench::RetraceFailed)
+    an_instance_of(Journeys::TestBench::RetraceFailed)
       .and having_attributes(message: a_string_including(*fragments))
   end
 
@@ -130,7 +130,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :a_story, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed, /was to finish/)
+      }.to raise_error(Journeys::TestBench::RetraceFailed, /was to finish/)
       expect(scout.journey).to be_a(journey_class) # Retrace#call's own ensure_started! fallback ran
     end
 
@@ -191,7 +191,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :select_candidates, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed, /reached :select_candidates snagged/)
+      }.to raise_error(Journeys::TestBench::RetraceFailed, /reached :select_candidates snagged/)
     end
 
     it "a stage-name target never reached fails naming where it ended up" do
@@ -200,7 +200,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :call_transcriber, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed,
+      }.to raise_error(Journeys::TestBench::RetraceFailed,
                        /never reached :call_transcriber; at :select_candidates/)
     end
 
@@ -220,7 +220,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :finished, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::StageError, /finished.*not a stage it stops on/)
+      }.to raise_error(Journeys::StageError, /finished.*not a stage it stops on/)
     end
 
     it "a travelog with ends_at: that stops short fails naming the actual outcome" do
@@ -232,7 +232,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
       expect {
         described_class.new(scout:, travelogs:, target: :falls_short_of_ends_at, subject: subject_maker).call
       }.to raise_error(
-        Journeys::Journey::TestBench::RetraceFailed,
+        Journeys::TestBench::RetraceFailed,
         /was to end at :call_transcriber; at :select_candidates instead/
       )
     end
@@ -244,7 +244,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
       expect {
         described_class.new(scout:, travelogs:, target: :falls_short_of_finish, subject: subject_maker).call
       }.to raise_error(
-        Journeys::Journey::TestBench::RetraceFailed,
+        Journeys::TestBench::RetraceFailed,
         /was to finish; at :select_candidates instead/
       )
     end
@@ -272,9 +272,9 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       begin
         described_class.new(scout:, travelogs:, target: :call_transcriber, subject: subject_maker).call
-      rescue Journeys::Journey::TestBench::RetraceFailed => failure
+      rescue Journeys::TestBench::RetraceFailed => failure
         expect(failure).to be_a(StandardError)
-        expect(failure).not_to be_a(Journeys::Journey::StageError)
+        expect(failure).not_to be_a(Journeys::StageError)
         expect(failure.stage).to eq(:select_candidates)
         expect(failure.outcome).to eq(:running)
         expect(failure.journal).to be(scout.journal)
@@ -301,14 +301,14 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
         stage def select_candidates = raise(ArgumentError, "card declined")
         stage def call_transcriber = nil
       end
-      snagging_travelogs = Journeys::Journey::TestBench::Travelogs.for(snagging_class)
+      snagging_travelogs = Journeys::TestBench::Travelogs.for(snagging_class)
       snagging_travelogs.declare(:default, &:traverse)
-      scout = Journeys::Journey::TestBench::Scout.new(bench: a_bench, journey_class: snagging_class)
+      scout = Journeys::TestBench::Scout.new(bench: a_bench, journey_class: snagging_class)
 
       begin
         described_class.new(scout:, travelogs: snagging_travelogs, target: :call_transcriber,
                             subject: -> { snagging_class.new }).call
-      rescue Journeys::Journey::TestBench::RetraceFailed => failure
+      rescue Journeys::TestBench::RetraceFailed => failure
         expect(failure.message).to match(/never reached :call_transcriber; snagged at :select_candidates/)
         expect(failure.cause).to be_a(ArgumentError)
         expect(failure.cause.message).to eq("card declined")
@@ -326,7 +326,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       begin
         described_class.new(scout:, travelogs:, target: :select_candidates, subject: subject_maker).call
-      rescue Journeys::Journey::TestBench::RetraceFailed => failure
+      rescue Journeys::TestBench::RetraceFailed => failure
         expect(failure.cause).to be_nil
       else
         raise "expected RetraceFailed"
@@ -376,7 +376,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
       expect {
         described_class.new(scout:, travelogs:, target: :call_transcriber, travelog: :a_merge,
                             subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed, /never reached :call_transcriber/)
+      }.to raise_error(Journeys::TestBench::RetraceFailed, /never reached :call_transcriber/)
     end
 
     it "travelog: with no target walks the named travelog to its own end" do
@@ -494,7 +494,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :branch, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed,
+      }.to raise_error(Journeys::TestBench::RetraceFailed,
                        /travelog :root never reached :call_transcriber; at :select_candidates/)
     end
 
@@ -519,7 +519,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :branch, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed, /never reached :call_transcriber/)
+      }.to raise_error(Journeys::TestBench::RetraceFailed, /never reached :call_transcriber/)
     end
 
     it "starts a branch from a snapshot parent at the stage it parks on" do
@@ -540,7 +540,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :branch, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed,
+      }.to raise_error(Journeys::TestBench::RetraceFailed,
                        /travelog :root reached :call_transcriber snagged/)
     end
 
@@ -551,7 +551,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :branch, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed, /never reached :nowhere/)
+      }.to raise_error(Journeys::TestBench::RetraceFailed, /never reached :nowhere/)
     end
 
     # `from:` names the immediate parent: a checkpoint only the grandparent
@@ -567,7 +567,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
 
       expect {
         described_class.new(scout:, travelogs:, target: :leaf, subject: subject_maker).call
-      }.to raise_error(Journeys::Journey::TestBench::RetraceFailed,
+      }.to raise_error(Journeys::TestBench::RetraceFailed,
                        /:middle never reached :root_checkpoint.*so travelog :leaf cannot branch from it/)
     end
 
@@ -608,7 +608,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
     let(:inner) { outer.child(scope: scope_named("inner")) }
     let(:sibling) { outer.child(scope: scope_named("sibling")) }
 
-    def scope_named(label) = Journeys::Journey::TestBench::Travelogs::GroupLabel.new(label:)
+    def scope_named(label) = Journeys::TestBench::Travelogs::GroupLabel.new(label:)
 
     it "walks the parent a branch saw where it was declared, past a nearer shadow" do
       outer.declare(:walked_root_984) {|scout| scout.checkpoint(:outer_root_checkpoint) }

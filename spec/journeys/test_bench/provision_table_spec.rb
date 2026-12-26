@@ -4,10 +4,10 @@ require "spec_helper"
 
 # The one rule every bench store answers by: an address's own entry, else
 # its name's entry, which serves every instance.
-RSpec.describe Journeys::Journey::TestBench::ProvisionTable do
+RSpec.describe Journeys::TestBench::ProvisionTable do
   subject(:table) { described_class.new }
 
-  let(:need) { Journeys::Journey::Need }
+  let(:need) { Journeys::Need }
 
   it "matches an instanced entry ahead of the name entry" do
     table.store(need[:answer], :every_answer)

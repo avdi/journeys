@@ -5,9 +5,9 @@ require "spec_helper"
 # The shelf resolves companions from what it is handed, with no journey
 # behind it: the declarations, the outfit's answers, an evaluator for
 # defaults, and a label.
-RSpec.describe Journeys::Journey::CompanionShelf do
+RSpec.describe Journeys::CompanionShelf do
   def declaring(name, optional: false, block: nil)
-    { name => Journeys::Journey::CompanionDeclaration.new(name:, optional:, block:, surface: nil) }
+    { name => Journeys::CompanionDeclaration.new(name:, optional:, block:, surface: nil) }
   end
 
   def shelf(declared, answers: {}, evaluate: ->(default) { default.call })
@@ -37,7 +37,7 @@ RSpec.describe Journeys::Journey::CompanionShelf do
 
   it "refuses a companion it has no declaration for" do
     expect { shelf({}).fetch(:courier) }
-      .to raise_error(Journeys::Journey::StageError, /ShelfProbe declares no companion :courier/)
+      .to raise_error(Journeys::StageError, /ShelfProbe declares no companion :courier/)
   end
 
   it "refuses a need only while a default runs" do
@@ -47,7 +47,7 @@ RSpec.describe Journeys::Journey::CompanionShelf do
 
     expect { companions.refuse_need(:route) }.not_to raise_error
     expect { companions.fetch(:courier) }
-      .to raise_error(Journeys::Journey::StageError, /companion :courier's default asked need :route/)
+      .to raise_error(Journeys::StageError, /companion :courier's default asked need :route/)
   end
 
   it "inspects as the names it resolved, never the companions themselves" do
@@ -56,6 +56,6 @@ RSpec.describe Journeys::Journey::CompanionShelf do
     companions.fetch(:courier)
 
     expect(companions.inspect)
-      .to eq("#<Journeys::Journey::CompanionShelf ShelfProbe resolved=[:courier]>")
+      .to eq("#<Journeys::CompanionShelf ShelfProbe resolved=[:courier]>")
   end
 end

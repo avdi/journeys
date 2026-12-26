@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The label primitive and the error vocabulary, neither of which reaches the
-# framework itself: `Journey.class_label` depends on nothing, and `journey/errors`
+# framework itself: `Journeys.class_label` depends on nothing, and `journey/errors`
 # depends only on it. Requiring the framework here would be circular — it is
 # mid-`include Telemetry` when this file loads.
 require "journeys/class_label"
@@ -55,13 +55,13 @@ module Journeys
 
     def refused_class(error) = Telemetry.refused_class(error)
 
-    # `source:` is the class that emitted the event, and `Journey.class_label`
+    # `source:` is the class that emitted the event, and `Journeys.class_label`
     # is how a class says what it is: `self.class.name` is nil for an anonymous
     # class, and an event whose emitter is unnamed cannot be grouped by it.
     def emit(name, level: :info, exception: nil, handled: true, **attrs)
       Telemetry.adapter.emit(
         name, level:, exception:, handled:,
-        source: telemetry_source, **subject_for(attrs), **Journey.root_for(attrs), **attrs
+        source: telemetry_source, **subject_for(attrs), **Journeys.root_for(attrs), **attrs
       )
     end
 
@@ -76,7 +76,7 @@ module Journeys
     #
     # Only for an emit about work already done, a boundary decision already
     # made, or a fault already caught. An emit whose failure costs nothing but the event belongs on the
-    # listener layer, where `Journey::QuarantinedListener` already isolates it.
+    # listener layer, where `QuarantinedListener` already isolates it.
     # `Quarantinable` rather than `StandardError`, for the same reason
     # `QuarantinedListener` draws the line there: an adapter is host code, and
     # what host code raises includes `ScriptError`s — a `NotImplementedError`
@@ -85,7 +85,7 @@ module Journeys
     def safe_emit(name, **attrs)
       attrs.merge!(yield) if block_given?
       emit(name, **attrs)
-    rescue Journey::Quarantinable => failure
+    rescue Quarantinable => failure
       report_dropped_event(name, failure)
     end
 
@@ -95,29 +95,29 @@ module Journeys
     # alone: a failing adapter's message can quote the attributes it was given.
     def report_dropped_event(name, failure)
       count_dropped_event(name, failure)
-      Telemetry.error_reporter.call(Journey.unquoted(failure), event: name)
-    rescue Journey::Quarantinable
+      Telemetry.error_reporter.call(Journeys.unquoted(failure), event: name)
+    rescue Quarantinable
       nil
     end
 
     def count_dropped_event(name, failure)
       emit("telemetry.event_dropped", level: :error, handled: true,
-           event: name, error_class: Journey.class_label(failure.class))
-    rescue Journey::Quarantinable
+           event: name, error_class: Journeys.class_label(failure.class))
+    rescue Quarantinable
       nil
     end
 
     def trace(name, **attrs, &)
       Telemetry.adapter.trace(name, source: telemetry_source, **subject_for(attrs),
-                                 **Journey.root_for(attrs), **attrs, &)
+                                 **Journeys.root_for(attrs), **attrs, &)
     end
 
     def start_span(name, **attrs)
       Telemetry.adapter.start_span(name, source: telemetry_source, **subject_for(attrs),
-                                        **Journey.root_for(attrs), **attrs)
+                                        **Journeys.root_for(attrs), **attrs)
     end
 
-    def telemetry_source = Journey.class_label(self.class)
+    def telemetry_source = Journeys.class_label(self.class)
 
     # A caller naming another run names it whole. Merging key by key would keep
     # our own row id beside their class and invent a run that does not exist —

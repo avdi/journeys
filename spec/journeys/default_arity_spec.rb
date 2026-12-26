@@ -5,7 +5,7 @@ require "spec_helper"
 # Whether a need's default asks for the instance (ADR-0038) is read from its
 # parameters, as a lambda would read them, so a block's leniency about
 # missing arguments never decides it.
-RSpec.describe Journeys::Journey::DefaultArity do
+RSpec.describe Journeys::DefaultArity do
   def arity(&block) = described_class.of(block)
 
   it "a block with no parameters takes no instance" do

@@ -34,7 +34,7 @@ RSpec.describe NeedReaskedFixtures::Stamper, type: :journey do
   it "fails strict on the loop's second ask, and the run is not snagged" do
     provide(:summary) { "summary" }
     expect { walk(:stamp) }
-      .to raise_error(Journeys::Journey::Diagnostics::Complaint,
+      .to raise_error(Journeys::Diagnostics::Complaint,
                       /\ANeedReaskedFixtures::Stamper asked :summary twice in one attempt at :stamp — /)
     expect(run).not_to be_snagged
   end

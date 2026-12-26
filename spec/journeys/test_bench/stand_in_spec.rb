@@ -3,10 +3,10 @@
 require "spec_helper"
 
 # §D.6: a recording null the provisioner's last rung answers with.
-RSpec.describe Journeys::Journey::TestBench::StandIn do
-  subject(:stand_in) { described_class.new(Journeys::Journey::Need[:completion], journal:) }
+RSpec.describe Journeys::TestBench::StandIn do
+  subject(:stand_in) { described_class.new(Journeys::Need[:completion], journal:) }
 
-  let(:journal) { Journeys::Journey::TestBench::Journal.new }
+  let(:journal) { Journeys::TestBench::Journal.new }
 
   it "is truthy" do
     expect(stand_in).not_to be_nil
@@ -60,19 +60,19 @@ RSpec.describe Journeys::Journey::TestBench::StandIn do
   end
 
   it "inspects as its written address" do
-    instanced = described_class.new(Journeys::Journey::Need[:completion, 3], journal:)
+    instanced = described_class.new(Journeys::Need[:completion, 3], journal:)
 
     expect(instanced.usage.inspect).to eq("#<StandIn completion[3].usage>")
   end
 
   it "inspects a String instance by its length" do
-    instanced = described_class.new(Journeys::Journey::Need[:completion, "a@b.c"], journal:)
+    instanced = described_class.new(Journeys::Need[:completion, "a@b.c"], journal:)
 
     expect(instanced.inspect).to eq("#<StandIn completion[<a String of 5 characters>]>")
   end
 
   it "journals a message under its written address" do
-    described_class.new(Journeys::Journey::Need[:completion, 3], journal:).succeeded?
+    described_class.new(Journeys::Need[:completion, 3], journal:).succeeded?
 
     expect(journal.stand_ins_asked).to eq([["completion[3]", :succeeded?]])
   end

@@ -6,8 +6,8 @@ require "spec_helper"
 # bang is stripped from its key, and the macro adds the mediated bangless
 # reader the bang makes room for.
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.need def" do
-  let(:stage_error) { Journeys::Journey::StageError }
+RSpec.describe "Journeys.need def" do
+  let(:stage_error) { Journeys::StageError }
 
   def declaring(&)
     Class.new {
@@ -221,7 +221,7 @@ RSpec.describe "Journey.need def" do
   end
 
   describe "on the test bench" do
-    subject(:bench) { Journeys::Journey::TestBench.new(registry: Journeys::Journey::TestBench::Registry.new) }
+    subject(:bench) { Journeys::TestBench.new(registry: Journeys::TestBench::Registry.new) }
 
     let(:klass) do
       declaring do

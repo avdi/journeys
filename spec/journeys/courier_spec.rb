@@ -8,7 +8,7 @@ require "spec_helper"
 # Nothing here is substituted: specs post real mail through the real courier
 # (ADR-0019), so a green example is evidence about matching, ordering, and the
 # transactional claim rather than about a stand-in.
-RSpec.describe Journeys::Journey::Courier, type: :journey do
+RSpec.describe Journeys::Courier, type: :journey do
   before do
     stub_const("OrderMail", Data.define(:item_id))
     stub_const("DrawdownMail", Data.define(:reason))
@@ -28,7 +28,7 @@ RSpec.describe Journeys::Journey::Courier, type: :journey do
     end.new
   end
 
-  def courier = Journeys::Journey.ambient_outfit.courier
+  def courier = Journeys.ambient_outfit.courier
 
   describe "the null kit carries a real courier" do
     it "is not a null object, because a silent drop is what no courier may do" do
@@ -119,12 +119,12 @@ RSpec.describe Journeys::Journey::Courier, type: :journey do
       unshareable = Class.new { def initialize = @mutable = +"still writable" }.new
 
       expect { run.post(unshareable, to: run.journey_handle) }
-        .to raise_error(Journeys::Journey::UnpostableMail, /not Ractor.shareable/)
+        .to raise_error(Journeys::UnpostableMail, /not Ractor.shareable/)
     end
 
     it "is in the StageError family, so no failure path swallows a sender's bug" do
-      expect(Journeys::Journey::UnpostableMail.ancestors)
-        .to include(Journeys::Journey::StageError)
+      expect(Journeys::UnpostableMail.ancestors)
+        .to include(Journeys::StageError)
     end
   end
 

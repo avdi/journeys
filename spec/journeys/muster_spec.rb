@@ -9,7 +9,7 @@ require "spec_helper"
 # bodies, not example state — so the usual "no ivars in specs" rule is reading
 # the wrong scope.
 # rubocop:disable RSpec/InstanceVariable
-RSpec.describe Journeys::Journey::Muster do
+RSpec.describe Journeys::Muster do
   before { stub_const("DetachProbeError", Class.new(StandardError)) }
 
   # :reek:UtilityFunction — spec-local fixture builders hold no state.

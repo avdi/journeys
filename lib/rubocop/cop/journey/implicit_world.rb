@@ -21,7 +21,7 @@ module RuboCop
       # A journey class is the nearest enclosing `class` or `module` whose
       # own body includes a journey module, or a class that inherits from a
       # journey superclass. The built-in journey modules are the framework's
-      # own, `Journey` and `Journey::Durable`; an application adds the
+      # own, `Journey` and `Durable`; an application adds the
       # modules its journeys include (here `Journeying` and
       # `ActiveModelJourney`) in `JourneyModules`, and its journey
       # superclasses in `JourneySuperclasses`. Both match on the constant's

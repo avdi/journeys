@@ -17,7 +17,7 @@ require "spec_helper"
 # about, and `fiber_concierge_spec` is where that difference is the subject.
 #
 # The instance variables below belong to the fixture journeys.
-RSpec.describe Journeys::Journey::FiberConveyance do
+RSpec.describe Journeys::FiberConveyance do
   # ── The two outfits under comparison ──────────────────────────────────────
   #
   # Each gets its own courier and its own desk: a shared one would let the first
@@ -25,19 +25,19 @@ RSpec.describe Journeys::Journey::FiberConveyance do
 
   def inline_outfit
     ambient_outfit.with(conveyance: nil,
-                        concierge: Journeys::Journey::TestConcierge.new(clock:),
-                        courier: Journeys::Journey::Courier.new)
+                        concierge: Journeys::TestConcierge.new(clock:),
+                        courier: Journeys::Courier.new)
   end
 
   def fiber_outfit
-    Journeys::Journey
-      .fiber_outfit(concierge: Journeys::Journey::TestFiberConcierge.new(clock:))
-      .with(courier: Journeys::Journey::Courier.new)
+    Journeys
+      .fiber_outfit(concierge: Journeys::TestFiberConcierge.new(clock:))
+      .with(courier: Journeys::Courier.new)
   end
 
   def now = Time.zone.local(2026, 7, 26, 12, 0, 0)
 
-  def clock = Journeys::Journey::VirtualClock.new(now:)
+  def clock = Journeys::VirtualClock.new(now:)
 
   # ── What "identical" means ────────────────────────────────────────────────
 
@@ -45,8 +45,8 @@ RSpec.describe Journeys::Journey::FiberConveyance do
   # what is comparable across two runs of two different object graphs.
   def observe(outfit, scenario)
     chronicle = []
-    watching = [recorder(chronicle), Journeys::Journey::StepCapListener.new]
-    Journeys::Journey.outfitted(outfit.with(listeners: outfit.listeners + watching)) do
+    watching = [recorder(chronicle), Journeys::StepCapListener.new]
+    Journeys.outfitted(outfit.with(listeners: outfit.listeners + watching)) do
       root = scenario.call(->(journey) { journey.traverse(wait: false) })
       { chronicle:, root: portrait(root) }
     end
@@ -79,7 +79,7 @@ RSpec.describe Journeys::Journey::FiberConveyance do
     case value
     when nil, Symbol, String, Integer, true, false then value
     when Exception then "#{value.class}: #{value.message}"
-    when Journeys::Journey::Wait then value.description
+    when Journeys::Wait then value.description
     when Journeys::Journey then name_of(value)
     when Module then value.name
     when Array then value.map {|element| reduce(element) }
@@ -352,7 +352,7 @@ RSpec.describe Journeys::Journey::FiberConveyance do
   def wait_and_re_entry(drive)
     run = pending_wait_class.new
     drive.call(run)
-    Journeys::Journey.ambient_outfit.concierge.advance(300)
+    Journeys.ambient_outfit.concierge.advance(300)
     drive.call(run)
   end
 

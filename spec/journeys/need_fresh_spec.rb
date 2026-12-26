@@ -6,8 +6,8 @@ require "spec_helper"
 # minter names each ask before the provisioner hears it.
 # rubocop:disable RSpec/DescribeClass
 RSpec.describe "Journey#need_fresh" do
-  let(:need_address) { Journeys::Journey::Need }
-  let(:stage_error) { Journeys::Journey::StageError }
+  let(:need_address) { Journeys::Need }
+  let(:stage_error) { Journeys::StageError }
 
   let(:minter) do
     Class.new {
@@ -57,7 +57,7 @@ RSpec.describe "Journey#need_fresh" do
 
     it "two asks reach a recording provisioner's for_need as two different Needs, " \
        "whose instances are Strings" do
-      null_kit = Journeys::Journey::Outfit.null
+      null_kit = Journeys::Outfit.null
       two_asks.new.traverse(outfit: null_kit.with(provisioner: recording_provisioner))
 
       first, second = recording_provisioner.heard
@@ -74,8 +74,8 @@ RSpec.describe "Journey#need_fresh" do
         stage def ask = need_fresh(:roll)
       end
 
-      expect { unmet.new.traverse!(outfit: Journeys::Journey::Outfit.null) }
-        .to raise_error(Journeys::Journey::UnmetNeed,
+      expect { unmet.new.traverse!(outfit: Journeys::Outfit.null) }
+        .to raise_error(Journeys::UnmetNeed,
                         /unprovided need roll\[<a String of 36 characters>\] for UnmetFreshProbe/)
     end
   end
@@ -201,7 +201,7 @@ RSpec.describe "Journey#need_fresh" do
       }
 
       expect { journey.need_fresh(:roll) { :rolled } }
-        .to raise_error(Journeys::Journey::UndeclaredNeed, /roll/)
+        .to raise_error(Journeys::UndeclaredNeed, /roll/)
     end
 
     it "an @-form inline need of another name still assigns its ivar" do
@@ -213,14 +213,14 @@ RSpec.describe "Journey#need_fresh" do
   end
 
   describe "a minted instance the address grammar refuses" do
-    [nil, 0, "123", "a b", 1.5, Journeys::Journey::Need[:other]].each do |instance|
+    [nil, 0, "123", "a b", 1.5, Journeys::Need[:other]].each do |instance|
       it "raises UnaddressableNeed naming the minter's class, withholding any String, " \
          "when the minter mints #{instance.inspect}" do
         outfit_with(minter: minting_constantly(instance))
         refusal = /the outfit's minter \(ConstantMinter\) minted no legal instance for need_fresh\(:roll\)/
 
         expect { probe.need_fresh(:roll) { :rolled } }
-          .to raise_error(Journeys::Journey::UnaddressableNeed, refusal) {|error|
+          .to raise_error(Journeys::UnaddressableNeed, refusal) {|error|
             expect(error.message).not_to include(instance) if instance.is_a?(String)
           }
       end
@@ -264,7 +264,7 @@ RSpec.describe "Journey#need_fresh" do
 
     it "need_fresh(\"a@b c\", 3) fails on the name, and its message lacks the text" do
       expect { probe.need_fresh("a@b c", 3) }
-        .to raise_error(Journeys::Journey::UnaddressableNeed) {|error|
+        .to raise_error(Journeys::UnaddressableNeed) {|error|
           expect(error.message).not_to include("a@b c")
         }
     end
@@ -297,7 +297,7 @@ RSpec.describe "Journey#need_fresh" do
         charter :needs
       }
 
-      expect { journey.need_fresh(:roll) { :rolled } }.to raise_error(Journeys::Journey::UndeclaredNeed)
+      expect { journey.need_fresh(:roll) { :rolled } }.to raise_error(Journeys::UndeclaredNeed)
       expect(minter.asked).to be_empty
     end
 

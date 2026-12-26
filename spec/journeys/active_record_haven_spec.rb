@@ -10,7 +10,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
   describe "writing" do
     it "writes a row at launch, so a strategy has an id to enqueue" do
       run = new_run
-      Journeys::Journey.outfitted(Journeys::Journey.ambient_outfit.with(launch_strategy: ->(_run) {})) { run.launch }
+      Journeys.outfitted(Journeys.ambient_outfit.with(launch_strategy: ->(_run) {})) { run.launch }
 
       expect(row_of(run)).to have_attributes(owner: "someone", count: 0, failed: false, ended_at: nil)
       expect(RunProbe::Record.journey_in_flight).to contain_exactly(row_of(run))
@@ -104,7 +104,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
 
     it "answers a run that is not there as that run's own fault" do
       expect { RunProbe.find(404) }
-        .to raise_error(Journeys::Journey::FaultyRecordError, /RunProbe 404 could not be restored: ActiveRecord::RecordNotFound/)
+        .to raise_error(Journeys::FaultyRecordError, /RunProbe 404 could not be restored: ActiveRecord::RecordNotFound/)
     end
 
     it "answers a column that does not parse as that run's own fault" do
@@ -112,7 +112,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
       run.traverse(through: :gather)
       row_of(run).update_columns(tally: "{not json")
 
-      expect { RunProbe.find(run.id) }.to raise_error(Journeys::Journey::FaultyRecordError, /JSON::ParserError/)
+      expect { RunProbe.find(run.id) }.to raise_error(Journeys::FaultyRecordError, /JSON::ParserError/)
     end
   end
 
@@ -122,7 +122,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
       run.traverse(to: :gather)
       RunProbe.find(run.id).traverse(through: :gather)
 
-      expect { run.continue }.to raise_error(Journeys::Journey::StaleStoreError, /ActiveRecord::StaleObjectError/)
+      expect { run.continue }.to raise_error(Journeys::StaleStoreError, /ActiveRecord::StaleObjectError/)
     end
 
     it "loses a claim to a newer write, and takes the claim's writes back" do
@@ -131,7 +131,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
       RunProbe.find(run.id).traverse(through: :gather)
 
       expect { run.journey_lodging.claim_current { row_of(run).update_columns(owner: "claimed") } }
-        .to raise_error(Journeys::Journey::StaleStoreError)
+        .to raise_error(Journeys::StaleStoreError)
       expect(row_of(run).owner).to eq("someone")
     end
 
@@ -147,8 +147,8 @@ RSpec.describe Journeys::ActiveRecordHaven do
       run = new_run
       ActiveRecord::Base.connection.drop_table(:run_probes)
 
-      expect { run.launch }.to raise_error(Journeys::Journey::StoreError) {|error|
-        expect(error).not_to be_a(Journeys::Journey::FaultyRecordError)
+      expect { run.launch }.to raise_error(Journeys::StoreError) {|error|
+        expect(error).not_to be_a(Journeys::FaultyRecordError)
         expect(error.refused_by).to eq(ActiveRecord::StatementInvalid)
       }
     end
@@ -159,7 +159,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
       ActiveRecord::Base.connection.remove_column(:run_probes, :enacted)
       ActiveRecord::Base.connection.remove_column(:run_probes, :wake_at)
 
-      expect { new_run }.to raise_error(Journeys::Journey::ConfigurationError,
+      expect { new_run }.to raise_error(Journeys::ConfigurationError,
                                         /RunProbe in RunProbe::Record: missing columns the haven needs: enacted, wake_at/)
     end
 
@@ -167,7 +167,7 @@ RSpec.describe Journeys::ActiveRecordHaven do
       RunProbe.field :note
       RunProbe.snapshot :extra
 
-      expect { new_run }.to raise_error(Journeys::Journey::ConfigurationError, /declared with no column: note, extra/)
+      expect { new_run }.to raise_error(Journeys::ConfigurationError, /declared with no column: note, extra/)
     end
 
     it "asks no column of a member that never persists" do
@@ -180,20 +180,20 @@ RSpec.describe Journeys::ActiveRecordHaven do
       RunProbe.field :wake_at
 
       expect { new_run }
-        .to raise_error(Journeys::Journey::ConfigurationError, /fields named for columns the haven writes: wake_at/)
+        .to raise_error(Journeys::ConfigurationError, /fields named for columns the haven writes: wake_at/)
     end
 
     it "refuses a record that persists another journey" do
       RunProbe::Record.persists "Other"
 
-      expect { new_run }.to raise_error(Journeys::Journey::ConfigurationError, /the record persists "Other", not "RunProbe"/)
+      expect { new_run }.to raise_error(Journeys::ConfigurationError, /the record persists "Other", not "RunProbe"/)
     end
 
     it "refuses a record class that does not exist" do
-      registry = Journeys::Journey::HavenRegistry.new("RunProbe" => described_class.new(record: "RunProbe::Nope"))
+      registry = Journeys::HavenRegistry.new("RunProbe" => described_class.new(record: "RunProbe::Nope"))
 
-      Journeys::Journey.with_havens(registry) do
-        expect { new_run }.to raise_error(Journeys::Journey::ConfigurationError, /RunProbe::Nope.*does not exist/)
+      Journeys.with_havens(registry) do
+        expect { new_run }.to raise_error(Journeys::ConfigurationError, /RunProbe::Nope.*does not exist/)
       end
     end
   end

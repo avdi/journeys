@@ -4,7 +4,7 @@ require "spec_helper"
 
 # §D.5: integrated, every enactment runs; isolated, only passthrough names
 # run, and every handover is journaled either way (ADR-0030).
-RSpec.describe Journeys::Journey::TestBench::Enactor do
+RSpec.describe Journeys::TestBench::Enactor do
   let(:journey_class) do
     Class.new do
       include Journeys::Journey
@@ -24,9 +24,9 @@ RSpec.describe Journeys::Journey::TestBench::Enactor do
   # :reek:ControlParameter — `integrated:` names which of the bench's own two
   # states the fixture scout starts in.
   def a_scout(integrated:)
-    registry = Journeys::Journey::TestBench::Registry.new
-    bench = Journeys::Journey::TestBench.new(registry:)
-    scout = Journeys::Journey::TestBench::Scout.new(bench:, journey_class:)
+    registry = Journeys::TestBench::Registry.new
+    bench = Journeys::TestBench.new(registry:)
+    scout = Journeys::TestBench::Scout.new(bench:, journey_class:)
     scout.integrate! if integrated
     scout.start(journey_class.new)
     scout
@@ -205,7 +205,7 @@ RSpec.describe Journeys::Journey::TestBench::Enactor do
       end
     end
 
-    let(:effect) { Journeys::Journey::Effect }
+    let(:effect) { Journeys::Effect }
 
     it "journals each handover under its Effect" do
       scout = a_scout(integrated: false)

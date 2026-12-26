@@ -42,12 +42,12 @@ RSpec.describe "an inline transact" do
 
   it "refuses an answer type no receipt may have, as misuse" do
     expect { journey_class.new(answer_type: String).traverse(through: :charge) }
-      .to raise_error(Journeys::Journey::StageError, /charge_card/)
+      .to raise_error(Journeys::StageError, /charge_card/)
   end
 
   it "does not turn a declared enactment into a transact" do
     expect { journey_class.new.traverse }
-      .to raise_error(Journeys::Journey::StageError, /no transact declares :send_note/)
+      .to raise_error(Journeys::StageError, /no transact declares :send_note/)
   end
 
   it "is refused without a block" do
@@ -57,13 +57,13 @@ RSpec.describe "an inline transact" do
       stage def charge = transact(:charge_card, as: Symbol)
     end
 
-    expect { klass.new.traverse }.to raise_error(Journeys::Journey::StageError, /no transact declares/)
+    expect { klass.new.traverse }.to raise_error(Journeys::StageError, /no transact declares/)
   end
 
   it "is refused under a charter that does not declare it" do
     journey_class.charter :enactments
 
     expect { journey_class.new.traverse(through: :charge) }
-      .to raise_error(Journeys::Journey::UndeclaredEnactment)
+      .to raise_error(Journeys::UndeclaredEnactment)
   end
 end

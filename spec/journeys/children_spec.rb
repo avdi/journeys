@@ -6,7 +6,7 @@ require "spec_helper"
 # save carries. ADR-0018.
 #
 # The instance variables below belong to the fixture journeys.
-RSpec.describe Journeys::Journey::Children do
+RSpec.describe Journeys::Children do
   before { stub_const("ChildrenProbeError", Class.new(StandardError)) }
 
   # :reek:UtilityFunction — spec-local fixture builders hold no state.
@@ -109,7 +109,7 @@ RSpec.describe Journeys::Journey::Children do
   end
 
   describe "an address, and what it is for (ADR-0020, ADR-0018)" do
-    let(:concierge) { Journeys::Journey::TestConcierge.new }
+    let(:concierge) { Journeys::TestConcierge.new }
 
     before { outfit_with(concierge:) }
 

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::RepeatThrottle do
+RSpec.describe Journeys::RepeatThrottle do
   subject(:throttle) { described_class.new(release_when:) }
 
   let(:release_when) { described_class::EVERY_DECADE }

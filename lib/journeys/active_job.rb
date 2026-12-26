@@ -18,7 +18,7 @@ module Journeys
 
     # Losing a concurrent write is a re-read (ADR-0004): the retried job finds
     # a fresh row, and exits if the winner finished the run.
-    retry_on Journey::StaleStoreError, wait: :polynomially_longer, attempts: 3
+    retry_on StaleStoreError, wait: :polynomially_longer, attempts: 3
 
     # A parked run frees the worker: the drive stops where it would wait, and
     # a wait with a deadline is booked for it. A snag raises, so the queue's
@@ -65,7 +65,7 @@ module Journeys
   # lodged before this is called (`Durable#launch`), so it has an id to
   # enqueue.
   #
-  #   Journeys::Journey.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
+  #   Journeys.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
   class ActiveJobLaunchStrategy
     def initialize(job: JourneyJob) = @job = job
 
@@ -78,10 +78,10 @@ module Journeys
     # backend's own prose is where a connection string surfaces.
     def call(journey)
       enqueue(journey)
-    rescue Journey::JourneyError, Journey::LaunchRefused
+    rescue JourneyError, LaunchRefused
       raise
     rescue StandardError => unreachable
-      raise Journey::LaunchRefused.for(journey, cause: unreachable), cause: unreachable
+      raise LaunchRefused.for(journey, cause: unreachable), cause: unreachable
     end
 
     private
@@ -94,7 +94,7 @@ module Journeys
       return if @job.perform_later(journey.class.name, journey.id) {|job| reported = job.enqueue_error }
       raise reported if reported
 
-      raise Journey::LaunchRefused.for(journey, reason: "a before_enqueue callback aborted it")
+      raise LaunchRefused.for(journey, reason: "a before_enqueue callback aborted it")
     end
   end
 end

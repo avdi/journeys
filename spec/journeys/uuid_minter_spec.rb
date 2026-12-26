@@ -3,10 +3,10 @@
 require "spec_helper"
 
 # ADR-0038: the production minter names each fresh ask with a random UUID.
-RSpec.describe Journeys::Journey::UuidMinter do
+RSpec.describe Journeys::UuidMinter do
   subject(:minter) { described_class.new }
 
-  let(:need_address) { Journeys::Journey::Need }
+  let(:need_address) { Journeys::Need }
   let(:mints) { Array.new(10_000) { minter.mint(:roll) } }
 
   it "mints a String that Need accepts as an instance and that round-trips through its written form" do
@@ -18,7 +18,7 @@ RSpec.describe Journeys::Journey::UuidMinter do
 
   it "never mints an all-digit String, brackets, or whitespace" do
     refused = mints.select {|instance|
-      Journeys::Journey::Address::STRING_RULES.any? {|pattern, _| instance.match?(pattern) }
+      Journeys::Address::STRING_RULES.any? {|pattern, _| instance.match?(pattern) }
     }
 
     expect(refused).to be_empty

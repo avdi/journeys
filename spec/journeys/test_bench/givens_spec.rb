@@ -4,7 +4,7 @@ require "spec_helper"
 
 # What a scout's Givens value combines: optional fallback keywords,
 # travelog-body values, then retrace-call values, merged shallowly, nearest last.
-RSpec.describe Journeys::Journey::TestBench::Givens do
+RSpec.describe Journeys::TestBench::Givens do
   let(:journey_class) do
     Class.new do
       include Journeys::Journey

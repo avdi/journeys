@@ -28,8 +28,8 @@ module JourneyTestBenchGroups
   # that declares it and the groups nested in it; the trips it wrote; and the
   # whole-trip examples it has generated.
   class GroupTravelogs
-    Travelogs = Journeys::Journey::TestBench::Travelogs
-    Travelog = Journeys::Journey::TestBench::Travelog
+    Travelogs = Journeys::TestBench::Travelogs
+    Travelog = Journeys::TestBench::Travelog
     private_constant :Travelogs, :Travelog
 
     # `enclosing` is the enclosing bench group's `GroupTravelogs`, nil at the top.
@@ -102,7 +102,7 @@ module JourneyTestBenchGroups
       describer = @enclosing&.group_describing(described_class)
       return unless describer
 
-      owner = Journeys::Journey.class_label(described_class)
+      owner = Journeys.class_label(described_class)
       raise ArgumentError,
             "travelog :default is #{owner}'s own whole walk, the walk a bare retrace and every generated " \
             ":default example take, so only the first group describing #{owner} declares it, and " \

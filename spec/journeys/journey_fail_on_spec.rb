@@ -28,7 +28,7 @@ RSpec.describe Journeys::Journey do
     subject(:journey) { journey_class(FailOnProbeError, raising: FailOnProbeError).new.traverse }
 
     it "refuses a further drive, saying the run failed" do
-      expect { journey.traverse }.to raise_error(Journeys::Journey::StageError, /already failed/)
+      expect { journey.traverse }.to raise_error(Journeys::StageError, /already failed/)
     end
 
     it "ends the run terminally" do
@@ -52,7 +52,7 @@ RSpec.describe Journeys::Journey do
     it "raises the declared reason out of traverse!, wrapped as any non-exception is" do
       failing = journey_class(FailOnProbeError, raising: FailOnProbeError).new
       expect { failing.traverse! }
-        .to raise_error(Journeys::Journey::JourneyError) {|raised|
+        .to raise_error(Journeys::JourneyError) {|raised|
           expect(raised.value).to eq(:probe_gave_up)
         }
     end
@@ -71,7 +71,7 @@ RSpec.describe Journeys::Journey do
     it "is refused when nil or false, which would leave the matched error a snag" do
       [nil, false].each do |reason|
         expect { journey_class(FailOnProbeError, raising: FailOnProbeError, reason:) }
-          .to raise_error(Journeys::Journey::StageError,
+          .to raise_error(Journeys::StageError,
                           /fail_on FailOnProbeError: reason: #{reason.inspect}/)
       end
     end

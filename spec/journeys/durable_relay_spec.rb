@@ -9,21 +9,21 @@ require_relative "../support/sqlite_runs"
 RSpec.describe "a relay between durable journeys" do
   describe "in the memory haven" do
     let(:haven_registry) do
-      Journeys::Journey::HavenRegistry.new("FirstLeg" => Journeys::Journey::MemoryHaven.new,
-                                           "SecondLeg" => Journeys::Journey::MemoryHaven.new)
+      Journeys::HavenRegistry.new("FirstLeg" => Journeys::MemoryHaven.new,
+                                           "SecondLeg" => Journeys::MemoryHaven.new)
     end
 
-    around {|example| Journeys::Journey.with_havens(haven_registry) { example.run } }
+    around {|example| Journeys.with_havens(haven_registry) { example.run } }
 
     before do
       stub_const("SecondLeg", Class.new do
-        include Journeys::Journey::Durable
+        include Journeys::Durable
 
         field :owner
         stage def work = nil
       end)
       stub_const("FirstLeg", Class.new do
-        include Journeys::Journey::Durable
+        include Journeys::Durable
 
         singleton_class.attr_accessor :trouble
 
@@ -72,7 +72,7 @@ RSpec.describe "a relay between durable journeys" do
       reloaded(first).traverse
 
       expect(SecondLeg.find(1)).to be_finished
-      expect { SecondLeg.find(2) }.to raise_error(Journeys::Journey::FaultyRecordError)
+      expect { SecondLeg.find(2) }.to raise_error(Journeys::FaultyRecordError)
     end
 
     it "lodges nothing for a relay stage that snags" do
@@ -81,7 +81,7 @@ RSpec.describe "a relay between durable journeys" do
 
       expect(first).to be_journey_snagged
       expect(first.snapshot.next_leg).to be_nil
-      expect { SecondLeg.find(1) }.to raise_error(Journeys::Journey::FaultyRecordError)
+      expect { SecondLeg.find(1) }.to raise_error(Journeys::FaultyRecordError)
     end
   end
 
@@ -102,7 +102,7 @@ RSpec.describe "a relay between durable journeys" do
       RunProbe::Record.reset_column_information
 
       expect { new_run.traverse(through: :gather) }
-        .to raise_error(Journeys::Journey::ConfigurationError,
+        .to raise_error(Journeys::ConfigurationError,
                         "RunProbe relays to RunProbe, and run_probes has no next_leg column to name it in; " \
                         "add a text column of that name")
       expect(RunProbe::Record.count).to eq(1)

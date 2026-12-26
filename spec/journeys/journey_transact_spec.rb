@@ -8,8 +8,8 @@ require "spec_helper"
 # rubocop:disable RSpec/DescribeClass
 RSpec.describe "Journey transact" do
   let(:report) { Data.define(:launched, :skipped, :partial) }
-  let(:transact_error) { Journeys::Journey::StageError }
-  let(:unanswerable) { Journeys::Journey::UnanswerableTransact }
+  let(:transact_error) { Journeys::StageError }
+  let(:unanswerable) { Journeys::UnanswerableTransact }
 
   # Every shape below subclasses this, so each names itself the same way.
   let(:base) do
@@ -54,7 +54,7 @@ RSpec.describe "Journey transact" do
   end
 
   def with_ledger(journey, data)
-    journey.instance_variable_set(:@journey_enacted, Journeys::Journey::EnactedLedger.from_data(data))
+    journey.instance_variable_set(:@journey_enacted, Journeys::EnactedLedger.from_data(data))
     journey
   end
 

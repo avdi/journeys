@@ -122,10 +122,10 @@ module JourneyTestBenchFindings
   # :reek:DuplicateMethodCall — `finding.kind` names the message and looks up
   # its own posture; one finding, read twice for two different questions.
   def journey_bench_complain(finding, scout)
-    said = Journeys::Journey::Diagnostics::Finding.new(
+    said = Journeys::Diagnostics::Finding.new(
       diagnostic: finding.kind, message: journey_bench_finding_message(finding, scout)
     )
-    Journeys::Journey::Diagnostics.complain(said, mode: JourneyTestBenchSupport::FINDING_MODES.fetch(finding.kind))
+    Journeys::Diagnostics.complain(said, mode: JourneyTestBenchSupport::FINDING_MODES.fetch(finding.kind))
   end
 
   # `provision_unread`, `accompany_unread`, `stand_in_asked` and `fault_unfired` are the findings
@@ -199,7 +199,7 @@ module JourneyTestBenchFindings
   end
 
   def journey_bench_enactment_hint(finding, scout)
-    Journeys::Journey::TestBench::HandoverHint.new(finding, scout.journal).to_s
+    Journeys::TestBench::HandoverHint.new(finding, scout.journal).to_s
   end
 
   # A companion provided by mistake is the likeliest `provision_unread` once

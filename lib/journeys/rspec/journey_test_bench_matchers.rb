@@ -8,7 +8,7 @@ require_relative "journey_test_bench_qualifiers"
 # journey's own predicates through RSpec's built-in `be_x` → `x?` sugar.
 module JourneyTestBenchMatchers
   # `have_needed(:key)` or `have_needed(:key, id)` (`HaveNeededMatcher`).
-  def have_needed(*address) = HaveNeededMatcher.new(Journeys::Journey::Need.coerce(*address), self)
+  def have_needed(*address) = HaveNeededMatcher.new(Journeys::Need.coerce(*address), self)
 
   # `have_enacted(:key)` — the enactment was filed, under any instance;
   # `have_enacted(:key, id)` or `have_enacted("key[id]")` — that one handover
@@ -33,7 +33,7 @@ module JourneyTestBenchMatchers
       def self.journaled(crossing) = new(effect: crossing.address, **crossing.payload.slice(:args, :kwargs))
 
       def self.filed(entry)
-        new(effect: Journeys::Journey::Effect[entry.name, entry.instance],
+        new(effect: Journeys::Effect[entry.name, entry.instance],
             args: entry.args, kwargs: entry.kwargs)
       end
 
@@ -69,16 +69,16 @@ module JourneyTestBenchMatchers
 
     def manifest_filings
       enactor = @subject.journey_enactor
-      unless enactor.is_a?(Journeys::Journey::PassthroughEnactor)
+      unless enactor.is_a?(Journeys::PassthroughEnactor)
         raise "have_enacted requires the journey's enactor to be a " \
-              "Journeys::Journey::PassthroughEnactor (got #{enactor.class}); use it inside " \
+              "Journeys::PassthroughEnactor (got #{enactor.class}); use it inside " \
               "a type: :journey example"
       end
       enactor.manifest.select {|entry| entry.name == @name }.map {|entry| Filing.filed(entry) }
     end
   end
 
-  def have_enacted(*address) = HaveEnactedMatcher.new(Journeys::Journey::Effect.coerce(*address), self)
+  def have_enacted(*address) = HaveEnactedMatcher.new(Journeys::Effect.coerce(*address), self)
 
   # `have_excursed(:key)` — an excursion under that name crossed, any of
   # them. `.with(*args, **kwargs)` matches a child's own construction

@@ -4,15 +4,15 @@ require "spec_helper"
 
 # A durable journey (ADR-0034), told against the in-memory haven so the
 # framework's half is exercised with no table at all.
-RSpec.describe Journeys::Journey::Durable do
-  let(:haven) { Journeys::Journey::MemoryHaven.new }
-  let(:haven_registry) { Journeys::Journey::HavenRegistry.new("DurableProbe" => haven) }
+RSpec.describe Journeys::Durable do
+  let(:haven) { Journeys::MemoryHaven.new }
+  let(:haven_registry) { Journeys::HavenRegistry.new("DurableProbe" => haven) }
 
-  around {|example| Journeys::Journey.with_havens(haven_registry) { example.run } }
+  around {|example| Journeys.with_havens(haven_registry) { example.run } }
 
   before do
     stub_const("DurableProbe", Class.new do
-      include Journeys::Journey::Durable
+      include Journeys::Durable
 
       field :owner, required: true
       field :note
@@ -66,11 +66,11 @@ RSpec.describe Journeys::Journey::Durable do
       DurableProbe.field :odd, erasre: :keep
 
       expect { new_run }
-        .to raise_error(Journeys::Journey::ConfigurationError, /metadata its haven does not read: erasre/)
+        .to raise_error(Journeys::ConfigurationError, /metadata its haven does not read: erasre/)
     end
 
     it "admits metadata a capability of its haven reads, and asks that capability to admit the fields" do
-      tagging = Class.new(DelegateClass(Journeys::Journey::Haven)) do
+      tagging = Class.new(DelegateClass(Journeys::Haven)) do
         def feature(name) = name == :tag ? self : __getobj__.feature(name)
         def feature?(name) = !feature(name).nil?
         def admit_fields(klass) = (@admitted = klass)
@@ -79,8 +79,8 @@ RSpec.describe Journeys::Journey::Durable do
       DurableProbe.field :odd, tag: :anything
 
       decorated = tagging.new(haven)
-      registry = Journeys::Journey::HavenRegistry.new("DurableProbe" => decorated)
-      Journeys::Journey.with_havens(registry) do
+      registry = Journeys::HavenRegistry.new("DurableProbe" => decorated)
+      Journeys.with_havens(registry) do
         expect(new_run.odd).to be_nil
       end
       expect(decorated.admitted).to be(DurableProbe)
@@ -88,7 +88,7 @@ RSpec.describe Journeys::Journey::Durable do
 
     it "refuses a method defined over a field declared before it" do
       expect { DurableProbe.class_eval { stage def note = nil } }
-        .to raise_error(Journeys::Journey::ConfigurationError, /declares note as a field/)
+        .to raise_error(Journeys::ConfigurationError, /declares note as a field/)
     end
 
     it "refuses a required field given as nil" do
@@ -98,31 +98,31 @@ RSpec.describe Journeys::Journey::Durable do
     it "refuses a name the class already answers: a field, a register, a stage" do
       %i[note log gather].each do |name|
         expect { DurableProbe.field name }
-          .to raise_error(Journeys::Journey::ConfigurationError, /already answers #{name}/)
+          .to raise_error(Journeys::ConfigurationError, /already answers #{name}/)
       end
     end
   end
 
   describe "without a haven" do
-    let(:haven_registry) { Journeys::Journey::HavenRegistry.new }
+    let(:haven_registry) { Journeys::HavenRegistry.new }
 
     it "refuses to build a run" do
-      expect { new_run }.to raise_error(Journeys::Journey::NoHaven, /DurableProbe has no haven/)
+      expect { new_run }.to raise_error(Journeys::NoHaven, /DurableProbe has no haven/)
     end
 
     it "refuses to find one" do
-      expect { DurableProbe.find(1) }.to raise_error(Journeys::Journey::NoHaven)
+      expect { DurableProbe.find(1) }.to raise_error(Journeys::NoHaven)
     end
 
     it "names the declaring journey as the key to register, from a subclass too" do
       stub_const("DurableProbe::Part", Class.new(DurableProbe))
 
       expect { DurableProbe::Part.new(owner: "someone") }
-        .to raise_error(Journeys::Journey::NoHaven, /register\("DurableProbe", haven\)/)
+        .to raise_error(Journeys::NoHaven, /register\("DurableProbe", haven\)/)
     end
 
     it "is a configuration error, which no job retries" do
-      expect(Journeys::Journey::NoHaven.ancestors).not_to include(Journeys::Journey::StoreError)
+      expect(Journeys::NoHaven.ancestors).not_to include(Journeys::StoreError)
     end
   end
 
@@ -176,44 +176,44 @@ RSpec.describe Journeys::Journey::Durable do
       run.traverse(to: :gather)
       DurableProbe.find(run.id).traverse(through: :gather)
 
-      expect { run.continue }.to raise_error(Journeys::Journey::StaleStoreError)
+      expect { run.continue }.to raise_error(Journeys::StaleStoreError)
     end
   end
 
   describe "a run held by value" do
     it "is refused as a parent's member, which would lose its id and fields" do
       expect { new_run.to_journey_snapshot }
-        .to raise_error(Journeys::Journey::ConfigurationError, /hold its id as a member/)
+        .to raise_error(Journeys::ConfigurationError, /hold its id as a member/)
     end
 
     it "is refused from a parent's member data" do
       expect { DurableProbe.from_journey_snapshot({ "cursor" => "gather", "log" => [] }) }
-        .to raise_error(Journeys::Journey::ConfigurationError, /hold its id as a member/)
+        .to raise_error(Journeys::ConfigurationError, /hold its id as a member/)
     end
 
     it "rebuilds from a snapshot only as an unlodged copy, for a reader that never writes it" do
-      snapshot = Journeys::Journey::Snapshot.new(cursor: :gather, log: [],
+      snapshot = Journeys::Snapshot.new(cursor: :gather, log: [],
                                                      error: nil, failed: false, members: {})
 
       expect(DurableProbe.from_snapshot(snapshot)).to have_attributes(cursor: :gather, id: nil)
     end
 
     it "refuses to write a copy rebuilt from a snapshot, which would lodge a second run" do
-      snapshot = Journeys::Journey::Snapshot.new(cursor: :gather, log: [],
+      snapshot = Journeys::Snapshot.new(cursor: :gather, log: [],
                                                      error: nil, failed: false, members: {})
       copy = DurableProbe.from_snapshot(snapshot)
 
       expect { copy.journey_lodging }
-        .to raise_error(Journeys::Journey::ConfigurationError, /restore the run/)
+        .to raise_error(Journeys::ConfigurationError, /restore the run/)
     end
 
     it "is refused from the plain hash a parent's member would hold" do
       expect { DurableProbe.from_journey_snapshot({ "cursor" => "gather" }) }
-        .to raise_error(Journeys::Journey::ConfigurationError, /hold its id as a member/)
+        .to raise_error(Journeys::ConfigurationError, /hold its id as a member/)
     end
 
     it "parks at a waypoint through its haven, with its fields, and is found back" do
-      waypoint = Journeys::Journey::Waypoint.new(attributes: { owner: "someone", count: 5 },
+      waypoint = Journeys::Waypoint.new(attributes: { owner: "someone", count: 5 },
                                                      members: { tally: { "seen" => 1 } })
 
       parked = waypoint.park(DurableProbe, :settle)
@@ -251,7 +251,7 @@ RSpec.describe Journeys::Journey::Durable do
     it "refuses a run it does not hold as that run's own fault" do
       expect {
         DurableProbe.find(404)
-      }.to raise_error(Journeys::Journey::FaultyRecordError, /404 is not here/)
+      }.to raise_error(Journeys::FaultyRecordError, /404 is not here/)
     end
 
     it "answers when a run was lodged: nil before its first write, and never moved by a later one" do
@@ -323,7 +323,7 @@ RSpec.describe Journeys::Journey::Durable do
       ran = false
 
       expect { run.journey_lodging.claim_current { ran = true } }
-        .to raise_error(Journeys::Journey::StaleStoreError)
+        .to raise_error(Journeys::StaleStoreError)
       expect(ran).to be(true)
     end
 
@@ -346,19 +346,19 @@ RSpec.describe Journeys::Journey::Durable do
 
     it "answers no rows for its classes, as a store error" do
       expect { DurableProbe.journey_rows }
-        .to raise_error(Journeys::Journey::StoreError, /DurableProbe has no run table/)
+        .to raise_error(Journeys::StoreError, /DurableProbe has no run table/)
     end
 
     it "refuses to end a run by column write, as a store error" do
       run = new_run.tap(&:traverse)
 
       expect { DurableProbe.journey_end_unloadable(run.id, reason: :faulty_record) }
-        .to raise_error(Journeys::Journey::StoreError, /DurableProbe has no run table/)
+        .to raise_error(Journeys::StoreError, /DurableProbe has no run table/)
     end
 
     it "refuses erasure, as a store error" do
       expect { DurableProbe.journey_erase(owner: "someone", at: Time.current) }
-        .to raise_error(Journeys::Journey::StoreError, /DurableProbe has no run table/)
+        .to raise_error(Journeys::StoreError, /DurableProbe has no run table/)
     end
   end
 
@@ -374,7 +374,7 @@ RSpec.describe Journeys::Journey::Durable do
       stub_const("DurableProbe::Keeper", Class.new(DurableProbe) { snapshot :own_tally })
 
       expect { DurableProbe::Keeper.new(owner: "someone") }
-        .to raise_error(Journeys::Journey::ConfigurationError, /cannot persist own_tally/)
+        .to raise_error(Journeys::ConfigurationError, /cannot persist own_tally/)
     end
 
     it "lets a subclass keep members that never persist" do
@@ -385,7 +385,7 @@ RSpec.describe Journeys::Journey::Durable do
 
     it "keeps a subclass from declaring fields of its own" do
       expect { DurableProbe::Part.field :extra }
-        .to raise_error(Journeys::Journey::ConfigurationError, /declared on DurableProbe/)
+        .to raise_error(Journeys::ConfigurationError, /declared on DurableProbe/)
     end
 
     it "makes a saved run equal to every object for it, and an unsaved one equal only to itself" do

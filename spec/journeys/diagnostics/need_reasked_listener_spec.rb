@@ -2,12 +2,12 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::Diagnostics::NeedReaskedListener do
-  let(:complaint) { Journeys::Journey::Diagnostics::Complaint }
+RSpec.describe Journeys::Diagnostics::NeedReaskedListener do
+  let(:complaint) { Journeys::Diagnostics::Complaint }
   let(:complaints) { [] }
 
   around do |example|
-    Journeys::Journey::Diagnostics.reporting_to(complaints.method(:<<)) { example.run }
+    Journeys::Diagnostics.reporting_to(complaints.method(:<<)) { example.run }
   end
 
   def watched_by(listener, journey)
@@ -199,7 +199,7 @@ RSpec.describe Journeys::Journey::Diagnostics::NeedReaskedListener do
 
     it "raises in the StageError family, so the run is not snagged" do
       journey = looping_journey
-      expect { watched_by(listener, journey) }.to raise_error(Journeys::Journey::StageError)
+      expect { watched_by(listener, journey) }.to raise_error(Journeys::StageError)
       expect(journey).not_to be_snagged
     end
 

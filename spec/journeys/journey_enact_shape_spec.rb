@@ -30,7 +30,7 @@ RSpec.describe "Journey enact payload shapes" do
     it "refuses a payload missing a keyword the action requires" do
       klass = journey_class { enact def deliver!(eml:) = eml }
       expect { klass.new.__send__(:deliver) }
-        .to raise_error(Journeys::Journey::StageError, /missing required keyword\(s\) \[:eml\]/)
+        .to raise_error(Journeys::StageError, /missing required keyword\(s\) \[:eml\]/)
     end
 
     it "catches that even under an intercepting enactor, which never runs the action" do
@@ -38,7 +38,7 @@ RSpec.describe "Journey enact payload shapes" do
       journey = klass.new
       journey.journey_enactor = ->(*) { :held }
       expect { journey.__send__(:deliver) }
-        .to raise_error(Journeys::Journey::StageError, /missing required keyword/)
+        .to raise_error(Journeys::StageError, /missing required keyword/)
     end
 
     it "asks nothing of an action that takes whatever it is given" do
@@ -62,7 +62,7 @@ RSpec.describe "Journey enact payload shapes" do
         enact def charge!(count:) = count
       }
       expect { klass.new.__send__(:charge, count: "three") }
-        .to raise_error(Journeys::Journey::StageError, /payload :count is String, which Integer/)
+        .to raise_error(Journeys::StageError, /payload :count is String, which Integer/)
     end
 
     it "takes any ===-responder: a Range" do
@@ -71,7 +71,7 @@ RSpec.describe "Journey enact payload shapes" do
         enact def charge!(credits:) = credits
       }
       expect { klass.new.__send__(:charge, credits: 0) }
-        .to raise_error(Journeys::Journey::StageError, /:credits/)
+        .to raise_error(Journeys::StageError, /:credits/)
     end
 
     it "takes any ===-responder: a Regexp" do
@@ -89,7 +89,7 @@ RSpec.describe "Journey enact payload shapes" do
         enact def store_items!(items:) = items
       }
       expect { klass.new.__send__(:store_items, items: [1, :two]) }
-        .to raise_error(Journeys::Journey::StageError, /:items/)
+        .to raise_error(Journeys::StageError, /:items/)
     end
 
     it "takes an Archetype, since the floor is only `===`" do
@@ -133,7 +133,7 @@ RSpec.describe "Journey enact payload shapes" do
         enact def anonymize!(**payload) = payload
       }
       expect { klass.new.__send__(:anonymize, account_id: :not_a_string) }
-        .to raise_error(Journeys::Journey::StageError, /:account_id/)
+        .to raise_error(Journeys::StageError, /:account_id/)
     end
   end
 end

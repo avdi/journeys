@@ -4,7 +4,7 @@ require "spec_helper"
 require "journeys/sweep"
 require "journeys/rspec/journey_sweep"
 
-RSpec.describe Journeys::Journey::Sweep do
+RSpec.describe Journeys::Sweep do
   # :reek:UtilityFunction — a spec-local fixture builder; no instance state.
   def journey_class(name = "SweepSubject", &body)
     klass = Class.new do
@@ -546,7 +546,7 @@ RSpec.describe Journeys::Journey::Sweep do
   # asks a partial run's own record, in place of the whole-suite question
   # "did anything walk this class" — a class this run never even loaded is
   # neither, and only this predicate can tell the two apart.
-  describe Journeys::Journey::Sweep::Record do
+  describe Journeys::Sweep::Record do
     describe "#touched?" do
       it "is true for a class recorded only through a trial" do
         record = described_class.from(trials: [{ journey_class: "Touched", stage: :embark }])

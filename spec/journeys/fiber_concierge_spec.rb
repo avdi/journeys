@@ -12,16 +12,16 @@ require "spec_helper"
 # by any other means.
 #
 # The instance variables below belong to the fixture journeys.
-RSpec.describe Journeys::Journey::FiberConcierge do
+RSpec.describe Journeys::FiberConcierge do
   let(:concierge) do
-    clock = Journeys::Journey::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12, 0, 0))
-    Journeys::Journey::TestFiberConcierge.new(clock:)
+    clock = Journeys::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12, 0, 0))
+    Journeys::TestFiberConcierge.new(clock:)
   end
 
-  let(:step_cap_listener) { Journeys::Journey::StepCapListener.new }
+  let(:step_cap_listener) { Journeys::StepCapListener.new }
 
   before do
-    Journeys::Journey.ambient_outfit = Journeys::Journey.fiber_outfit(concierge:)
+    Journeys.ambient_outfit = Journeys.fiber_outfit(concierge:)
     ambient_listener(step_cap_listener)
   end
 
@@ -76,9 +76,9 @@ RSpec.describe Journeys::Journey::FiberConcierge do
 
   describe "the kit" do
     it "pairs the conveyance with the desk, derived from the outfit in hand" do
-      outfit = Journeys::Journey.fiber_outfit(concierge:)
+      outfit = Journeys.fiber_outfit(concierge:)
 
-      expect(outfit.conveyance).to be_a(Journeys::Journey::FiberConveyance)
+      expect(outfit.conveyance).to be_a(Journeys::FiberConveyance)
       expect(outfit.concierge).to be(concierge)
       expect(outfit.derived_from).not_to be_nil
     end
@@ -87,25 +87,25 @@ RSpec.describe Journeys::Journey::FiberConcierge do
       recorder = ->(_name, args, kwargs, action) { action.call(*args, **kwargs) }
       outfit_with(enactor: recorder)
 
-      expect(Journeys::Journey.fiber_outfit.enactor).to be(recorder)
+      expect(Journeys.fiber_outfit.enactor).to be(recorder)
     end
 
     it "is named in the conveyance registry, so a verb can peel it" do
-      expect(Journeys::Journey.conveyance(:fiber))
-        .to be_a(Journeys::Journey::FiberConveyance)
+      expect(Journeys.conveyance(:fiber))
+        .to be_a(Journeys::FiberConveyance)
     end
 
     it "mints a fresh desk per call, because one desk per tree is the rule" do
-      expect(Journeys::Journey.fiber_outfit.concierge)
-        .not_to be(Journeys::Journey.fiber_outfit.concierge)
+      expect(Journeys.fiber_outfit.concierge)
+        .not_to be(Journeys.fiber_outfit.concierge)
     end
 
     it "refuses to drive without a desk to be a guest of" do
-      outfit_with(concierge: Journeys::Journey::Concierge.new)
+      outfit_with(concierge: Journeys::Concierge.new)
       run = waiting_journey { nil }
 
       expect { run.traverse(conveyance: :fiber) }
-        .to raise_error(Journeys::Journey::StageError, /needs a FiberConcierge/)
+        .to raise_error(Journeys::StageError, /needs a FiberConcierge/)
     end
   end
 
@@ -169,7 +169,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
     it "hands the ambient outfit to the fiber it spawns" do
       seen = nil
       desk = concierge
-      run = waiting_journey { seen = Journeys::Journey.ambient_outfit.concierge }
+      run = waiting_journey { seen = Journeys.ambient_outfit.concierge }
       run.traverse
 
       expect(seen).to be(desk)
@@ -322,7 +322,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
       run = owner_of(waiting_journey { stage :nowhere })
 
       expect { run.traverse }
-        .to raise_error(Journeys::Journey::StageError, /nowhere/)
+        .to raise_error(Journeys::StageError, /nowhere/)
     end
   end
 
@@ -337,7 +337,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
       end.new
 
       expect { looping.traverse }
-        .to raise_error(Journeys::Journey::StepCapExceeded)
+        .to raise_error(Journeys::StepCapExceeded)
     end
 
     it "catches a party member's loop, since the count is the whole tree's" do
@@ -351,7 +351,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
       party = party_of(waiting_journey { nil }, spinning.new)
 
       expect { party.traverse }
-        .to raise_error(Journeys::Journey::StepCapExceeded)
+        .to raise_error(Journeys::StepCapExceeded)
     end
   end
 
@@ -373,7 +373,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
           raise "not this time" if one_more! == 1
         end
       end.new
-      courier = Journeys::Journey.ambient_outfit.courier
+      courier = Journeys.ambient_outfit.courier
       run.post(OrderMail.new(item_id: "once"), to: run.journey_handle)
 
       run.traverse
@@ -423,7 +423,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
 
   # The virtual clock proves the pooling; only a real desk proves the waiting.
   describe "a desk that really waits" do
-    let(:concierge) { Journeys::Journey::FiberConcierge.new }
+    let(:concierge) { Journeys::FiberConcierge.new }
 
     it "sleeps once for a whole party rather than once per member" do
       pause = 0.05
@@ -439,7 +439,7 @@ RSpec.describe Journeys::Journey::FiberConcierge do
     it "selects on every handle the lobby is watching, in one call" do
       readers, writers = Array.new(3) { IO.pipe }.transpose
       waiters = readers.map {|reader|
-        waiting_journey { wait on: Journeys::Journey::Wake.readable(reader) }
+        waiting_journey { wait on: Journeys::Wake.readable(reader) }
       }
       hand = Thread.new do
         sleep 0.05

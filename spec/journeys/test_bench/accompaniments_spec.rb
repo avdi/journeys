@@ -4,7 +4,7 @@ require "spec_helper"
 
 # The example-scope `accompany` answers a bare traversal reads, through the
 # outfit's plain `companions[name]` protocol.
-RSpec.describe Journeys::Journey::TestBench::Accompaniments do
+RSpec.describe Journeys::TestBench::Accompaniments do
   subject(:accompaniments) { described_class.new }
 
   it "answers a value accompanied by pair" do
@@ -32,7 +32,7 @@ RSpec.describe Journeys::Journey::TestBench::Accompaniments do
 
   it "raises for a name nothing accompanied, naming the one fix a bare traversal has" do
     expect { accompaniments[:courier] }.to raise_error(
-      Journeys::Journey::UnmetCompanion,
+      Journeys::UnmetCompanion,
       "companion :courier: this example accompanied nothing by that name; a bare traversal " \
       "reads only the example's own accompany(:courier) { … }, and a retrace reads the " \
       "group's and the standing ones too"
@@ -63,6 +63,6 @@ RSpec.describe Journeys::Journey::TestBench::Accompaniments do
     accompaniments.accompany(:courier) { nil }
 
     expect { accompaniments[:courier] }
-      .to raise_error(Journeys::Journey::UnmetCompanion, /companion :courier answered nil/)
+      .to raise_error(Journeys::UnmetCompanion, /companion :courier answered nil/)
   end
 end

@@ -68,7 +68,7 @@ module JourneySweep
     def seam(**attrs) = @untested_seams << attrs
 
     def record
-      Journeys::Journey::Sweep::Record.from(
+      Journeys::Sweep::Record.from(
         trials: @trials, full_walks: @full_walks.to_a.sort,
         inline_reads: @inline_reads.to_a, enacted: @enacted.to_a,
         excursed: @excursed.to_a, untested_seams: @untested_seams
@@ -119,7 +119,7 @@ module JourneySweep
   def listener = @listener ||= Listener.new
 
   def install
-    journey = Journeys::Journey
+    journey = Journeys
     outfit = journey.default_outfit
     journey.default_outfit = outfit.with(listeners: outfit.listeners + [listener])
   end
@@ -138,8 +138,8 @@ module JourneySweep
   end
 
   def swept
-    Journeys::Journey::Sweep
-      .new(atlas: Journeys::Journey.atlas, walked: listener.record,
+    Journeys::Sweep
+      .new(atlas: Journeys.atlas, walked: listener.record,
            scope: scope_for_this_run)
       .tap(&:traverse!)
   end
@@ -150,7 +150,7 @@ module JourneySweep
   # something anybody owes an account for. Where the class was written
   # settles it.
   SHIPPED = lambda do |journey_class|
-    next false unless Journeys::Journey::Sweep::APPLICATION.call(journey_class)
+    next false unless Journeys::Sweep::APPLICATION.call(journey_class)
 
     source = JourneySweep.written_in(journey_class.name)
     source.nil? || !source.start_with?(SPEC_ROOT)

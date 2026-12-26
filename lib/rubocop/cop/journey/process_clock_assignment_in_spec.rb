@@ -3,7 +3,7 @@
 module RuboCop
   module Cop
     module Journey
-      # Reports an assignment to `Journey.clock` in a spec that nothing
+      # Reports an assignment to `Journeys.clock` in a spec that nothing
       # restores (ADR-0040 §6). `clock=` sets the process-wide seed, so an
       # unrestored assignment reaches every later example in the process,
       # whatever its type. Inside a journey example it does not even reach
@@ -11,11 +11,11 @@ module RuboCop
       #
       # An assignment is restored, and not reported, when either holds:
       #
-      # - it sits inside a body whose `ensure` reassigns `Journey.clock` from a
-      #   local that body captured from `Journey.process_clock`; that
+      # - it sits inside a body whose `ensure` reassigns `Journeys.clock` from a
+      #   local that body captured from `Journeys.process_clock`; that
       #   reassignment is itself restored;
       # - an enclosing example group declares an `around` hook that captures
-      #   `Journey.process_clock` into a local and reassigns `Journey.clock`
+      #   `Journeys.process_clock` into a local and reassigns `Journeys.clock`
       #   from it.
       #
       # Limits: it reads one file, lexically. A restore made by a helper, or
@@ -25,27 +25,27 @@ module RuboCop
       # @example
       #   # bad
       #   it "stamps from the seed" do
-      #     Journey.clock = -> { t }
+      #     Journeys.clock = -> { t }
       #   end
       #
       #   # good
       #   around do |example|
-      #     seeded = Journey.process_clock
+      #     seeded = Journeys.process_clock
       #     example.run
       #   ensure
-      #     Journey.clock = seeded
+      #     Journeys.clock = seeded
       #   end
       #
       #   it "stamps from the seed" do
-      #     Journey.clock = -> { t }
+      #     Journeys.clock = -> { t }
       #   end
       class ProcessClockAssignmentInSpec < Base
         MSG = "`%<call>s` sets the process-wide clock, which every later example " \
-              "in the process reads. Restore it from `Journey.process_clock` in an " \
+              "in the process reads. Restore it from `Journeys.process_clock` in an " \
               "`around` hook or an `ensure`, or move a journey example's clock with " \
               "`elapse` (ADR-0040 §6)."
 
-        JOURNEY = "(const {nil? cbase (const {nil? cbase} :Journeys)} :Journey)"
+        JOURNEY = "(const {nil? cbase} :Journeys)"
 
         def_node_matcher :clock_assignment?, "(send #{JOURNEY} :clock= _)"
         def_node_matcher :restoring_assignment, "(send #{JOURNEY} :clock= (lvar $_))"

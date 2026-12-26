@@ -30,13 +30,13 @@ RSpec.describe "A transact on the bench" do # rubocop:disable RSpec/DescribeClas
     end
   end
 
-  let(:needs_registry) { Journeys::Journey::TestBench::Registry.new }
-  let(:bench) { Journeys::Journey::TestBench.new(registry: needs_registry) }
+  let(:needs_registry) { Journeys::TestBench::Registry.new }
+  let(:bench) { Journeys::TestBench.new(registry: needs_registry) }
 
   # :reek:BooleanParameter :reek:ControlParameter — `integrated:` names which
   # of the bench's two states the scout starts in, as enactor_spec's does.
   def a_scout(integrated: false)
-    scout = Journeys::Journey::TestBench::Scout.new(bench:, journey_class:)
+    scout = Journeys::TestBench::Scout.new(bench:, journey_class:)
     scout.integrate! if integrated
     scout.start(journey_class.new)
     scout
@@ -65,7 +65,7 @@ RSpec.describe "A transact on the bench" do # rubocop:disable RSpec/DescribeClas
       crossing = handovers(scout).sole
       expect(crossing).to have_attributes(rung: :provided, instance: 3)
       expect(crossing.payload).to eq(args: [], kwargs: { chunk: 3 }, source: :example,
-                                     provision: Journeys::Journey::Need[:relaunch_chunk])
+                                     provision: Journeys::Need[:relaunch_chunk])
       expect(scout.enactor.manifest.sole).to have_attributes(name: :relaunch_chunk, instance: 3)
     end
 
@@ -123,7 +123,7 @@ RSpec.describe "A transact on the bench" do # rubocop:disable RSpec/DescribeClas
       scout = a_scout
       expect(scout.journey.__send__(:greeting)).to eq("")
       expect { ask(scout, 3) }
-        .to raise_error(Journeys::Journey::UnmetNeed,
+        .to raise_error(Journeys::UnmetNeed,
                         /unprovided transact relaunch_chunk\[3\] for BenchTransactProbe — provide its answer/)
       expect(scout.journey.runs).to be_nil
     end
@@ -131,7 +131,7 @@ RSpec.describe "A transact on the bench" do # rubocop:disable RSpec/DescribeClas
     it "holds a provided answer to the declared type" do
       scout = a_scout
       provide(scout, :relaunch_chunk, "thirty")
-      expect { ask(scout, 3) }.to raise_error(Journeys::Journey::UnanswerableTransact, /answered String/)
+      expect { ask(scout, 3) }.to raise_error(Journeys::UnanswerableTransact, /answered String/)
     end
   end
 
@@ -235,20 +235,20 @@ RSpec.describe "A transact on the bench" do # rubocop:disable RSpec/DescribeClas
 
     it "refuses an unprovided transact without filing it" do
       journey = bare_journey
-      expect { journey.__send__(:relaunch_chunk, chunk: 3) }.to raise_error(Journeys::Journey::UnmetNeed)
+      expect { journey.__send__(:relaunch_chunk, chunk: 3) }.to raise_error(Journeys::UnmetNeed)
       expect(journey.journey_enactor.manifest).to be_empty
     end
   end
 
   describe "under an armed crash point" do
     def armed(scout, after:)
-      scout.enactor.crash_point = Journeys::Journey::TestBench::CrashPoint.new(stage: :relaunch, after:)
+      scout.enactor.crash_point = Journeys::TestBench::CrashPoint.new(stage: :relaunch, after:)
       scout.enactor
     end
 
     def hand_over(enactor)
-      Journeys::Journey::TransactHandover.deliver(
-        enactor, Journeys::Journey::Effect[:relaunch_chunk, 3], [], { chunk: 3 }, ->(**) { 1 }
+      Journeys::TransactHandover.deliver(
+        enactor, Journeys::Effect[:relaunch_chunk, 3], [], { chunk: 3 }, ->(**) { 1 }
       )
     end
 
@@ -264,7 +264,7 @@ RSpec.describe "A transact on the bench" do # rubocop:disable RSpec/DescribeClas
       provide(scout, :relaunch_chunk, 70)
 
       expect { hand_over(armed(scout, after: :relaunch_chunk)) }
-        .to raise_error(Journeys::Journey::TestBench::Crashed)
+        .to raise_error(Journeys::TestBench::Crashed)
       expect(scout.enactor.manifest).not_to be_empty
     end
   end

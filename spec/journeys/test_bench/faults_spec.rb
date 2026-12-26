@@ -4,7 +4,7 @@ require "spec_helper"
 
 # A scout's scripted faults: what `script` refuses and journals, and when a
 # `strike` at a crossing point raises.
-RSpec.describe Journeys::Journey::TestBench::Faults do
+RSpec.describe Journeys::TestBench::Faults do
   let(:journey_class) do
     Class.new do
       include Journeys::Journey
@@ -23,14 +23,14 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
     end
   end
 
-  let(:journal) { Journeys::Journey::TestBench::Journal.new }
+  let(:journal) { Journeys::TestBench::Journal.new }
   let(:faults) { described_class.new(journal:, journey_class:) }
 
   def fault_crossings = journal.crossings(kind: :fault)
 
-  def need(name, instance) = Journeys::Journey::Need[name, instance]
+  def need(name, instance) = Journeys::Need[name, instance]
 
-  def effect(name, instance = nil) = Journeys::Journey::Effect[name, instance]
+  def effect(name, instance = nil) = Journeys::Effect[name, instance]
 
   def struck(key, at: :need)
     faults.strike(key, at:)
@@ -101,7 +101,7 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
       faults.script(need(:completion, 3), with: Timeout::Error)
 
       expect(journal.crossings(kind: :fault_scripted).sole.address)
-        .to eql(Journeys::Journey::Address[:completion, 3])
+        .to eql(Journeys::Address[:completion, 3])
     end
 
     it "refuses re-arming the exact address, and allows another instance" do
@@ -126,8 +126,8 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
     it "arms an instance with after_effect: on a name the class does not declare, after the effect only" do
       faults.script(:completion, 3, with: Timeout::Error, after_effect: true)
 
-      expect { faults.strike(Journeys::Journey::Address[:completion, 3], at: :need) }.not_to raise_error
-      expect { faults.strike(Journeys::Journey::Effect[:completion, 3], at: :after_effect) }
+      expect { faults.strike(Journeys::Address[:completion, 3], at: :need) }.not_to raise_error
+      expect { faults.strike(Journeys::Effect[:completion, 3], at: :after_effect) }
         .to raise_error(Timeout::Error)
     end
 
@@ -166,7 +166,7 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
     it "accepts the written form fail_at(\"x[3]\")" do
       faults.script("completion[3]", with: Timeout::Error)
 
-      expect { faults.strike(Journeys::Journey::Need[:completion, 3], at: :need) }
+      expect { faults.strike(Journeys::Need[:completion, 3], at: :need) }
         .to raise_error(Timeout::Error)
     end
 
@@ -283,7 +283,7 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
 
       expect { faults.strike(:x, at: :need) }.to raise_error(Timeout::Error, "fail_at(:x) scripted fault")
       expect(fault_crossings.sole)
-        .to have_attributes(key: :x, payload: { at: :need, scripted: Journeys::Journey::Address[:x] })
+        .to have_attributes(key: :x, payload: { at: :need, scripted: Journeys::Address[:x] })
     end
 
     it "does nothing for a name nothing scripted" do
@@ -323,7 +323,7 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
         .to raise_error(Timeout::Error, "fail_at(:confirm, after: :body) scripted fault")
       expect(fault_crossings.sole)
         .to have_attributes(key: :confirm,
-                            payload: { at: :body, scripted: Journeys::Journey::Address[:confirm] })
+                            payload: { at: :body, scripted: Journeys::Address[:confirm] })
     end
 
     it "never fires an enactment's fault at the exit of the stage it shares a name with" do
@@ -375,7 +375,7 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
         key: :x, instance: 3, written: "x[3]"
       )
       expect(fault_crossings.sole).to have_attributes(
-        key: :x, instance: 3, payload: { at: :need, scripted: Journeys::Journey::Address[:x, 3] }
+        key: :x, instance: 3, payload: { at: :need, scripted: Journeys::Address[:x, 3] }
       )
     end
 
@@ -436,10 +436,10 @@ RSpec.describe Journeys::Journey::TestBench::Faults do
       expect { faults.strike(effect(:shelve, 4712), at: :before_effect) }
         .to raise_error(Timeout::Error, "fail_at(:shelve, 4712) scripted fault")
       expect(fault_crossings.sole).to have_attributes(
-        written: "shelve[4712]", instance: 4712, address: an_instance_of(Journeys::Journey::Effect)
+        written: "shelve[4712]", instance: 4712, address: an_instance_of(Journeys::Effect)
       )
       expect(fault_crossings.sole.payload)
-        .to eq(at: :before_effect, scripted: Journeys::Journey::Address[:shelve, 4712])
+        .to eq(at: :before_effect, scripted: Journeys::Address[:shelve, 4712])
     end
 
     it "raises an instance as that very object" do

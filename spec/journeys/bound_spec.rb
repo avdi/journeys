@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Journeys::Journey::Bound do
+RSpec.describe Journeys::Bound do
   # A bound only ever asks a journey two things, so a double stands in for
   # one — no real journey needed, which is itself the point of the value
   # being small.

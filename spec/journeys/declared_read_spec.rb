@@ -6,7 +6,7 @@ require "spec_helper"
 # is the stage that resolves it, which is where its default is exercised and
 # where the sweep looks for the passthrough group.
 # rubocop:disable RSpec/DescribeClass
-RSpec.describe "Journey.need read" do
+RSpec.describe "Journeys.need read" do
   # :reek:UtilityFunction — a spec-local fixture builder; no instance state.
   def reading_class(name = "ReadDeclarer", &body)
     klass = Class.new do

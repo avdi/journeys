@@ -5,7 +5,7 @@ require "spec_helper"
 # What a journey class declared, and the rules about declaring (ADR-0025): the
 # registries plus the two rules the class side used to re-derive for each of
 # them — declarations are inherited by copy, and an option nobody reads raises.
-RSpec.describe Journeys::Journey::Declarations do
+RSpec.describe Journeys::Declarations do
   let(:base) do
     Class.new do
       include Journeys::Journey
@@ -95,7 +95,7 @@ RSpec.describe Journeys::Journey::Declarations do
           need(:courier) { :c }
           companion(:courier) { :c }
         end
-      }.to raise_error(Journeys::Journey::StageError,
+      }.to raise_error(Journeys::StageError,
                        /companion :courier on CompanionDeclarationsProbe: :courier is already a need/)
     end
 
@@ -105,7 +105,7 @@ RSpec.describe Journeys::Journey::Declarations do
           need(:@courier) { :c }
           companion(:courier) { :c }
         end
-      }.to raise_error(Journeys::Journey::StageError, /:courier is already a need/)
+      }.to raise_error(Journeys::StageError, /:courier is already a need/)
     end
 
     it "refuses a need named for a companion" do
@@ -114,7 +114,7 @@ RSpec.describe Journeys::Journey::Declarations do
           companion(:courier) { :c }
           need(:@courier) { :c }
         end
-      }.to raise_error(Journeys::Journey::StageError,
+      }.to raise_error(Journeys::StageError,
                        /need :courier on CompanionDeclarationsProbe: :courier is already a companion/)
     end
 
@@ -199,7 +199,7 @@ RSpec.describe Journeys::Journey::Declarations do
     end
 
     it "reader? is false for the @ form and for a fresh need, true otherwise" do
-      declaration = Journeys::Journey::NeedDeclaration
+      declaration = Journeys::NeedDeclaration
 
       expect(declaration.new(name: :roll)).to be_reader
       expect(declaration.new(name: :roll, ivar: true)).not_to be_reader
@@ -209,13 +209,13 @@ RSpec.describe Journeys::Journey::Declarations do
     it "answers the need's address, bare or for one instance" do
       declaration = base.journey_needs.fetch(:repo)
 
-      expect(declaration.address).to eq(Journeys::Journey::Need[:repo])
-      expect(declaration.address(3)).to eq(Journeys::Journey::Need[:repo, 3])
+      expect(declaration.address).to eq(Journeys::Need[:repo])
+      expect(declaration.address(3)).to eq(Journeys::Need[:repo, 3])
     end
 
     it "fills the members not given positionally from their defaults" do
-      expect(Journeys::Journey::NeedDeclaration.new(:clock))
-        .to eq(Journeys::Journey::NeedDeclaration.new(name: :clock, ivar: false, fresh: false))
+      expect(Journeys::NeedDeclaration.new(:clock))
+        .to eq(Journeys::NeedDeclaration.new(name: :clock, ivar: false, fresh: false))
     end
 
     it "refuses a need name outside the grammar at declaration with ArgumentError" do
@@ -224,7 +224,7 @@ RSpec.describe Journeys::Journey::Declarations do
     end
 
     it "stores a String name as a Symbol" do
-      expect(Journeys::Journey::NeedDeclaration.new(name: "clock").name).to eq(:clock)
+      expect(Journeys::NeedDeclaration.new(name: "clock").name).to eq(:clock)
     end
 
     it "keeps a subclass's re-declared need out of the parent's" do
@@ -238,7 +238,7 @@ RSpec.describe Journeys::Journey::Declarations do
     it "is a frozen value" do
       declaration = base.journey_needs.fetch(:repo)
 
-      expect(declaration).to be_a(Journeys::Journey::NeedDeclaration)
+      expect(declaration).to be_a(Journeys::NeedDeclaration)
       expect(declaration).to be_frozen
     end
 
@@ -303,7 +303,7 @@ RSpec.describe Journeys::Journey::Declarations do
       end
 
       it "compares two declarations differing only in what they share as unequal" do
-        declaration = Journeys::Journey::NeedDeclaration
+        declaration = Journeys::NeedDeclaration
         sharing = declaration.new(name: :time_x, shares: :now)
 
         expect(sharing).not_to eq(declaration.new(name: :time_x))
@@ -351,13 +351,13 @@ RSpec.describe Journeys::Journey::Declarations do
     end
 
     it "records nothing for a declaration that is refused" do
-      expect { base.enact :unwritten }.to raise_error(Journeys::Journey::StageError, /no unwritten!/)
+      expect { base.enact :unwritten }.to raise_error(Journeys::StageError, /no unwritten!/)
       expect(base.journey_enactments).not_to have_key(:unwritten)
       expect(base.private_method_defined?(:unwritten)).to be(false)
     end
 
     it "takes a corrected declaration after refusing one with no action" do
-      expect { base.enact :unwritten }.to raise_error(Journeys::Journey::StageError)
+      expect { base.enact :unwritten }.to raise_error(Journeys::StageError)
       base.class_eval { enact def unwritten! = :written }
 
       expect(base.journey_enactments).to have_key(:unwritten)
@@ -387,7 +387,7 @@ RSpec.describe Journeys::Journey::Declarations do
       end
 
       expect { base.enact :handwritten }
-        .to raise_error(Journeys::Journey::StageError, /enact refuses to clobber it/)
+        .to raise_error(Journeys::StageError, /enact refuses to clobber it/)
       expect(base.journey_enactments).not_to have_key(:handwritten)
     end
 
@@ -399,7 +399,7 @@ RSpec.describe Journeys::Journey::Declarations do
 
     it "answers the effect's address for one instance" do
       expect(base.journey_enactments.fetch(:deliver).address(4711))
-        .to eq(Journeys::Journey::Effect[:deliver, 4711])
+        .to eq(Journeys::Effect[:deliver, 4711])
     end
 
     it "refuses an enactment name outside the grammar at declaration, withholding it" do
@@ -411,7 +411,7 @@ RSpec.describe Journeys::Journey::Declarations do
     end
 
     it "accepts a partial declaration, since re-declaration builds one up" do
-      blank = Journeys::Journey::EnactmentDeclaration.new(name: :deliver)
+      blank = Journeys::EnactmentDeclaration.new(name: :deliver)
 
       expect(blank.with(guaranteed: true)).to have_attributes(name: :deliver, guaranteed: true, action: nil)
     end
@@ -426,7 +426,7 @@ RSpec.describe Journeys::Journey::Declarations do
     it "is a frozen value" do
       declaration = base.journey_enactments.fetch(:deliver)
 
-      expect(declaration).to be_a(Journeys::Journey::EnactmentDeclaration)
+      expect(declaration).to be_a(Journeys::EnactmentDeclaration)
       expect(declaration).to be_frozen
     end
   end
@@ -436,7 +436,7 @@ RSpec.describe Journeys::Journey::Declarations do
       undeclared = described_class.undeclared
       expect(undeclared.needs).to be_empty
       expect(undeclared.enactment(:anything))
-        .to eq(Journeys::Journey::EnactmentDeclaration.new(name: :anything))
+        .to eq(Journeys::EnactmentDeclaration.new(name: :anything))
         .and have_attributes(action: nil, unique_by: nil, guaranteed: nil,
                              given: nil, payload: nil, signature: nil)
       expect(undeclared.declares_enactment?(:anything)).to be(false)
