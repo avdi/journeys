@@ -261,7 +261,7 @@ still ask a need that the class does not list, in the inline form of chapter
 
 ```ruby
 stage def confirm
-  @slip = need(:packing_slip) { "slip for order #{order_id}" }
+  need(:packing_slip) { "slip for order #{order_id}" }
   record_printing(order_id:)
   send_confirmation(order_id:)
 end

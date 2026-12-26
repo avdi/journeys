@@ -191,8 +191,8 @@ order = self.order
 The stage takes the value once and uses it several times, since each call of
 the method is an ask.
 
-The name has not changed, so every example that provides `order` passes as it
-stands.
+The name has not changed, so an example that provides `order` needs no
+change.
 
 A name now has one default. A stage that keeps its own block beside the
 declaration is refused on the bench:
@@ -227,6 +227,211 @@ A declared need with an instance is still asked with `need`:
 ask takes an argument the stage holds. The block on the class receives it.
 In the other two stages the asks are `need(:print_job_id, order.reference)`
 and `need(:print_status, @print_job_id)`.
+
+## Snapshot members
+
+`send_to_printer` learns the job id. `await_print` asks the vendor about that
+job, in another process, 30 seconds or two hours later. The id has to cross.
+
+In the draft it does not. The run that the next job loads has no job id:
+
+```ruby
+run = Fulfillment.new(order_id: order.id)
+run.traverse(wait: false)
+
+found = Fulfillment.find(run.id)
+found.instance_variable_get(:@print_job_id)
+# => nil
+
+# 31 seconds pass
+found.traverse(wait: false)
+# Journeys::Journey::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
+```
+
+`find` builds a new object from the row. The row has the run's fields and the
+gem's columns. An instance variable that a stage assigned is in neither.
+
+The console says nothing until the stage that reads the variable runs, in a
+later process. The test bench says so when the stage that assigns it ends. An
+example that walks `send_to_printer` in the draft stops there:
+
+```ruby
+it "submits the order's zines to the print vendor, under the order's reference" do
+  provide submit_print_job: :submitted, print_job_id: "pj_123"
+
+  run = walk(:send_to_printer, expect: :await_print)
+  # ...
+end
+```
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  Fulfillment left :send_to_printer holding @print_requested_at, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_requested_at`, or `snapshot print_requested_at: { persist: false }` for a value a stage can build again
+```
+
+The complaint comes from a diagnostic named `unheld_state`. A stored run
+reaches its next process as its fields and its snapshot members, and as
+nothing else. A value kept anywhere else is there in a spec, which drives one
+object, and gone under a job, so the gem cannot promise that a later stage
+reads it. At each stage boundary of a durable run the diagnostic looks for an
+instance variable that holds a value and is neither a field nor a member. The
+bench raises what it finds. The app sets no posture for diagnostics at this
+tag, and its processes run as the console showed.
+[Chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
+covers the diagnostics and turns them on for the app.
+
+The complaint names the time and not the job id. A need can keep its answer
+in an instance variable of its own name. The diagnostic takes a variable that
+has the name of a need for that need's answer, which the journey can ask for
+again, and passes over it. `@print_job_id` has the name of the need
+`print_job_id`. Nothing reports it, and the `nil` after `find` is the only
+sign. Both variables are declared
+here, the job id first.
+
+`snapshot` names an instance variable that the row must hold.
+
+```ruby
+snapshot :print_job_id
+```
+
+- The member is the instance variable of that name, `@print_job_id`. Stages
+  assign it and read it as before.
+- The run's table has a `TEXT` column of that name.
+- At each stage boundary the haven writes the member's value to the column, as
+  JSON. `find` reads it back and sets the variable before any stage runs.
+- An instance variable that is not declared is not saved. After a `find` it is
+  `nil`.
+- When the run finishes or fails, the haven clears the member columns. A
+  member exists so that the run can resume, and a run that is over does not
+  resume.
+
+With that line the job id crosses, and the stage gets one line further:
+
+```ruby
+found = Fulfillment.find(run.id)
+found.instance_variable_get(:@print_job_id)
+# => "pj_261d19e2b0af"
+
+# 31 seconds pass
+found.traverse(wait: false)
+found.snagged?   # => true
+found.error
+# => #<TypeError: can't convert NilClass into an exact number>
+```
+
+The vendor answered `:printing`, `check_again` subtracted
+`@print_requested_at` from the time, and that variable is `nil` in the loaded
+run. It is the variable the bench named, and the example above still stops
+on the same complaint. It is declared too:
+
+```ruby
+snapshot :print_job_id, :print_requested_at
+```
+
+With both variables declared the diagnostic is quiet, and the example on the
+bench passes. The bench drives one object and does not read the member back
+from a row. The loaded run does:
+
+```ruby
+found.instance_variable_get(:@print_requested_at)
+# => "2026-12-25T21:19:21.701Z"
+
+# 31 seconds pass
+found.traverse(wait: false)
+found.error
+# => #<TypeError: can't convert String into an exact number>
+```
+
+A member holds what JSON holds: a string, a number, `true`, `false`, `nil`,
+or an array or hash of those. `@print_job_id` is a string and needs nothing
+more. `@print_requested_at` is a `Time`. JSON has no time, so the value was
+written as text and came back as text.
+
+A member whose value is not JSON data says how it is written and how it is
+read:
+
+```ruby
+snapshot :print_job_id
+snapshot print_requested_at: {
+  capture: ->(time) { time&.iso8601 },
+  restore: ->(text) { text && Time.iso8601(text) }
+}
+```
+
+`capture` turns the value into JSON data at a boundary. `restore` turns the
+data back. Both receive `nil` for a member that is not yet set. With this
+declaration the loaded run has a `Time`, and waits again when the vendor is
+still printing:
+
+```ruby
+found.instance_variable_get(:@print_requested_at)
+# => 2026-12-25 21:19:24 UTC
+
+# 31 seconds pass
+found.traverse(wait: false)
+found.waiting?   # => true
+```
+
+Many journeys keep a time, and each would write this pair the same way, so
+the gem has one. A member that names the class `Time` is written as ISO 8601
+text and parsed when the run is found again:
+
+```ruby
+snapshot :print_job_id, print_requested_at: Time
+```
+
+A value of a class the gem has no pair for keeps a pair of its own:
+
+```ruby
+snapshot paper: {
+  capture: ->(paper) { paper&.code },
+  restore: ->(code) { code && Paper.find_by!(code:) }
+}
+```
+
+A member may also name a class that knows how to convert itself, `snapshot
+print_run: PrintRun`; chapter 7 uses that form for a journey held as a member.
+
+A member that must not reach the database is declared
+`snapshot card_number: { persist: false }`. It is kept while the run is in
+memory and is `nil` after a `find`. A stage that reads such a member checks
+for that and goes back to the stage that derives it:
+
+```ruby
+stage def use_it
+  return stage :derive_it if @card_number.nil?
+  # ...
+end
+```
+
+This is the second declaration the complaint offers. A `persist: false`
+member is a value the journey says a stage can build again, and
+`unheld_state` accepts it.
+
+`Fulfillment` has no such member. It holds ids, and reads everything else
+again through needs.
+
+The migration adds a column for each member and removes the columns of
+`orders` that the services used.
+
+<!-- snippet: examples/smallpress/db/migrate/20260301000001_move_printing_to_fulfillments.rb @ refactor-05 -->
+```ruby
+class MovePrintingToFulfillments < ActiveRecord::Migration[8.1]
+  def change
+    add_column :fulfillments, :print_job_id, :text
+    add_column :fulfillments, :print_requested_at, :text
+
+    remove_column :orders, :print_job_id, :string
+    remove_column :orders, :print_requested_at, :datetime
+    remove_column :orders, :print_poll_attempts, :integer, null: false, default: 0
+    remove_column :orders, :failure_reason, :string
+  end
+end
+```
+
+`print_poll_attempts` has no successor. The services counted polls to know
+when two hours had passed; the journey compares two times. `failure_reason`
+goes because a failed run holds its own reason.
 
 ## Submitting the job
 
@@ -313,165 +518,6 @@ The print items and the choice of vendor were private methods of
     line_items.map { |item| { title: item.zine.title, page_count: item.zine.page_count, quantity: item.quantity } }
   end
 ```
-
-## Snapshot members
-
-`send_to_printer` learns the job id. `await_print` asks the vendor about that
-job, in another process, 30 seconds or two hours later. The id has to cross.
-
-In the draft it does not. The run that the next job loads has no job id:
-
-```ruby
-run = Fulfillment.new(order_id: order.id)
-run.traverse(wait: false)
-
-found = Fulfillment.find(run.id)
-found.instance_variable_get(:@print_job_id)
-# => nil
-
-# 31 seconds pass
-found.traverse(wait: false)
-# Journeys::Journey::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
-```
-
-`find` builds a new object from the row. The row has the run's fields and the
-gem's columns. An instance variable that a stage assigned is in neither.
-
-`snapshot` names an instance variable that the row must hold.
-
-```ruby
-snapshot :print_job_id
-```
-
-- The member is the instance variable of that name, `@print_job_id`. Stages
-  assign it and read it as before.
-- The run's table has a `TEXT` column of that name.
-- At each stage boundary the haven writes the member's value to the column, as
-  JSON. `find` reads it back and sets the variable before any stage runs.
-- An instance variable that is not declared is not saved. After a `find` it is
-  `nil`.
-- When the run finishes or fails, the haven clears the member columns. A
-  member exists so that the run can resume, and a run that is over does not
-  resume.
-
-With that line the job id crosses, and the stage gets one line further:
-
-```ruby
-found = Fulfillment.find(run.id)
-found.instance_variable_get(:@print_job_id)
-# => "pj_261d19e2b0af"
-
-# 31 seconds pass
-found.traverse(wait: false)
-found.snagged?   # => true
-found.error
-# => #<TypeError: can't convert NilClass into an exact number>
-```
-
-The vendor answered `:printing`, `check_again` subtracted
-`@print_requested_at` from the time, and that variable is `nil` in the loaded
-run. It is declared too:
-
-```ruby
-snapshot :print_job_id, :print_requested_at
-```
-
-```ruby
-found.instance_variable_get(:@print_requested_at)
-# => "2026-12-25T21:19:21.701Z"
-
-# 31 seconds pass
-found.traverse(wait: false)
-found.error
-# => #<TypeError: can't convert String into an exact number>
-```
-
-A member holds what JSON holds: a string, a number, `true`, `false`, `nil`,
-or an array or hash of those. `@print_job_id` is a string and needs nothing
-more. `@print_requested_at` is a `Time`. JSON has no time, so the value was
-written as text and came back as text.
-
-A member whose value is not JSON data says how it is written and how it is
-read:
-
-```ruby
-snapshot :print_job_id
-snapshot print_requested_at: {
-  capture: ->(time) { time&.iso8601 },
-  restore: ->(text) { text && Time.iso8601(text) }
-}
-```
-
-`capture` turns the value into JSON data at a boundary. `restore` turns the
-data back. Both receive `nil` for a member that is not yet set. With this
-declaration the loaded run has a `Time`, and waits again when the vendor is
-still printing:
-
-```ruby
-found.instance_variable_get(:@print_requested_at)
-# => 2026-12-25 21:19:24 UTC
-
-# 31 seconds pass
-found.traverse(wait: false)
-found.waiting?   # => true
-```
-
-Many journeys keep a time, and each would write this pair the same way, so
-the gem has one. A member that names the class `Time` is written as ISO 8601
-text and parsed when the run is found again:
-
-```ruby
-snapshot :print_job_id, print_requested_at: Time
-```
-
-A value of a class the gem has no pair for keeps a pair of its own:
-
-```ruby
-snapshot paper: {
-  capture: ->(paper) { paper&.code },
-  restore: ->(code) { code && Paper.find_by!(code:) }
-}
-```
-
-A member may also name a class that knows how to convert itself, `snapshot
-print_run: PrintRun`; chapter 7 uses that form for a journey held as a member.
-
-A member that must not reach the database is declared
-`snapshot card_number: { persist: false }`. It is kept while the run is in
-memory and is `nil` after a `find`. A stage that reads such a member checks
-for that and goes back to the stage that derives it:
-
-```ruby
-stage def use_it
-  return stage :derive_it if @card_number.nil?
-  # ...
-end
-```
-
-`Fulfillment` has no such member. It holds ids, and reads everything else
-again through needs.
-
-The migration adds a column for each member and removes the columns of
-`orders` that the services used.
-
-<!-- snippet: examples/smallpress/db/migrate/20260301000001_move_printing_to_fulfillments.rb @ refactor-05 -->
-```ruby
-class MovePrintingToFulfillments < ActiveRecord::Migration[8.1]
-  def change
-    add_column :fulfillments, :print_job_id, :text
-    add_column :fulfillments, :print_requested_at, :text
-
-    remove_column :orders, :print_job_id, :string
-    remove_column :orders, :print_requested_at, :datetime
-    remove_column :orders, :print_poll_attempts, :integer, null: false, default: 0
-    remove_column :orders, :failure_reason, :string
-  end
-end
-```
-
-`print_poll_attempts` has no successor. The services counted polls to know
-when two hours had passed; the journey compares two times. `failure_reason`
-goes because a failed run holds its own reason.
 
 ## Needs, in their other forms
 
