@@ -153,6 +153,44 @@ new object from the row, and the row has no place for the id.
 `need(:print_status, nil)` is refused, so the stage stops and does not ask the
 vendor about nothing.
 
+### The bench reports it
+
+The job says nothing until the stage that reads the variable runs, in a later
+process. The test bench says so when the stage that assigns it ends. An
+example that walks `send_to_printer` with the class as listed stops there:
+
+```ruby
+it "submits the order's zines to the print vendor, under the order's reference" do
+  provide submit_print_job: :submitted, print_job_id: "pj_123"
+
+  run = walk(:send_to_printer, expect: :await_print)
+  # ...
+end
+```
+
+```
+Journeys::Journey::Diagnostics::Complaint:
+  Fulfillment left :send_to_printer holding @print_requested_at, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_requested_at`, or `snapshot print_requested_at: { persist: false }` for a value a stage can build again
+```
+
+The complaint comes from a diagnostic named `unheld_state`. A stored run
+reaches its next process as its fields and its snapshot members, and as
+nothing else. A value kept anywhere else is there in a spec, which drives one
+object, and gone under a job, so the gem cannot promise that a later stage
+reads it. At each stage boundary of a durable run the diagnostic looks for an
+instance variable that holds a value and is neither a field nor a member. The
+bench raises what it finds. The app sets no posture for diagnostics at this
+tag, and its jobs run as shown above.
+[Chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
+covers the diagnostics and turns them on for the app.
+
+The complaint names the time and not the job id. A need can keep its answer
+in an instance variable of its own name, as `need(:@order)` does in chapter
+3. The diagnostic takes a variable that has the name of a need for that
+need's answer, which the journey can ask for again, and passes over it.
+`@print_job_id` has the name of the need `print_job_id`. Nothing reports it,
+and the `nil` after `find` is the only sign. Both variables are declared here, the job id first.
+
 ### `snapshot` names a variable to keep
 
 `snapshot` names an instance variable that the row must hold.
@@ -176,7 +214,7 @@ A field and a member differ in when they are set. A field is given when the
 run is built and does not change. A member is assigned by a stage.
 
 The loaded run now has its job id, and asks the vendor. It snags one line
-later, on the other variable:
+later, on the other variable, the one the bench named:
 
 ```ruby
 run = Fulfillment.find(id)
@@ -184,6 +222,8 @@ run.instance_variable_get(:@print_job_id)  # => "pj_c444ad4353af"
 run.traverse(wait: false)
 run.error  # => #<TypeError: can't convert NilClass into an exact number>
 ```
+
+The example on the bench still stops on the same complaint.
 
 ### A member that is not JSON
 
@@ -195,6 +235,10 @@ same way, it is written as text and comes back as text:
 ```ruby
 snapshot :print_job_id, :print_requested_at
 ```
+
+With both variables declared the diagnostic is quiet, and the example on the
+bench passes. The bench drives one object and does not read the member back
+from a row. The loaded run does:
 
 ```ruby
 run = Fulfillment.find(id)
@@ -247,23 +291,24 @@ stage def use_it
 end
 ```
 
+This is the second declaration the complaint offers. A `persist: false`
+member is a value the journey says a stage can build again, and
+`unheld_state` accepts it.
+
 `Fulfillment` has no such member. It holds ids, and reads everything else
 again through needs.
 
-Nothing reports a value that a stage keeps in an undeclared instance
-variable. The examples of a journey group drive one object in memory, which
-keeps the variable, and they pass. Only an example that loads the run from
-its row finds the value gone. With the `snapshot` line removed from the class
-at this chapter's tag, the suite reads:
+With the `snapshot` line removed from the class at this chapter's tag, the
+suite reads:
 
 ```
-91 examples, 4 failures
+91 examples, 27 failures
 ```
 
-The four are examples that go through the table: three in the model group
-and one request spec. The gem's diagnostics, which
-[chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
-covers, do not include this mistake.
+Twenty-three are bench examples, and each stops on the complaint about
+`@print_requested_at`. The other four go through the table: three in the
+model group and one request spec. With `print_job_id` alone taken out of the
+line, the bench is quiet, and those four are the only failures.
 
 The migration adds a column for each member.
 
