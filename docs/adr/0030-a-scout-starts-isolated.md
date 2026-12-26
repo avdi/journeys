@@ -27,7 +27,7 @@ Two problems surfaced once the suite was large enough to show them:
   states passthrough's purpose as opening "exactly one seam at a time... which is what
   keeps a passthrough example from becoming an unintentional integration test of
   everything else on the stage" — but during replay, the walk was wide open on every
-  seam, on every leg, whether or not anything asked for it. The single documented
+  seam, on every stage run, whether or not anything asked for it. The single documented
   exception — a bare `retrace` with no target, deliberately proving the whole pipeline
   stands up end to end — had become indistinguishable, at the code level, from every
   ordinary targeted retrace reaching for a starting state.
@@ -96,7 +96,7 @@ checkpoint.
 ## Consequences
 
 - Everything [ADR-0028](0028-a-starting-state-is-earned-by-walking.md) decided about
-  the provisioner's ladder order, `passthrough`'s single-seam meaning, and "a leg is
+  the provisioner's ladder order, `passthrough`'s single-seam meaning, and "a trial is
   recorded only once the scout is [isolated]" stands unchanged — only the names, the
   default, and the checkpoint-lookup scope move. Where this ADR and 0028's prose on
   walk state disagree, this one governs.

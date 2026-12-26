@@ -3,9 +3,9 @@
 module Journeys
   module Journey
     class Sweep
-      # One thing the atlas cannot account for: a stage no leg walked, an
+      # One thing the atlas cannot account for: a stage no trial walked, an
       # edge whose production default nobody let run, a class nobody walked
-      # end to end, a stage every leg only ever hand-waved past, or a
+      # end to end, a stage every trial only ever hand-waved past, or a
       # passthrough opened without the static tag that would have made it
       # visible to `--tag integration`. Or one thing it accounts for
       # elsewhere: a read of a need running another need's default block,
@@ -48,10 +48,10 @@ module Journeys
         # that names it; each says its own sentence.
         def sentence
           case kind
-          when :unshaken     then "no leg walked this stage"
-          when :unrehearsed  then "no leg outside a passthrough group"
+          when :unshaken     then "no trial walked this stage"
+          when :unrehearsed  then "no trial outside a passthrough group"
           when :missing_walk then "the :default walk did not reach its end"
-          when :hand_waved   then "every leg met a stand-in or archetype for #{name.inspect}"
+          when :hand_waved   then "every trial met a stand-in or archetype for #{name.inspect}"
           when :untagged     then "passed #{name.inspect} through in an example body; " \
                                   "tag it passthrough: #{name.inspect}"
           when :shared_default then "reads #{name.inspect} through #{source.inspect}'s default, " \

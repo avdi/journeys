@@ -484,7 +484,7 @@ module JourneyTestBenchGroups
 
   # A travelog body is written lexically inside the group, so a plain Proc
   # keeps the group **class** as its receiver — RSpec's own guard refuses
-  # `traverse`/`provide`/etc. called that way. `Retrace#run_leg` calls the
+  # `traverse`/`provide`/etc. called that way. `Retrace#run_link` calls the
   # body with the scout and nothing else, so the harness re-homes it: a body
   # only ever runs during a retrace, inside the example driving it, and runs
   # `instance_exec`'d in that example's instance — which is what makes the

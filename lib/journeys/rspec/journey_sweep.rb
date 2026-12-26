@@ -10,8 +10,8 @@ require "journeys/sweep"
 # because they come from two different places: ordinary journey events
 # (`:need_resolved`, `:effect_enacted`, `:excursion_started`) reach every
 # journey regardless of harness, through the **process-wide** listener below;
-# legs, full walks, and untested-seam findings are bench-specific concepts
-# the harness itself computes, and are reported directly (`record_leg`,
+# trials, full walks, and untested-seam findings are bench-specific concepts
+# the harness itself computes, and are reported directly (`record_trial`,
 # `record_default_walk`, `record_seam`) rather than inferred from a listener
 # payload.
 #
@@ -21,7 +21,7 @@ require "journeys/sweep"
 # and a derivation carries its parent's listeners down.
 #
 # What it takes is names: which class's `:default` walk reached its end,
-# which stage of which class a leg walked and which seam it passed through,
+# which stage of which class a trial walked and which seam it passed through,
 # and where an inline read, an effect, or an excursion were seen crossing.
 # Never a value: this record is written to a file.
 # :reek:TooManyConstants — one constant per fixed fact this module names
@@ -40,7 +40,7 @@ module JourneySweep
     DEFAULT_RUNGS = %i[declared raw].freeze
 
     def initialize
-      @legs = []
+      @trials = []
       @full_walks = Set.new
       @inline_reads = Set.new
       @enacted = Set.new
@@ -57,7 +57,7 @@ module JourneySweep
       end
     end
 
-    def leg(**attrs) = @legs << attrs
+    def trial(**attrs) = @trials << attrs
 
     def default_walk(klass)
       return unless (walked_class = named(klass))
@@ -69,7 +69,7 @@ module JourneySweep
 
     def record
       Journeys::Journey::Sweep::Record.from(
-        legs: @legs, full_walks: @full_walks.to_a.sort,
+        trials: @trials, full_walks: @full_walks.to_a.sort,
         inline_reads: @inline_reads.to_a, enacted: @enacted.to_a,
         excursed: @excursed.to_a, untested_seams: @untested_seams
       )
@@ -103,7 +103,7 @@ module JourneySweep
     # A crossing is filed under the stage the journey stands on, which only
     # answers for an edge the machinery drove. `:finished` is the common
     # case, and it is on nobody's itinerary: filing there would charge a
-    # class for an edge no leg could ever answer for.
+    # class for an edge no trial could ever answer for.
     # :reek:UtilityFunction — where a journey stands is the journey's to say.
     def attributable?(journey) = journey.__send__(:journey_known_stage?, journey.cursor)
 
@@ -124,7 +124,7 @@ module JourneySweep
     journey.default_outfit = outfit.with(listeners: outfit.listeners + [listener])
   end
 
-  def record_leg(**attrs) = listener.leg(**attrs)
+  def record_trial(**attrs) = listener.trial(**attrs)
 
   def record_default_walk(klass) = listener.default_walk(klass)
 
@@ -191,7 +191,7 @@ module JourneySweep
   def recorded(sweep)
     record = listener.record
     { recorded_at: Time.now.utc.iso8601,
-      legs: record.legs.map(&:to_h),
+      trials: record.trials.map(&:to_h),
       full_walks: record.full_walks,
       inline_reads: record.inline_reads.map(&:to_h),
       enacted: record.enacted.map(&:to_h),

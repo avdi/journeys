@@ -161,7 +161,7 @@ end
 > rather than an `unopened_read`. `:now`'s block is proven outside the bench by
 > `journeying_spec`'s "the time" examples, beside pins that each sharer
 > `shares: :now`. The first-drive check resolves every chain a class declares, so a
-> sharer needs no leg of its own. Only a source with a block of its own credits its
+> sharer needs no trial of its own. Only a source with a block of its own credits its
 > sharers: a root answered by `name!` or a provision has no block to prove, so a
 > sharer's read stays an `unopened_read`.
 

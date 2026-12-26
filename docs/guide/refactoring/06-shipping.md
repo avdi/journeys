@@ -606,7 +606,7 @@ the initializer and applies only to snags.
 `buy_shipping_label_spec.rb` and `ship_order_job_spec.rb` are deleted: seven
 examples, each with a stubbed carrier or a doubled service.
 
-The travelog gains its last leg.
+The travelog gains its last stretch.
 
 <!-- snippet: examples/smallpress/spec/journeys/fulfillment_spec.rb @ refactor-06 -->
 ```ruby

@@ -184,9 +184,9 @@ RSpec.describe Journeys::Journey::TestBench::Journal do
     it "#hand_waved_in answers names only" do
       journal.record(kind: :need, key: need[:answer, 2], rung: :stand_in)
       journal.record(kind: :need, key: need[:answer, 3], rung: :stand_in)
-      leg = journal.record(kind: :leg, key: :ask_all)
+      trial = journal.record(kind: :trial, key: :ask_all)
 
-      expect(journal.hand_waved_in(leg)).to eq([:answer])
+      expect(journal.hand_waved_in(trial)).to eq([:answer])
     end
 
     it "#findings marks a stand-in its ask reached past a declined Time archetype as a time to state" do
@@ -365,54 +365,54 @@ address: :selection, args: [1], kwargs: { a: 2 })
     end
   end
 
-  describe "#legs" do
-    it "returns only :leg-kind crossings, in order" do
+  describe "#trials" do
+    it "returns only :trial-kind crossings, in order" do
       journal.record(kind: :need, key: :a)
-      journal.record(kind: :leg, key: :embark, rung: :committed)
+      journal.record(kind: :trial, key: :embark, rung: :committed)
       journal.record(kind: :need, key: :b)
-      journal.record(kind: :leg, key: :middle, rung: :committed)
+      journal.record(kind: :trial, key: :middle, rung: :committed)
 
-      expect(journal.legs.map(&:key)).to eq(%i[embark middle])
+      expect(journal.trials.map(&:key)).to eq(%i[embark middle])
     end
   end
 
-  # §G: the needs a leg met with a stand-in or an archetype rather than a real
-  # answer, windowed by sequence since the previous leg concluded.
+  # §G: the needs a trial met with a stand-in or an archetype rather than a real
+  # answer, windowed by sequence since the previous trial concluded.
   describe "#hand_waved_in" do
-    it "collects stand_in/archetype need keys since the previous leg, deduplicated" do
+    it "collects stand_in/archetype need keys since the previous trial, deduplicated" do
       journal.record(kind: :need, key: :a, rung: :stand_in)
-      first_leg = journal.record(kind: :leg, key: :embark, rung: :committed)
+      first_trial = journal.record(kind: :trial, key: :embark, rung: :committed)
       journal.record(kind: :need, key: :b, rung: :archetype)
       journal.record(kind: :need, key: :b, rung: :archetype)
       journal.record(kind: :need, key: :c, rung: :provided)
-      second_leg = journal.record(kind: :leg, key: :middle, rung: :committed)
+      second_trial = journal.record(kind: :trial, key: :middle, rung: :committed)
 
-      expect(journal.hand_waved_in(second_leg)).to eq([:b])
-      expect(journal.hand_waved_in(first_leg)).to eq([:a])
+      expect(journal.hand_waved_in(second_trial)).to eq([:b])
+      expect(journal.hand_waved_in(first_trial)).to eq([:a])
     end
 
     it "excludes a need answered by a rung other than stand_in/archetype" do
       journal.record(kind: :need, key: :provided_key, rung: :provided)
       journal.record(kind: :need, key: :registry_key, rung: :registry)
-      leg = journal.record(kind: :leg, key: :embark, rung: :committed)
+      trial = journal.record(kind: :trial, key: :embark, rung: :committed)
 
-      expect(journal.hand_waved_in(leg)).to be_empty
+      expect(journal.hand_waved_in(trial)).to be_empty
     end
 
-    it "starts the very first leg's window from sequence 1" do
+    it "starts the very first trial's window from sequence 1" do
       journal.record(kind: :need, key: :a, rung: :stand_in)
-      first_leg = journal.record(kind: :leg, key: :embark, rung: :committed)
+      first_trial = journal.record(kind: :trial, key: :embark, rung: :committed)
 
-      expect(journal.hand_waved_in(first_leg)).to eq([:a])
+      expect(journal.hand_waved_in(first_trial)).to eq([:a])
     end
 
-    it "excludes a need crossing from before the previous leg, even if its rung matches" do
+    it "excludes a need crossing from before the previous trial, even if its rung matches" do
       journal.record(kind: :need, key: :old, rung: :stand_in)
-      journal.record(kind: :leg, key: :embark, rung: :committed)
+      journal.record(kind: :trial, key: :embark, rung: :committed)
       journal.record(kind: :need, key: :new, rung: :stand_in)
-      second_leg = journal.record(kind: :leg, key: :middle, rung: :committed)
+      second_trial = journal.record(kind: :trial, key: :middle, rung: :committed)
 
-      expect(journal.hand_waved_in(second_leg)).to eq([:new])
+      expect(journal.hand_waved_in(second_trial)).to eq([:new])
     end
   end
 

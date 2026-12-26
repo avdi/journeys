@@ -25,14 +25,14 @@ module Journeys
         BASIC = ['it "…" do', "  expect(walk(STAGE)).to …", "end"].freeze
         # If a `type: :journey` group for this class already exists, this
         # skeleton fixes nothing pasted on top of it: a bare `traverse!`/
-        # `traverse` records no leg regardless of whether it sits inside an
+        # `traverse` records no trial regardless of whether it sits inside an
         # explicit `travelog :default` or the implicit one every class
         # already has. What is missing is a `walk(stage)` example per stage
         # — see the skeleton above each stage's own finding — not a second
         # copy of the group.
         MISSING_WALK_CAVEAT =
           "# If a type: :journey group already exists here, rewrite its bare traverse!/traverse\n" \
-          "# calls as walk(:stage) examples instead — a new travelog :default alone records no leg.\n" \
+          "# calls as walk(:stage) examples instead — a new travelog :default alone records no trial.\n" \
           "# Otherwise:"
         MISSING_WALK = [
           "RSpec.describe JOURNEY_CLASS, type: :journey do",

@@ -216,12 +216,12 @@ line broken on purpose:
          [:charge] companion:gateway (registry)
          [:charge] enactment:charge_card[1] (ran)
          [:charge] fault:charge_card[1] ()
-         [:charge] leg:charge (snagged)
+         [:charge] trial:charge (snagged)
          [:charge] need:order (registry)
          [:charge] enactment:charge_card[1] (ran)
          [:charge] need:charge_id[<a String of 9 characters>] (provided)
          [:charge] enactment:record_payment (intercepted)
-         [:charge] leg:charge (committed)
+         [:charge] trial:charge (committed)
 ```
 
 Two handovers ran, and there is one charge. What kept the second from taking
@@ -273,12 +273,12 @@ The seams of the second attempt:
 
 ```
          [:charge] fault:charge ()
-         [:charge] leg:charge (snagged)
+         [:charge] trial:charge (snagged)
          [:charge] need:order (registry)
          [:charge] replay:charge_card[1] ()
          [:charge] need:charge_id[<a String of 9 characters>] (provided)
          [:charge] enactment:record_payment (intercepted)
-         [:charge] leg:charge (committed)
+         [:charge] trial:charge (committed)
 ```
 
 `replay:charge_card[1]` is the ledger answering for the transact. No

@@ -376,7 +376,7 @@ it snags there, and at every later stage.
 
 ## The specs
 
-The travelog gains its last leg.
+The travelog gains its last stretch.
 
 <!-- snippet: examples/smallpress-greenfield/spec/journeys/fulfillment_spec.rb @ scratch-07 -->
 ```ruby

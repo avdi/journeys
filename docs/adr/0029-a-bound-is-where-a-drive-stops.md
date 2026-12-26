@@ -9,7 +9,7 @@ retrace target directly: it threw `:retrace_arrived` on `:stage_committed` once
 `journey.cursor` reached the target. That single throw did two separable jobs: it
 stopped the drive (unwound out of `InlineConveyance`'s stepping loop, out of
 `Drive#steer`/`Drive#run`, out of `journey.traverse`), and it aborted the rest of the
-travelog body driving it (unwound past every remaining verb up to `Retrace#run_leg`'s
+travelog body driving it (unwound past every remaining verb up to `Retrace#run_link`'s
 `catch(:retrace_arrived)`).
 
 Job one being done by a non-local exit that originates *inside* `Attempt#commit`'s
@@ -32,8 +32,8 @@ shared by reference into every child a journey excurses
 derivation; scopes are shared by reference"), and `:arrive` is on every journey's own
 itinerary — an inherited bound would stop an excursed child on a stage name that means
 something else there, guaranteed, not hypothetically. An outfit's choices also fix at
-derivation, while a retrace target changes between the legs of one retrace chain;
-re-deriving and re-pinning an outfit onto an already-started journey twice per leg is
+derivation, while a retrace target changes between the links of one retrace chain;
+re-deriving and re-pinning an outfit onto an already-started journey twice per link is
 exactly the "manufacturing inside a running program" shape ADR-0013 forbids. A bound
 names a place on *this* journey's own itinerary — a fact about one instance's own
 cursor, not a collaborator or a scope a subtree shares.
@@ -62,7 +62,7 @@ family-plus-`.for` shape `TestBench::Expectation` already uses
   child with none of its own; it copies no bound, and that omission is structural, not
   a guard bolted on afterward.
 - **Listeners describe; bounds decide** ([ADR-0011](0011-listeners-describe-never-decide.md)).
-  `TestBench::Walk#call` no longer stops anything: it records legs and notices arrival
+  `TestBench::Walk#call` no longer stops anything: it records trials and notices arrival
   (so the walk's own verbs know to throw once their own drive returns), and that is
   all a listener does anywhere in the framework now.
 - **`step`/`continue` has no bound semantics, before or after.** It performs one stage
@@ -90,9 +90,9 @@ family-plus-`.for` shape `TestBench::Expectation` already uses
   `TestConcierge`, which `FiberConveyance#desk` refuses), and production never sets a
   bound, but worth stating plainly rather than letting someone rediscover it.
 - Two behavior changes, both spec'd:
-  1. A target already satisfied when a leg begins now stops that leg immediately.
-     Before, the listener only fired on a *future* `:stage_committed`, so a leg whose
-     subject already stood on the target (a child leg starting from a `from:`
+  1. A target already satisfied when a link begins now stops that link immediately.
+     Before, the listener only fired on a *future* `:stage_committed`, so a link whose
+     subject already stood on the target (a child link starting from a `from:`
      checkpoint that happened to be the target) drove straight past it and failed
      "never reached." `target_stage=` now calls the same arrival check `#start`
      already applied for the root case, generalized to every assignment.

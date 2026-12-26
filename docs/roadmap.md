@@ -110,7 +110,7 @@ the ADRs, guide, and glossary become the record.
 
 - **Exercise each need default a travelog asks, one `describe` per need, outside
   the walk (deferred, owner 2026-10-20).** Not yet; the current answer, one seam at a time
-  through passthrough legs credited by the sweep, is good enough for now. A travelog
+  through passthrough trials credited by the sweep, is good enough for now. A travelog
   already records every need its walk asks; from that record a spec could host a
   section with one `describe` per named need default, each running only that
   default's block against the real world, with no walk and no stages. The section
@@ -129,7 +129,7 @@ the ADRs, guide, and glossary become the record.
   Possible because ADR-0037 says a default only fetches (identity, input, Globals;
   never another need). Deferred because need defaults gain little after ADR-0040
   (most are one-liners), while companion and enactment defaults hold the real seam
-  code and are already reached by passthrough legs at the cost of a walk.
+  code and are already reached by passthrough trials at the cost of a walk.
   Scope (owner): companion and enactment defaults are in scope, not only need
   defaults. Goal: prove each named seam works as intended and, separately, that
   the logic works, so domain code has pure logic tests and pure integration tests

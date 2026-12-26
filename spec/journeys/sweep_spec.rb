@@ -25,22 +25,22 @@ RSpec.describe Journeys::Journey::Sweep do
   end
 
   # :reek:UtilityFunction — see above.
-  def leg(stage:, journey_class: "SweepSubject", **said)
+  def trial(stage:, journey_class: "SweepSubject", **said)
     { journey_class:, stage:, passthrough: [], outcome: :committed,
       generated: false, hand_waved: [] }.merge(said)
   end
 
   # Every stage walked on its own **and** every edge passed through where it
   # resolves, plus one full walk: the record a clean atlas is made of. A
-  # stage carries both kinds — a bare leg that answers what the stage does,
-  # and a leg per seam that answers what the default behind it does.
+  # stage carries both kinds — a bare trial that answers what the stage does,
+  # and a trial per seam that answers what the default behind it does.
   def accounted(**said)
-    { legs: [leg(stage: :embark),
-             leg(stage: :call_transcriber),
-             leg(stage: :call_transcriber,
-                 passthrough: %i[completion cutoff confirm_items fetch_episodes]),
-             leg(stage: :interpret),
-             leg(stage: :arrive)],
+    { trials: [trial(stage: :embark),
+               trial(stage: :call_transcriber),
+               trial(stage: :call_transcriber,
+                     passthrough: %i[completion cutoff confirm_items fetch_episodes]),
+               trial(stage: :interpret),
+               trial(stage: :arrive)],
       inline_reads: [read(:call_transcriber, :completion), read(:call_transcriber, :cutoff)],
       full_walks: ["SweepSubject"] }.merge(said)
   end
@@ -53,19 +53,19 @@ RSpec.describe Journeys::Journey::Sweep do
   # The reads a clean record holds, and the ones said besides.
   def watching(*reads) = { inline_reads: accounted[:inline_reads] + reads }
 
-  # A stage's **seam** leg, rewritten. Where a stage has both kinds, the bare
-  # leg beside it stands: rewriting that one would take the stage's own
+  # A stage's **seam** trial, rewritten. Where a stage has both kinds, the bare
+  # trial beside it stands: rewriting that one would take the stage's own
   # account away as a side effect of saying something about one of its edges.
-  # A stage with only a bare leg has that one rewritten.
+  # A stage with only a bare trial has that one rewritten.
   # :reek:ControlParameter — naming the stage to rewrite is the point.
-  # :reek:FeatureEnvy — picking which fixture leg to rewrite out of the
+  # :reek:FeatureEnvy — picking which fixture trial to rewrite out of the
   # clean set is the job.
   def except(stage, **said)
     record = accounted
-    entries = record[:legs]
+    entries = record[:trials]
     at_stage = entries.select {|entry| entry[:stage] == stage }
     target = at_stage.find {|entry| !entry[:passthrough].empty? } || at_stage.first
-    record.merge(legs: entries.map {|entry|
+    record.merge(trials: entries.map {|entry|
       entry.equal?(target) ? entry.merge(said) : entry
     })
   end
@@ -91,11 +91,11 @@ RSpec.describe Journeys::Journey::Sweep do
   end
 
   describe "what the atlas cannot account for" do
-    it "names a stage no leg walked" do
-      dropped = accounted[:legs].reject {|entry| entry[:stage] == :interpret }
-      sweep = sweeping(legs: dropped)
+    it "names a stage no trial walked" do
+      dropped = accounted[:trials].reject {|entry| entry[:stage] == :interpret }
+      sweep = sweeping(trials: dropped)
 
-      expect(sentences(sweep)).to eq([":interpret  no leg walked this stage"])
+      expect(sentences(sweep)).to eq([":interpret  no trial walked this stage"])
     end
 
     it "names a read never passed through under the stage that resolved it" do
@@ -179,10 +179,10 @@ RSpec.describe Journeys::Journey::Sweep do
         .to eq(time_x: :now, time_y: :now)
     end
 
-    it "lists nothing for a sharer a leg passed through at its stage" do
-      legs = accounted[:legs] + [leg(stage: :interpret, passthrough: [:time_x])]
+    it "lists nothing for a sharer a trial passed through at its stage" do
+      trials = accounted[:trials] + [trial(stage: :interpret, passthrough: [:time_x])]
 
-      expect(sweeping(sharing_class, legs:, **watching(read(:interpret, :time_x))).findings).to be_empty
+      expect(sweeping(sharing_class, trials:, **watching(read(:interpret, :time_x))).findings).to be_empty
     end
 
     it "still holds a read beside it that shares nothing to account" do
@@ -236,22 +236,22 @@ RSpec.describe Journeys::Journey::Sweep do
   end
 
   describe "a stage rehearsed only through its seams" do
-    it "says the stage has no leg of its own" do
-      only_seams = accounted[:legs].reject {|entry|
+    it "says the stage has no trial of its own" do
+      only_seams = accounted[:trials].reject {|entry|
         entry[:stage] == :call_transcriber && entry[:passthrough].empty?
       }
-      sweep = sweeping(legs: only_seams)
+      sweep = sweeping(trials: only_seams)
 
       expect(sweep.findings.map {|finding| [finding.label, finding.sentence] })
-        .to include([":call_transcriber", "no leg outside a passthrough group"])
+        .to include([":call_transcriber", "no trial outside a passthrough group"])
     end
 
     it "holds it to account, since a seam-only stage is unverified" do
-      only_seams = accounted[:legs].reject {|entry|
+      only_seams = accounted[:trials].reject {|entry|
         entry[:stage] == :call_transcriber && entry[:passthrough].empty?
       }
 
-      expect(sweeping(legs: only_seams)).not_to be_all_accounted_for
+      expect(sweeping(trials: only_seams)).not_to be_all_accounted_for
     end
 
     it "says nothing about a stage walked bare as well as through its seams" do
@@ -259,22 +259,22 @@ RSpec.describe Journeys::Journey::Sweep do
     end
   end
 
-  describe "a need every leg at a stage hand-waved" do
-    it "names the need when every leg at the stage met a stand-in or archetype for it" do
-      legs = accounted[:legs].map {|entry|
+  describe "a need every trial at a stage hand-waved" do
+    it "names the need when every trial at the stage met a stand-in or archetype for it" do
+      trials = accounted[:trials].map {|entry|
         entry[:stage] == :embark ? entry.merge(hand_waved: [:cutoff]) : entry
       }
-      sweep = sweeping(legs:)
+      sweep = sweeping(trials:)
 
       expect(sentences(sweep))
-        .to eq([":embark  every leg met a stand-in or archetype for :cutoff"])
+        .to eq([":embark  every trial met a stand-in or archetype for :cutoff"])
     end
 
-    it "stays quiet when only some of the stage's legs hand-waved the need" do
-      legs = accounted[:legs].map {|entry|
+    it "stays quiet when only some of the stage's trials hand-waved the need" do
+      trials = accounted[:trials].map {|entry|
         entry[:stage] == :call_transcriber && entry[:passthrough].empty? ? entry.merge(hand_waved: [:cutoff]) : entry
       }
-      sweep = sweeping(legs:)
+      sweep = sweeping(trials:)
 
       expect(sweep.findings.map(&:kind)).not_to include(:hand_waved)
     end
@@ -383,13 +383,13 @@ RSpec.describe Journeys::Journey::Sweep do
 
   describe "the report" do
     it "puts one block per class over the tally and a skeleton per strict finding" do
-      dropped = accounted[:legs].reject {|entry| entry[:stage] == :interpret }
-      sweep = sweeping(legs: dropped)
+      dropped = accounted[:trials].reject {|entry| entry[:stage] == :interpret }
+      sweep = sweeping(trials: dropped)
 
       expect(sweep.to_s).to eq(<<~REPORT)
         == Journey sweep ==
         SweepSubject
-          :interpret                   no leg walked this stage
+          :interpret                   no trial walked this stage
 
         1 stage, 0 edges, 0 walks unaccounted for.
 
@@ -415,10 +415,10 @@ RSpec.describe Journeys::Journey::Sweep do
     end
 
     it "skeletons a hand-waved finding as a provide to write" do
-      legs = accounted[:legs].map {|entry|
+      trials = accounted[:trials].map {|entry|
         entry[:stage] == :embark ? entry.merge(hand_waved: [:cutoff]) : entry
       }
-      sweep = sweeping(legs:)
+      sweep = sweeping(trials:)
 
       expect(sweep.to_s).to include("provide(:cutoff) { … }")
     end
@@ -438,7 +438,7 @@ RSpec.describe Journeys::Journey::Sweep do
     end
 
     # A `type: :journey` group already existing, its bare traverse!/traverse
-    # never recording a leg, is the more common cause once an author has any
+    # never recording a trial, is the more common cause once an author has any
     # coverage at all — the skeleton alone reads as the whole fix even though
     # it fixes nothing pasted on top of that group.
     it "warns that an existing bare traverse!/traverse group needs no new skeleton" do
@@ -473,7 +473,7 @@ RSpec.describe Journeys::Journey::Sweep do
 
   describe "what strictness means" do
     it "holds every finding to account" do
-      sweep = sweeping(legs: [], full_walks: [])
+      sweep = sweeping(trials: [], full_walks: [])
 
       expect(sweep.findings).to all(be_strict)
       expect(sweep).not_to be_all_accounted_for
@@ -506,7 +506,7 @@ RSpec.describe Journeys::Journey::Sweep do
     def without_strict(&) = asking_for(nil, &)
 
     it "refuses the run with the tally when a strict finding stands" do
-      sweep = sweeping(legs: [], full_walks: [])
+      sweep = sweeping(trials: [], full_walks: [])
       allow(JourneySweep).to receive(:whole_suite?).and_return(true)
 
       under_strict do
@@ -524,7 +524,7 @@ RSpec.describe Journeys::Journey::Sweep do
     end
 
     it "warns rather than refusing when the run was only part of the suite" do
-      sweep = sweeping(legs: [], full_walks: [])
+      sweep = sweeping(trials: [], full_walks: [])
       allow(JourneySweep).to receive(:whole_suite?).and_return(false)
 
       under_strict do
@@ -534,7 +534,7 @@ RSpec.describe Journeys::Journey::Sweep do
     end
 
     it "stays out of the way when the mode was never asked for" do
-      sweep = sweeping(legs: [], full_walks: [])
+      sweep = sweeping(trials: [], full_walks: [])
 
       without_strict do
         expect { JourneySweep.enforce(sweep) }.not_to raise_error
@@ -548,8 +548,8 @@ RSpec.describe Journeys::Journey::Sweep do
   # neither, and only this predicate can tell the two apart.
   describe Journeys::Journey::Sweep::Record do
     describe "#touched?" do
-      it "is true for a class recorded only through a leg" do
-        record = described_class.from(legs: [{ journey_class: "Touched", stage: :embark }])
+      it "is true for a class recorded only through a trial" do
+        record = described_class.from(trials: [{ journey_class: "Touched", stage: :embark }])
 
         expect(record.touched?("Touched")).to be(true)
       end
@@ -563,7 +563,7 @@ RSpec.describe Journeys::Journey::Sweep do
       end
 
       it "is false for a class this run recorded nothing at all for" do
-        record = described_class.from(legs: [{ journey_class: "Touched", stage: :embark }])
+        record = described_class.from(trials: [{ journey_class: "Touched", stage: :embark }])
 
         expect(record.touched?("NeverLoaded")).to be(false)
       end

@@ -128,17 +128,17 @@ module Journeys
         # The asks of a transact the ledger answered, by its address.
         def replayed(key) = crossings(kind: :replay, key: address_key(Effect, key))
 
-        def legs = crossings(kind: :leg)
+        def trials = crossings(kind: :trial)
 
-        # The needs this leg met with a stand-in or an archetype rather than a
-        # real answer — every :need crossing since the previous leg concluded,
+        # The needs this trial met with a stand-in or an archetype rather than a
+        # real answer — every :need crossing since the previous trial concluded,
         # by sequence rather than stage tag, since a child's own hand-waves
-        # during this leg (driven under the same shut walk, via an excursion)
+        # during this trial (driven under the same shut walk, via an excursion)
         # count against the parent's stage they were driven from, same as the
         # journal already does for every other crossing kind.
-        def hand_waved_in(leg)
-          ceiling = leg.seq
-          floor = legs.reverse.find {|other| other.seq < ceiling }&.seq || 0
+        def hand_waved_in(trial)
+          ceiling = trial.seq
+          floor = trials.reverse.find {|other| other.seq < ceiling }&.seq || 0
           crossings(kind: :need).select {|crossing| hand_wave_in_window?(crossing, floor, ceiling) }
             .map(&:key).uniq
         end

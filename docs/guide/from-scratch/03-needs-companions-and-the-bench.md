@@ -567,10 +567,10 @@ Journeys::Journey::UnmetCompanion:
   Stand-ins asked:
     (none)
   Seams crossed:
-    [:embark] leg:embark (committed)
+    [:embark] trial:embark (committed)
     [:charge] need:order (registry)
     [:charge] companion:gateway (registry)
-    [:charge] leg:charge (committed)
+    [:charge] trial:charge (committed)
     [:confirm] need:order (registry)
 ```
 

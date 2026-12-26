@@ -339,14 +339,14 @@ A bare `charter` is all three.
 The sweep is printed at the end of a spec run. It compares what the journey
 classes declare with what the examples of the run did, and prints a line for
 each thing no example accounts for. It knows what the examples did from two
-sources: the bench tells it each leg an example walked and what that leg
+sources: the bench tells it each trial an example walked and what that trial
 passed through, and a listener on the default outfit tells it where each
 need's default ran, each effect was handed over, and each excursion started.
 
 ```mermaid
 flowchart TD
     A["the classes: stages, needs, enactments, excursions"] --> X{compare}
-    L["the bench: each leg, its stage, what it passed through"] --> X
+    L["the bench: each trial, its stage, what it passed through"] --> X
     E["a listener: where defaults ran, effects were enacted"] --> X
     X --> F[one line for each thing unaccounted for]
     F --> T[the tally]
@@ -366,7 +366,7 @@ PrintRun
   :await_print                 reads :time_print_checked through :now's default, proven where :now is declared
 
 PrintTally
-  :arrive                      no leg walked this stage
+  :arrive                      no trial walked this stage
 
 1 stage, 1 edge, 0 walks unaccounted for.
 
@@ -432,7 +432,7 @@ PrintRun
 
 A read is passed through when an example lets the need's own default answer,
 in a `passthrough` group or with the tag. The sweep saw the default run at
-`await_print` and found no leg at that stage that passed it through.
+`await_print` and found no trial at that stage that passed it through.
 
 **Why.** The bench answers needs so that a stage can be tried without the
 world. Each answer it gives is a default that did not run. The gem cannot
@@ -549,7 +549,7 @@ Fulfillment
 ```
 
 **Why.** A declared excursion is an edge of the class, like a need or an
-effect, and the sweep wants one leg that names it. The child ran in the
+effect, and the sweep wants one trial that names it. The child ran in the
 examples that walked `ship`. The finding is that no example says it is the
 one where parent and child are tried together.
 
@@ -592,10 +592,10 @@ has seen it finish.
 
 ```
 PrintTally
-  :arrive                      no leg walked this stage
+  :arrive                      no trial walked this stage
 ```
 
-**Why.** A leg is one attempt of one stage, driven by an example. The gem
+**Why.** A trial is one attempt of one stage, driven by an example. The gem
 knows the stages of a class, and it cannot say that a stage works. It can say
 that no example has run one.
 
@@ -644,22 +644,22 @@ what the stage does when the carrier limits its rate or shows no label.
 ```
 == Journey sweep ==
 LabelPurchase
-  :arrive                      no leg walked this stage
-  :embark                      no leg outside a passthrough group
-  :buy                         no leg outside a passthrough group
+  :arrive                      no trial walked this stage
+  :embark                      no trial outside a passthrough group
+  :buy                         no trial outside a passthrough group
   (whole)                      passed :buy_label through in an example body; tag it passthrough: :buy_label
   (whole)                      passed :bought_label through in an example body; tag it passthrough: :bought_label
 
 3 stages, 0 edges, 0 walks unaccounted for.
 ```
 
-Two kinds of line are new. `no leg outside a passthrough group` is for a
-stage whose every leg had a seam open. The last two lines are for a
+Two kinds of line are new. `no trial outside a passthrough group` is for a
+stage whose every trial had a seam open. The last two lines are for a
 `passthrough` called in the body of an example.
 
-**Why.** For the first: a leg with nothing passed through is the one that
+**Why.** For the first: a trial with nothing passed through is the one that
 tries the stage's own logic against stated inputs, and a stage without such
-a leg has been tried only together with a provider. For the second: a
+a trial has been tried only together with a provider. For the second: a
 `passthrough` group, or the tag `passthrough: :name` on an example, is
 metadata, which RSpec can choose examples by before any of them runs. A call
 in the body is seen by nobody until the example runs. This
@@ -714,11 +714,11 @@ for `Checkout`:
 Checkout
   :confirm                     read :test_order never passed through
   :confirm                     enactment :send_confirmation never passed through
-  :confirm                     every leg met a stand-in or archetype for :test_order
+  :confirm                     every trial met a stand-in or archetype for :test_order
 ```
 
 The third line is the new one. The second is there because the example that
-passes `send_confirmation` through failed, and a failed example's legs are
+passes `send_confirmation` through failed, and a failed example's trials are
 not counted.
 
 **Why.** When an example provides no answer for a need, the bench hands the
@@ -726,7 +726,7 @@ stage a stand-in, so that an example about one stage need not state the
 inputs of another. A stand-in that is sent a message raises
 (`stand_in_asked`, chapter 9). One that is only tested for truth, or passed
 along, does not. The gem cannot tell whether the example meant to leave the
-need out, so it reports the stage where every leg did.
+need out, so it reports the stage where every trial did.
 
 **The rewrite.** The group says what the need is for most examples, one
 example says otherwise, and a `passthrough` group runs the default.
@@ -777,7 +777,7 @@ the default travelog among them.
 ```
 == Journey sweep ==
 LabelPurchase
-  :arrive                      no leg walked this stage
+  :arrive                      no trial walked this stage
   :buy                         read :order never passed through
   :buy                         enactment :buy_label never passed through
   (whole)                      the :default walk did not reach its end
@@ -863,17 +863,17 @@ partial run; sweep not enforced
 ```
 
 The record the sweep was made from is written to `tmp/journeys/sweep.json`:
-the legs, the walks that finished, and the names seen crossing. It holds
+the trials, the walks that finished, and the names seen crossing. It holds
 names and no values.
 
 | Line | Counts as | Act |
 |------|-----------|-----|
-| `no leg walked this stage` | a stage | an example that walks the stage |
-| `no leg outside a passthrough group` | a stage | an example that provides the stage's inputs |
+| `no trial walked this stage` | a stage | an example that walks the stage |
+| `no trial outside a passthrough group` | a stage | an example that provides the stage's inputs |
 | `read :x never passed through` | an edge | a `passthrough :x` group with the companion accompanied |
 | `enactment :x never passed through` | an edge | the same, for the effect |
 | `excursion :x never passed through` | an edge | the same, for the child |
-| `every leg met a stand-in or archetype for :x` | an edge | provide `x`, in the group or an example |
+| `every trial met a stand-in or archetype for :x` | an edge | provide `x`, in the group or an example |
 | `the :default walk did not reach its end` | a walk | a `travelog :default` that finishes; fix the failures first |
 | `passed :x through in an example body` | nothing | move it to a group or a tag |
 | `reads :x through :y's default` | nothing | nothing |

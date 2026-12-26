@@ -177,7 +177,7 @@ module JourneyTestBenchSupport
   # normal `rspec` invocation, but costs nothing to guard) the bench reports
   # to nobody.
   NULL_SWEEP = Module.new do
-    def self.record_leg(**) = nil
+    def self.record_trial(**) = nil
     def self.record_default_walk(_klass) = nil
     def self.record_seam(**) = nil
   end

@@ -8,13 +8,13 @@ require "journeys/sweep/report"
 
 module Journeys
   module Journey
-    # The accounting pass over the atlas: every stage no leg walked, every
+    # The accounting pass over the atlas: every stage no trial walked, every
     # edge whose production default was never passed through, every journey
-    # nobody walked end to end, and every stage every leg only ever
+    # nobody walked end to end, and every stage every trial only ever
     # hand-waved past.
     #
     # **A sweep cannot invent a fixture.** It diffs what classes declare against
-    # the legs a suite's walks actually recorded, so what it answers is what is
+    # the trials a suite's walks actually recorded, so what it answers is what is
     # missing rather than what is wrong. That is also why it is a journey: the
     # three stages are the three passes, and a half-swept atlas is readable at
     # the stage it stopped on.

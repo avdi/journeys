@@ -2,9 +2,9 @@
 
 **Status:** accepted — its walk-state names, default, and checkpoint-lookup scope are
 revised by [ADR-0030](0030-a-scout-starts-isolated.md), including which retraces record
-legs (see the note under Decision); amended 2026-10
+trials (see the note under Decision); amended 2026-10
 (a travelog body runs only when
-retraced) and on 2026-10-20 by [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) (the archetype rung declines a `Time`); the ladder order, passthrough's single-seam meaning, and leg recording
+retraced) and on 2026-10-20 by [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) (the archetype rung declines a `Time`); the ladder order, passthrough's single-seam meaning, and trial recording
 (renamed by ADR-0030) stand as decided here.
 
 ## Context
@@ -59,26 +59,26 @@ built: a starting state is not declared, it is walked to.
   replays a travelog to a named stage or checkpoint and hands back the walk standing
   there, shutting it there so the target stage itself runs under interception; the
   mechanism this ADR is named for.
-- **A leg is recorded only once the walk is shut.** A bare retrace with no target runs
+- **A trial is recorded only once the walk is shut.** A bare retrace with no target runs
   the walk wide open all the way to `:arrive`, proving the whole pipeline stands up
-  end to end, but records zero legs for any stage — replay steps are the road a walk
-  travels, not the rehearsal a leg is standing in for. This is what makes the sweep's
+  end to end, but records zero trials for any stage — replay steps are the road a walk
+  travels, not the rehearsal a trial is standing in for. This is what makes the sweep's
   accounting trustworthy rather than merely optimistic: an example that never actually
   shut the walk at the stage it claims to prove earns no credit for it, loudly.
 
   > **Amended 2026-10-17:** since [ADR-0030](0030-a-scout-starts-isolated.md) a scout
-  > starts isolated, so a retrace's replay is isolated too and records a leg for every
+  > starts isolated, so a retrace's replay is isolated too and records a trial for every
   > stage it concludes. A bare retrace walks the whole travelog isolated and records a
-  > leg per stage; only the replay of a `retrace(integrated: true)` and a bare `traverse!`
+  > trial per stage; only the replay of a `retrace(integrated: true)` and a bare `traverse!`
   > with no scout record none. Where this bullet and the consequence below say a bare
-  > retrace records zero legs, ADR-0030 governs.
+  > retrace records zero trials, ADR-0030 governs.
 
 - **Passthrough** opens exactly one seam at a time so its production default runs for
   real — the registry-backed collaborator, the real enactment, the real excursion —
-  credited by the sweep as a passed-through edge; every other seam on that leg stays
+  credited by the sweep as a passed-through edge; every other seam on that trial stays
   intercepted, which is what keeps a passthrough example from becoming an unintentional
   integration test of everything else on the stage.
-- **The sweep** accounts for the whole atlas: every stage with no shut leg, every
+- **The sweep** accounts for the whole atlas: every stage with no shut trial, every
   need/enactment/excursion never passed through, every journey with no full walk to
   `:finished`. It runs in report mode by default; `JOURNEY_SWEEP=strict` (opt-in, never
   the default) turns any finding into a failure.
@@ -107,10 +107,10 @@ built: a starting state is not declared, it is walked to.
   fixture assembly, which is what makes retracing to any checkpoint cheap enough that
   stage-by-stage coverage is the path of least resistance rather than a chore bolted on
   after the fact.
-- The "leg only recorded once shut" rule is not a decoration: it caught two real bugs
+- The "trial only recorded once shut" rule is not a decoration: it caught two real bugs
   during the rollout itself (`CriteriaDrafting`, `ListenerSurveyJourney`), both a
-  wide-open `retrace(:default)` with no `to:` recording zero legs while an agent's own
-  report claimed the stage was covered. The sweep's refusal to credit an open leg is
+  wide-open `retrace(:default)` with no `to:` recording zero trials while an agent's own
+  report claimed the stage was covered. The sweep's refusal to credit an open trial is
   exactly what turned a silent gap into a loud, catchable one.
 - A starting state that drifts from what a real walk produces cannot happen by
   construction: there is no hand-assembled waypoint to drift, only a checkpoint a real

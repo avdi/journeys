@@ -33,12 +33,12 @@ module Journeys
       # - anything else → a checkpoint the travelog in play lays down, found
       #   by walking it: the walk either records it and stops there, or ends
       #   without it and the contract fails listing the class's stages, in
-      #   case the name was a typo'd stage. On the final leg it also names
+      #   case the name was a typo'd stage. On the final link it also names
       #   how to reach a checkpoint another travelog lays down (ADR-0030).
       #
       # A branch replays its parent first, to the stage or checkpoint it
-      # branches from, and each leg's contract is checked before the next
-      # leg runs, so a child body only ever runs from where its parent was
+      # branches from, and each link's contract is checked before the next
+      # link runs, so a child body only ever runs from where its parent was
       # meant to stand. A stage counts as reached only when the journey
       # stands on it unsnagged.
       #
@@ -52,20 +52,20 @@ module Journeys
       # dispatches to, plus one per case of resolving what target/travelog:
       # mean together.
       # :reek:DataClump — `target`/`travelog` are `TestBench#retrace`'s own two
-      # keywords for "what to walk to"; `initialize`, `run_leg` and
+      # keywords for "what to walk to"; `initialize`, `run_link` and
       # `check_contract!` each need both for a different reason (accepting
-      # the call, driving one leg, checking one leg's outcome), not because
+      # the call, driving one link, checking one link's outcome), not because
       # they share a concept two of them could shed by wrapping it up.
       class Retrace
         # One travelog's turn in the chain: where it was to stop, whether it
         # arrived there and left its body early, and the branch it was walked
-        # for (nil on the final leg).
-        Leg = Data.define(:travelog, :target, :reached, :child) do
+        # for (nil on the final link).
+        Link = Data.define(:travelog, :target, :reached, :child) do
           def checkpoint = target[:checkpoint]
         end
 
         NOT_THROWN = Object.new.freeze
-        private_constant :Leg, :NOT_THROWN
+        private_constant :Link, :NOT_THROWN
 
         def initialize(scout:, travelogs:, target:, subject:, travelog: nil)
           @scout = scout
@@ -152,16 +152,16 @@ module Journeys
 
         # ── Running the chain ────────────────────────────────────────────
 
-        # One leg per travelog in the chain, oldest first: a parent stops at
+        # One link per travelog in the chain, oldest first: a parent stops at
         # its child's `at:` — the stage or checkpoint it branches from — and
-        # the last leg stops at the overall target. Each leg's contract is
-        # checked before the next leg runs.
+        # the last link stops at the overall target. Each link's contract is
+        # checked before the next link runs.
         def walk_chain(chain, final_target)
           start_root!(chain.first)
           chain.zip(chain.drop(1) + [nil]).each do |travelog, child|
             target = child ? branch_target(child) : final_target
-            reached = run_leg(travelog, target)
-            check_contract!(Leg.new(travelog:, target:, reached:, child:))
+            reached = run_link(travelog, target)
+            check_contract!(Link.new(travelog:, target:, reached:, child:))
           end
         end
 
@@ -173,9 +173,9 @@ module Journeys
           @scout.stage?(point) ? no_target.merge(stage: point) : no_target.merge(checkpoint: point)
         end
 
-        # A snapshot root has no body: its leg only applies the target its
+        # A snapshot root has no body: its link only applies the target its
         # parked journey is checked against.
-        def run_leg(travelog, target)
+        def run_link(travelog, target)
           apply_target(target)
           outcome = catch(:retrace_arrived) {
             @scout.running_travelog_body { travelog.body&.call(@scout) }
@@ -207,24 +207,24 @@ module Journeys
 
         # ── The contract ─────────────────────────────────────────────────
 
-        # A leg reaches a checkpoint whenever its body records it, whatever
-        # else happened on the leg. Every leg of the chain checks this, a
+        # A link reaches a checkpoint whenever its body records it, whatever
+        # else happened on the link. Every link of the chain checks this, a
         # parent's own included, so a story that never reaches the point its
         # child branches from fails here rather than letting the child's body
         # run from wherever it stood.
-        # A leg that has not started its journey yet (a body that only
+        # A link that has not started its journey yet (a body that only
         # reached a checkpoint, or spoke no journey-needing verb) is started
         # before any contract that asks about one.
-        # :reek:FeatureEnvy — the leg's own target shape is what decides
+        # :reek:FeatureEnvy — the link's own target shape is what decides
         # which contract applies.
-        def check_contract!(leg)
-          travelog = leg.travelog
-          target = leg.target
-          checkpoint = leg.checkpoint
-          return if checkpoint && leg.reached
+        def check_contract!(link)
+          travelog = link.travelog
+          target = link.target
+          checkpoint = link.checkpoint
+          return if checkpoint && link.reached
 
           @scout.ensure_started!
-          fail_reaching(travelog, unreached_checkpoint_detail(leg)) if checkpoint
+          fail_reaching(travelog, unreached_checkpoint_detail(link)) if checkpoint
 
           stage = target[:stage]
           return check_stage!(travelog, stage) if stage
@@ -232,24 +232,24 @@ module Journeys
           check_finish!(travelog, target[:ends_at])
         end
 
-        def unreached_checkpoint_detail(leg)
-          checkpoint_name = leg.checkpoint.inspect
-          "never reached #{checkpoint_name}; #{@scout.standing}. #{unfired_checkpoint_hint(leg)}"
+        def unreached_checkpoint_detail(link)
+          checkpoint_name = link.checkpoint.inspect
+          "never reached #{checkpoint_name}; #{@scout.standing}. #{unfired_checkpoint_hint(link)}"
         end
 
         # Only a name no stage answers to reaches the checkpoint path, so an
         # unfired one may be a typo'd stage: the message lists the class's
-        # stages, and on the final leg names how to reach a checkpoint another
+        # stages, and on the final link names how to reach a checkpoint another
         # travelog lays down, and where a travelog of that name out of sight
         # is declared.
-        # :reek:FeatureEnvy — naming the leg's own travelog and branch is the job.
-        def unfired_checkpoint_hint(leg)
-          checkpoint = leg.checkpoint
+        # :reek:FeatureEnvy — naming the link's own travelog and branch is the job.
+        def unfired_checkpoint_hint(link)
+          checkpoint = link.checkpoint
           name = checkpoint.inspect
           head = "#{name} is not a stage of #{@scout.journey_class_name} " \
-                 "(it declares #{@scout.stage_names.inspect}) and travelog #{leg.travelog.name.inspect} " \
+                 "(it declares #{@scout.stage_names.inspect}) and travelog #{link.travelog.name.inspect} " \
                  "did not checkpoint it on this walk"
-          child = leg.child
+          child = link.child
           if child
             "#{head}, so travelog #{child.name.inspect} cannot branch from it"
           else

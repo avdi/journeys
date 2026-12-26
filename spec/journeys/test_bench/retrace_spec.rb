@@ -641,7 +641,7 @@ RSpec.describe Journeys::Journey::TestBench::Retrace do
   end
 
   # A body that never starts its journey reaches a stage target only once
-  # `Retrace` starts it for the contract, after the leg's target is cleared.
+  # `Retrace` starts it for the contract, after the link's target is cleared.
   describe "a body that never starts its journey, retraced to the opening stage" do
     it "stands on the opening stage" do
       travelogs.declare(:quiet) {|scout| scout.provide(item_repository: :fake) }

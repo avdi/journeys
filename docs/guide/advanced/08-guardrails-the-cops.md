@@ -407,8 +407,8 @@ This one states an order and puts nothing in the table:
          [nil] provision:order ()
          [nil] provision:charge_card ()
          [nil] provision:charge_id ()
-         [:embark] leg:embark (committed)
-         [:charge] leg:charge (snagged)
+         [:embark] trial:embark (committed)
+         [:charge] trial:charge (snagged)
 ```
 
 The order was provided and nothing asked for it. The stage went to the table,

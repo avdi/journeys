@@ -345,7 +345,7 @@ drags in every anonymous `Class.new(SomeJourney)` a spec builds. The sweep's
 noise would be filtered — but the atlas itself would stop being a simple register.
 
 **A third shape.** Leave the atlas alone and teach the accounting that a chart for an
-abstract parent is discharged by its children's legs. That keeps the register simple and
+abstract parent is discharged by its children's trials. That keeps the register simple and
 puts the inheritance question where the question actually is.
 
 **What would settle it.** Deciding what a chart is *about*: a class, or the logic a

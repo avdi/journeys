@@ -670,12 +670,12 @@ full argument.
 - **Retrace** — replay a travelog's chain to a named checkpoint or stage and hand back
   the scout standing there, isolated, so the target stage itself runs under
   interception. A bare retrace with no target walks the whole travelog isolated, recording
-  a leg for every stage it concludes like any replay; only `integrated: true` runs the
+  a trial for every stage it concludes like any replay; only `integrated: true` runs the
   replay for real, and an integrated replay records none. Failing to reach the
   target is `TestBench::RetraceFailed`, the harness's own verdict, never seen by a
   journey. [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md),
   [ADR-0030](adr/0030-a-scout-starts-isolated.md)
-- **Leg** — a stage run with the scout isolated, the unit the sweep credits toward "this
+- **Trial** — a stage run with the scout isolated, the unit the sweep credits toward "this
   stage was proven." Nothing an integrated retrace or a bare traversal does earns one.
   [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md),
   [ADR-0030](adr/0030-a-scout-starts-isolated.md)
@@ -685,7 +685,7 @@ full argument.
   `reload`, `crash_in`, `isolate!`, `integrate!`. `can` answers a bare or class-form
   excursion without driving the child; `fail_at` makes a crossing raise a scripted
   error the next time the journey crosses it; `meanwhile` runs a block where the scout
-  stands, journaled as the world changing between legs; `crash_in` kills the process
+  stands, journaled as the world changing between trials; `crash_in` kills the process
   running a durable journey parked on a stage, and the crash's `resume` finds the run
   again from its row.
   Named `Walk` until [ADR-0030](adr/0030-a-scout-starts-isolated.md) renamed it: the
@@ -694,8 +694,8 @@ full argument.
   travelog to a checkpoint"). Holds its own `SequentialMinter`, so its fresh asks are
   numbered 1, 2, 3, … per name for as long as it lives, through a reload or a crash's
   resume.
-  *Alternatives considered for the noun:* leg (now the name for something narrower — see
-  above), trip.
+  *Alternatives considered for the noun:* leg (the name for the journey a relay hands
+  over to — see Succession), trip.
   [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md),
   [ADR-0030](adr/0030-a-scout-starts-isolated.md),
   [ADR-0038](adr/0038-instance-identity-and-freshness.md)
@@ -733,12 +733,12 @@ full argument.
   instance, so it counts per scout and per name, and a retry takes the next tick.
   [ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)
 - **Sweep** — the accounting pass over the whole atlas of journey classes: every stage
-  with no leg, every need/enactment/excursion never passed through, every journey
+  with no trial, every need/enactment/excursion never passed through, every journey
   with no full walk to `:finished`. Report mode by default;
   `JOURNEY_SWEEP=strict` (opt-in) turns a finding into a failure.
   [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md)
 - **Passthrough** — opening a named seam so its production default runs for real,
-  credited by the sweep as a passed-through edge; every seam not named on that leg stays
+  credited by the sweep as a passed-through edge; every seam not named on that trial stays
   intercepted. The group macro names one; a `passthrough:` tag may list several, and
   the passthrough guarantee holds each to falling through. [ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md)
 
@@ -809,6 +809,6 @@ Good words nobody has claimed. Taken from here, not invented twice.
   where `start` was chosen.
 - **blaze**, **flare**, **bulletin** — floated for a journey-owned domain-telemetry verb,
   should one ever land; the question is open in [questions.md](questions.md).
-- **passage**, **route**, **path**, **chronicle**, **recount**, **trial**, **rig**,
+- **passage**, **route**, **path**, **chronicle**, **recount**, **rig**,
   **gazetteer**, **milestone**, **understudy**, **placeholder**, **quartermaster** — each
   considered for a concept above and not chosen; each still fits something.

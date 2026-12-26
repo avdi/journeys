@@ -47,7 +47,7 @@ module JourneyTestBenchFindings
   end
 
   # A change the world made reads as its label, under the stage the journal
-  # last saw: the leg it followed.
+  # last saw: the trial it followed.
   def journey_bench_crossing_line(crossing)
     stage = crossing.stage
     return "  [#{stage.inspect}] #{crossing.kind}:#{crossing.written} (#{crossing.rung})" unless
@@ -239,20 +239,20 @@ module JourneyTestBenchFindings
   # have passed. A red example — whatever raised it, a real assertion or a
   # `Diagnostics.complain(mode: :raise)` finding above — reports nothing;
   # `config.after`'s own ordering (below) is what guarantees that.
-  # :reek:FeatureEnvy — reporting a scout's own legs and findings to the sweep
+  # :reek:FeatureEnvy — reporting a scout's own trials and findings to the sweep
   # in the sweep's own vocabulary is the job.
   # :reek:DuplicateMethodCall — `example.metadata`/`scout.journey_class` each
   # answer two different questions (which example, which scout) asked once
-  # per leg loop and once for the whole example.
+  # per trial loop and once for the whole example.
   def journey_bench_report_to_sweep!(example)
     sweep = JourneyTestBenchSupport.sweep
     generated = example.metadata[:generated] == true
     journey_bench_scouts.select(&:journey).each do |scout|
       journal = scout.journal
-      journal.legs.each do |leg|
-        sweep.record_leg(journey_class: scout.journey_class, stage: leg.key,
-                         passthrough: leg.payload[:passthrough], outcome: leg.rung,
-                         generated:, hand_waved: journal.hand_waved_in(leg))
+      journal.trials.each do |trial|
+        sweep.record_trial(journey_class: scout.journey_class, stage: trial.key,
+                           passthrough: trial.payload[:passthrough], outcome: trial.rung,
+                           generated:, hand_waved: journal.hand_waved_in(trial))
       end
       journal.findings.each do |finding|
         sweep.record_seam(journey_class: scout.journey_class, stage: finding.stage,

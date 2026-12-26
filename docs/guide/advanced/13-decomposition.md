@@ -391,7 +391,7 @@ to say:
 
 ```
 Shipment
-  :arrive                      no leg walked this stage
+  :arrive                      no trial walked this stage
   :buy_label                   enactment :record_shipment never passed through
   :buy_label                   reads :time_shipped through :now's default, proven where :now is declared
 

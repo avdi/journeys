@@ -139,7 +139,7 @@ module Journeys
         # bench reads, and which a wait polls the next time a stage runs.
         def elapse(seconds = nil, to: nil) = @concierge.advance(seconds, to:)
 
-        # The world changing between legs: a row rewritten, a fake's state
+        # The world changing between trials: a row rewritten, a fake's state
         # moved. Journaled before the block runs, so a block that raises still
         # shows what was attempted. Never starts or drives the journey: the
         # world can change before there is one. Yielded to, not
@@ -224,7 +224,7 @@ module Journeys
         # Listeners describe; bounds decide (ADR-0011, ADR-0029). This
         # listener only describes: the retrace target lives on the subject
         # as a `Bound` (`journey_bound`), which `Drive` itself reads. What
-        # is left here is describing: the scout's own leg recording, and
+        # is left here is describing: the scout's own trial recording, and
         # noticing an arrival so the scout's own verbs know to throw once
         # their drive returns (`note_arrival!`).
         #
@@ -232,20 +232,20 @@ module Journeys
         # inherits the parent's outfit, so this listener hears the child's
         # own stage-attempt events too, and without the identity check a
         # child's own step would get recorded as one of the parent's own
-        # legs, which it never was.
+        # trials, which it never was.
         #
-        # A leg is only recorded once the scout is isolated (ADR-0030): an
+        # A trial is only recorded once the scout is isolated (ADR-0030): an
         # integrated portion of a scout's run is a travelog's own script
         # being re-run against real collaborators to reach a target, not the
         # story under test.
         # :reek:ControlParameter — the event name is what dispatches.
-        LEG_OUTCOMES = { stage_committed: :committed, stage_snagged: :snagged,
-                         stage_waiting: :waiting, journey_failed: :failed }.freeze
+        TRIAL_OUTCOMES = { stage_committed: :committed, stage_snagged: :snagged,
+                           stage_waiting: :waiting, journey_failed: :failed }.freeze
 
         def call(event, journey, **payload)
           return unless journey.equal?(@journey)
 
-          record_leg(payload[:stage], LEG_OUTCOMES[event]) if isolated? && LEG_OUTCOMES.key?(event)
+          record_trial(payload[:stage], TRIAL_OUTCOMES[event]) if isolated? && TRIAL_OUTCOMES.key?(event)
           note_arrival! if event == :stage_committed
         end
 
@@ -256,13 +256,13 @@ module Journeys
         # `:finished` target raises here rather than reaching a notify point
         # partway through `Attempt#commit` — after the position but before
         # `arrive`, where `assert_promises_kept` never gets to run. Checked
-        # against `@journey_class`, not `journey`: `Retrace` applies a leg's
+        # against `@journey_class`, not `journey`: `Retrace` applies a link's
         # target before a bodied root's lazy start has necessarily run, so no
         # instance may exist yet.
         #
         # Installs (or clears) the standing bound on the subject when one
         # already exists, and re-checks arrival immediately: a target that
-        # lands on a subject already parked there — a child leg whose
+        # lands on a subject already parked there — a child link whose
         # branch point left the cursor on the target, say — has
         # nothing left to commit, and the scout's own verbs need to know
         # that before their next drive even starts.
@@ -439,14 +439,14 @@ module Journeys
 
         # One journal crossing per isolated-mode stage conclusion of this
         # scout's own subject — the record a later sweep consumer builds a
-        # `Leg` from. `outcome` here is the leg's own outcome (which of the
+        # `Trial` from. `outcome` here is the trial's own outcome (which of the
         # four ways a stage attempt can end), distinct from `Scout#outcome`
         # (the scout's *overall* resting state) — same word, two different
         # questions, deliberately: a scout snags overall when its *last*
         # attempt ends this way, but every earlier committed attempt in the
-        # same isolated leg is still its own separate leg.
-        def record_leg(stage, outcome)
-          @journal.record(kind: :leg, key: stage, rung: outcome, payload: { passthrough: @passthrough.to_a })
+        # same isolated run is still its own separate trial.
+        def record_trial(stage, outcome)
+          @journal.record(kind: :trial, key: stage, rung: outcome, payload: { passthrough: @passthrough.to_a })
         end
 
         # :reek:ControlParameter — `to:`/`through:` are the two ends_at refuses

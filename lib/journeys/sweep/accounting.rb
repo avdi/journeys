@@ -18,7 +18,7 @@ module Journeys
         def initialize(chart:, record:)
           @chart = chart
           @record = record
-          @legs = record.legs_of(chart.journey_class)
+          @trials = record.trials_of(chart.journey_class)
           @shared_reads, @unshared_reads = unproven_reads.partition {|_stage, name| shared_default?(name) }
         end
 
@@ -30,18 +30,18 @@ module Journeys
         private
 
         def unshaken_stages
-          walked = @legs.map(&:stage)
+          walked = @trials.map(&:stage)
           (@chart.itinerary - walked).map {|stage| found(:unshaken, stage:) }
         end
 
-        # A stage whose every leg had a seam open has no account of its own
-        # logic — only of the defaults behind it. A leg with nothing passed
+        # A stage whose every trial had a seam open has no account of its own
+        # logic — only of the defaults behind it. A trial with nothing passed
         # through is the one that answers "what does this stage do", and a
         # stage that has never had one is not verified, however many
         # passthrough groups stand under it.
         def unrehearsed_stages
-          rehearsed = @legs.select {|leg| leg.passthrough.empty? }.map(&:stage)
-          (@chart.itinerary & @legs.map(&:stage)).uniq
+          rehearsed = @trials.select {|trial| trial.passthrough.empty? }.map(&:stage)
+          (@chart.itinerary & @trials.map(&:stage)).uniq
             .reject {|stage| rehearsed.include?(stage) }
             .map {|stage| found(:unrehearsed, stage:) }
         end
@@ -57,7 +57,7 @@ module Journeys
           @shared_reads.map {|stage, name| found(:shared_default, stage:, name:, source: source_of(name)) }
         end
 
-        # Every read no leg at its stage passed through, as `[stage, name]`.
+        # Every read no trial at its stage passed through, as `[stage, name]`.
         def unproven_reads
           @chart.reads.flat_map {|stage, names|
             names.reject {|name| passed_through_at?(stage, name) }.map {|name| [stage, name] }
@@ -80,13 +80,13 @@ module Journeys
             .map {|name| found(:unopened_excursion, stage: excursed_at(name), name:) }
         end
 
-        # A stage whose every leg met a stand-in or archetype for the same
+        # A stage whose every trial met a stand-in or archetype for the same
         # need has never had its own real answer exercised — the
-        # intersection (not union) of each leg's own hand-waved needs,
-        # since one leg answering a need for real is enough to clear it.
+        # intersection (not union) of each trial's own hand-waved needs,
+        # since one trial answering a need for real is enough to clear it.
         def hand_waved
-          legs_by_stage.flat_map {|stage, legs_here|
-            legs_here.map(&:hand_waved).inject(:&).to_a.map {|name| found(:hand_waved, stage:, name:) }
+          trials_by_stage.flat_map {|stage, trials_here|
+            trials_here.map(&:hand_waved).inject(:&).to_a.map {|name| found(:hand_waved, stage:, name:) }
           }
         end
 
@@ -106,15 +106,15 @@ module Journeys
           [found(:missing_walk)]
         end
 
-        def legs_by_stage = @legs.group_by(&:stage)
+        def trials_by_stage = @trials.group_by(&:stage)
 
-        def legs_at(stage) = @legs.select {|leg| leg.stage == stage }
+        def trials_at(stage) = @trials.select {|trial| trial.stage == stage }
 
         def passed_through_at?(stage, name)
-          legs_at(stage).any? {|leg| leg.passthrough.include?(name) }
+          trials_at(stage).any? {|trial| trial.passthrough.include?(name) }
         end
 
-        def passed_through?(name) = @legs.any? {|leg| leg.passthrough.include?(name) }
+        def passed_through?(name) = @trials.any? {|trial| trial.passthrough.include?(name) }
 
         def enacted_at(name)
           @record.enacted_in(@chart.journey_class).find {|crossing| crossing.name == name }&.stage

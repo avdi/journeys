@@ -14,14 +14,14 @@ module Journeys
         def names(source) = Array(source).map(&:to_sym)
       end
 
-      # One shut-mode stage commit of a bench walk — a leg is only
+      # One shut-mode stage commit of a bench walk — a trial is only
       # recorded once the walk stopped rehearsing and started telling its
       # story. `passthrough` is the seams open when the stage committed;
       # `hand_waved` is the needs that stage met with a stand-in or an
-      # archetype rather than a real answer; `generated` marks a leg driven
+      # archetype rather than a real answer; `generated` marks a trial driven
       # by the harness's own auto-generated `:default` example rather than
       # an author's own.
-      Leg = Data.define(:journey_class, :stage, :passthrough, :outcome, :generated, :hand_waved) do
+      Trial = Data.define(:journey_class, :stage, :passthrough, :outcome, :generated, :hand_waved) do
         def self.from(source)
           taken = Taking.fields(source)
           new(journey_class: taken[:journey_class].to_s,
@@ -62,16 +62,16 @@ module Journeys
 
       # What a suite walked, said in class names, stage names and member
       # keys — never a value, because this is what gets written to a file.
-      Record = Data.define(:legs, :full_walks, :inline_reads, :enacted, :excursed, :untested_seams) do
+      Record = Data.define(:trials, :full_walks, :inline_reads, :enacted, :excursed, :untested_seams) do
         def self.none
-          new(legs: [], full_walks: [], inline_reads: [], enacted: [], excursed: [], untested_seams: [])
+          new(trials: [], full_walks: [], inline_reads: [], enacted: [], excursed: [], untested_seams: [])
         end
 
         def self.from(source)
           return source if source.is_a?(self)
 
           taken = Taking.fields(source)
-          new(legs: Array(taken[:legs]).map {|leg| Leg.from(leg) },
+          new(trials: Array(taken[:trials]).map {|trial| Trial.from(trial) },
               full_walks: Array(taken[:full_walks]).map(&:to_s),
               inline_reads: crossings(taken[:inline_reads]),
               enacted: crossings(taken[:enacted]),
@@ -85,7 +85,7 @@ module Journeys
 
         private_class_method def self.seams(source) = Array(source).map {|seam| Seam.from(seam) }
 
-        def legs_of(klass) = filtered(legs, klass)
+        def trials_of(klass) = filtered(trials, klass)
 
         def fully_walked?(klass) = full_walks.include?(klass.to_s)
 
@@ -104,7 +104,7 @@ module Journeys
         # any other way.
         def touched?(klass)
           named = klass.to_s
-          full_walks.include?(named) || [legs, inline_reads, enacted, excursed, untested_seams]
+          full_walks.include?(named) || [trials, inline_reads, enacted, excursed, untested_seams]
             .any? {|list| list.any? {|item| item.journey_class == named } }
         end
 
