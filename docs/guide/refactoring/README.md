@@ -6,6 +6,12 @@ one chapter at a time. The starting app is `examples/smallpress-services/`.
 The refactored app is `examples/smallpress/`; the tree at the end of chapter
 *NN* is tagged `refactor-NN`.
 
+This track is the alternative to the
+[from-scratch track](../from-scratch/README.md), for a reader who has an
+existing app of ActiveRecord models and service objects to convert. The
+from-scratch track covers the same features and is the recommended start for
+a reader who is learning the gem.
+
 Code samples name their source file and tag. `script/check-doc-snippets`
 checks each one against the repository.
 

@@ -6,14 +6,16 @@ that shows it, and the chapter that teaches it.
 
 The guide has three parts:
 
-- **Refactoring track** (`refactoring/`): start from a Rails app built with
-  ActiveRecord models and service objects, and move each process to a journey.
-- **From-scratch track** (`from-scratch/`): build the same app with journeys
-  from the first commit.
+- **From-scratch track** (`from-scratch/`): build the app with journeys from
+  the first commit. This is the recommended start.
+- **Refactoring track** (`refactoring/`): the alternative, for a reader who
+  has an existing app of ActiveRecord models and service objects to convert.
+  Start from the same app built that way, and move each process to a journey.
 - **Advanced track** (`advanced/`): both tracks arrive at the same code, and
   the guide continues from there in one stream.
 
-A reader picks one of the first two tracks, then reads the third.
+A reader starts with the from-scratch track, or reads the refactoring track
+in its place, and then reads the advanced track.
 
 ## Part 1: core features (both tracks)
 
@@ -34,8 +36,8 @@ A reader picks one of the first two tracks, then reads the third.
 | 13 | Redirects and diversions | `stage :name` inside a stage; `diversion def` | the poll loop |
 | 14 | Excursions | `excurse(Klass, ...)`; the `excursion` macro and its ladder; providing a whole child in a spec | `PrintRun` as a child of `Fulfillment` |
 
-The two tracks cover the same rows. The refactoring track orders them by what
-the legacy code forces first; the from-scratch track follows the table.
+The two tracks cover the same rows. The from-scratch track follows the table;
+the refactoring track orders them by what the legacy code forces first.
 
 ## Part 2: advanced features (one stream)
 

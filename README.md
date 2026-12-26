@@ -32,11 +32,12 @@ run.succeeded?      # => true
 The guide builds one application, a print-on-demand zine shop called
 Smallpress, by two routes. Both end with the same code.
 
-- [Refactoring a Rails app to Journeys](docs/guide/refactoring/README.md)
-  starts from an app made of ActiveRecord models, service objects and jobs,
+- [Journeys from scratch](docs/guide/from-scratch/README.md) builds the shop
+  with journeys from the first line of process code. Start here.
+- [Refactoring a Rails app to Journeys](docs/guide/refactoring/README.md) is
+  the alternative for a reader who has an existing app to convert. It starts
+  from the same shop made of ActiveRecord models, service objects and jobs,
   and moves its order process into journeys one chapter at a time.
-- [Journeys from scratch](docs/guide/from-scratch/README.md) builds the same
-  shop with journeys from the first line of process code.
 - [Advanced topics](docs/guide/advanced/README.md) continues from the finished
   app of either route.
 
@@ -53,9 +54,9 @@ Reference:
 
 | Directory | What it is |
 |---|---|
+| `examples/smallpress-greenfield` | The shop built from scratch. Tags `scratch-00` to `scratch-10` mark each chapter. |
 | `examples/smallpress-services` | The service-object app the refactoring route starts from. It is not changed. |
 | `examples/smallpress` | The same app, refactored. Tags `refactor-00` to `refactor-09` mark each chapter; the advanced chapters continue here. |
-| `examples/smallpress-greenfield` | The shop built from scratch. Tags `scratch-00` to `scratch-10` mark each chapter. |
 
 Each is a Rails app with its own suite:
 

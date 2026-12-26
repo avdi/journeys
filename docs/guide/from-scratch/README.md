@@ -6,7 +6,11 @@ and does nothing with them, and adds the order process one chapter at a time.
 The app is `examples/smallpress-greenfield/`; the tree at the end of chapter
 *NN* is tagged `scratch-NN`.
 
-The track assumes Ruby and Rails, and nothing about the `journeys` gem.
+The track assumes Ruby and Rails, and nothing about the `journeys` gem. It is
+the recommended start to the guide. A reader who has an existing app of
+ActiveRecord models and service objects to convert can read the
+[refactoring track](../refactoring/README.md) in its place. That track covers
+the same features.
 
 Code samples name their source file and tag. `script/check-doc-snippets`
 checks each one against the repository.

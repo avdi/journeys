@@ -1,4 +1,4 @@
-<p>The guide has three parts. Read one of the first two, then the third.</p>
+<p>The guide has three parts. Start with the first. The second covers the same features for a reader who has an existing Rails app to convert, and is read in place of the first. Both continue into the third.</p>
 <%- site.parts.each do |part| -%>
 <section class="part">
   <h2 class="luggage-label"><% if part.written? %><a href="<%= root %><%= part.url %>"><%= h(part.title) %></a><% else %><%= h(part.title) %><% end %></h2>

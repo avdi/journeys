@@ -22,8 +22,8 @@
     <circle cx="70" cy="62" r="4"/><circle cx="70" cy="196" r="4"/><circle cx="640" cy="125" r="4"/>
   </g>
   <g class="names">
-    <text x="88" y="46">Refactoring</text>
-    <text x="88" y="226">From scratch</text>
+    <text x="88" y="46">From scratch</text>
+    <text x="88" y="226">Refactoring</text>
     <text x="640" y="100" text-anchor="middle">Advanced topics</text>
   </g>
   <g class="rose" transform="translate(655 205) scale(.36)">

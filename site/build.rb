@@ -21,8 +21,8 @@ OUT = File.expand_path(ENV.fetch("SITE_OUT", "tmp/site"), ROOT)
 BASE_PATH = ENV.fetch("SITE_BASE_PATH", "/journeys")
 REPO_URL = "https://github.com/avdi/journeys"
 PART_TITLES = {
-  "refactoring" => "Refactoring a Rails app to Journeys",
   "from-scratch" => "Journeys from scratch",
+  "refactoring" => "Refactoring a Rails app to Journeys",
   "advanced" => "Advanced topics"
 }.freeze
 IMAGES = "**/*.{svg,png,jpg,jpeg,gif,webp}"
