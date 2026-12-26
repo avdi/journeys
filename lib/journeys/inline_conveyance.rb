@@ -27,11 +27,20 @@ module Journeys
           yield(journey.journey_do_stage)
           finished = journey.journey_finished?
           next_leg = finished ? journey.journey_next_leg : nil
-          next journey = next_leg if next_leg
+          next journey = handed_to(next_leg, by: journey) if next_leg
           next if journey.journey_waiting? && journey.journey_attend == :proceed
 
           break if journey.journey_halted?
         end
+      end
+
+      private
+
+      # A leg found again from storage takes the terms of the drive that
+      # reaches it, as one named in this drive did when its stage committed.
+      def handed_to(next_leg, by:)
+        by.journey_pass_drive_terms(next_leg)
+        next_leg
       end
     end
   end

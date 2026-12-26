@@ -45,7 +45,12 @@ module Journeys
       table.text     :wake_key
       table.datetime :wake_at
       table.text     :wake_description
+      table.text     :next_leg
     end
+
+    # Needed only by a journey that relays to another durable journey: where
+    # its row names the next leg.
+    NEXT_LEG_COLUMN = "next_leg"
 
     def initialize(record:)
       super()
@@ -180,7 +185,7 @@ module Journeys
 
       def uncolumned = problem("declared with no column", (field_columns | persisted_members) - columns)
 
-      def register_collisions = problem("fields named for columns the haven writes", field_columns & HAVEN_COLUMNS)
+      def register_collisions = problem("fields named for columns the haven writes", field_columns & [*HAVEN_COLUMNS, NEXT_LEG_COLUMN])
 
       def problem(label, names) = ("#{label}: #{names.join(", ")}" if names.any?)
     end
@@ -248,7 +253,7 @@ module Journeys
         Journey::Snapshot.new(cursor: row.stage.presence&.to_sym, log: row.log || [], error: stored_error,
                               failed: row.failed || false, members: stored_members,
                               version: row.snapshot_schema_version || 1, enacted: parsed(row.enacted),
-                              wait: stored_wait)
+                              wait: stored_wait, next_leg: stored_next_leg)
       end
 
       private
@@ -267,6 +272,8 @@ module Journeys
         key = @row.wake_key.presence
         key && Journey::Wait.restore(wake_key: key, wake_at: @row.wake_at, description: @row.wake_description)
       end
+
+      def stored_next_leg = (parsed(@row[NEXT_LEG_COLUMN]) if @row.has_attribute?(NEXT_LEG_COLUMN))
 
       def parsed(raw) = raw.presence && JSON.parse(raw)
     end
@@ -293,6 +300,10 @@ module Journeys
       # claim rides on, say — rolls back alone and leaves an enclosing
       # transaction usable.
       def write_isolated = @row.class.transaction(requires_new: true) { write }
+
+      # One transaction for the writes of the block, which reaches every row on
+      # this record's connection.
+      def atomically(&) = @row.class.transaction(requires_new: true, &)
 
       # When the haven first stored the run: its row's creation.
       def lodged_at = @row.created_at
@@ -332,6 +343,16 @@ module Journeys
           error_message:, abandonment_reason:, enacted: encoded(snapshot.enacted.to_data),
           snapshot_schema_version: snapshot.version, **wake_registers(snapshot.wait)
         )
+        name_next_leg(snapshot.next_leg)
+      end
+
+      def name_next_leg(named)
+        return unless named
+        return @row[NEXT_LEG_COLUMN] = encoded(named) if @row.has_attribute?(NEXT_LEG_COLUMN)
+
+        raise Journey::ConfigurationError,
+              "#{Journey.class_label(@journey.class)} relays to #{named.first}, and #{@row.class.table_name} has no " \
+              "#{NEXT_LEG_COLUMN} column to name it in; add a text column of that name"
       end
 
       # Cleared when the run is no longer parked, since a stale deadline reads

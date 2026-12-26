@@ -1163,8 +1163,8 @@ module Journeys
     # the register restores as a journey that has handed nothing over, which
     # needs no upcaster.
     Snapshot = Data.define(:cursor, :log, :error, :failed, :members, :version, # rubocop:disable Lint/DataDefineOverride
-                           :enacted, :wait) do
-      def initialize(version: 1, enacted: EMPTY_ENACTED, wait: nil, **rest) = super
+                           :enacted, :wait, :next_leg) do
+      def initialize(version: 1, enacted: EMPTY_ENACTED, wait: nil, next_leg: nil, **rest) = super
     end
 
     # A need's own default and the rung that names it in `need_resolved`.

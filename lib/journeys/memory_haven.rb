@@ -200,6 +200,8 @@ module Journeys
         # leaves nothing to roll back.
         def write_isolated = write
 
+        def atomically = yield
+
         # When the haven first stored the run.
         def lodged_at = @haven.lodged_at(@journey.id)
 

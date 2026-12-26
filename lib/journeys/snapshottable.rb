@@ -23,7 +23,8 @@ module Journeys
           failed: journey_failed?, members: snapshotter.captured_members.freeze,
           version: klass.snapshot_version,
           enacted: journey_enacted.dup.freeze,
-          wait: journey_wait&.detached
+          wait: journey_wait&.detached,
+          next_leg: journey_relay.named
         )
       end
       alias snapshot journey_snapshot
@@ -49,6 +50,7 @@ module Journeys
         journey_position.restore(cursor: snap.cursor&.to_sym, log: snap.log)
         journey_restore_outcome(error: snap.error, failed: snap.failed, wait: snap.wait)
         @journey_enacted = EnactedLedger.from_data(snap.enacted)
+        journey_relay.restore(snap.next_leg)
         members = self.class.journey_upcast_snapshot_members(snap.members, from: snap.version)
         members.each do |name, data|
           instance_variable_set(:"@#{name}", journey_snapshotter.restore_member(name.to_sym, data))
