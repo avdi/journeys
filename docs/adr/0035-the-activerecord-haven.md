@@ -46,7 +46,7 @@ queries go to it, never to the journey.**
   `redact` drives `AccountPurge::RunAnonymization`, the haven's private journey, under an outfit
   derived from the ambient one, given an `ActiveRecordHaven::Redaction`, which says what each
   column becomes. Both classify what the store refuses into the `StoreError` family, through
-  `Journey::Store::Refusal`.
+  `Journeys::Store::Refusal`.
 - **Queries go to the storage.** The host application reaches its stored runs through
   `klass.journey_rows`, the rows object (`ActiveRecordHaven::Rows`) the haven's `:rows`
   capability answers for a durable class.
@@ -55,7 +55,7 @@ queries go to it, never to the journey.**
   owner-scoped lookup a show page makes is still one call.
 
 ```ruby
-Journey.havens.register "Podhost::EpisodeImport",
+Journeys.havens.register "Podhost::EpisodeImport",
   ErasingHaven.new(haven: ActiveRecordHaven.new(record: "Podhost::EpisodeImport::Record"))
 
 EpisodeImport.stored.owned_by(account_id:).order(created_at: :desc)  # rows

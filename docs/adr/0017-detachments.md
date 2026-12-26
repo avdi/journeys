@@ -34,7 +34,7 @@ stage def collect       = @pages = rejoin(@fetches).map(&:page)
   parked rejoin resumes rather than re-runs.
 - Trouble is taken **at `rejoin`, never `detach`** — the outcome is taken where it
   is taken. With `on_error: :return`, a troubled rejoin hands back a
-  `Journey::Muster(arrived:, troubled:)` whose `troubled` is made of the same
+  `Journeys::Muster(arrived:, troubled:)` whose `troubled` is made of the same
   `Trouble`s a single excursion produces, so one handler shape covers one child and a
   whole party ([ADR-0014](0014-a-childs-trouble-is-the-owners-to-interpret.md)).
 - Detachment members are **addressed through the member that holds them**

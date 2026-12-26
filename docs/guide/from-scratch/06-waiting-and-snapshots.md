@@ -17,7 +17,7 @@ instance variables.
 
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   POLL_INTERVAL = 30.seconds
   PRINT_ALLOWANCE = 2.hours
@@ -145,7 +145,7 @@ stops on the wait. The next job loads the run from its row.
 run = Fulfillment.find(id)
 run.instance_variable_get(:@print_job_id)  # => nil
 run.traverse(wait: false)
-# Journeys::Journey::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
+# Journeys::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
 ```
 
 The variable was set on an object in a process that has ended. `find` builds a
@@ -169,7 +169,7 @@ end
 ```
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment left :send_to_printer holding @print_job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_job_id`, or `snapshot print_job_id: { persist: false }` for a value a stage can build again
 ```
 
@@ -376,7 +376,7 @@ end
 ```
 
 ```
-Journeys::Journey::TestBench::ExpectationFailed:
+Journeys::TestBench::ExpectationFailed:
   continue(expect: be failed — expected `#<Fulfillment id: 1, stage: :await_print>.failed?` to be truthy, got false) was not met; at :await_print
 ```
 
@@ -440,7 +440,7 @@ at the tag.
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-06 -->
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   POLL_INTERVAL = 30.seconds
   PRINT_ALLOWANCE = 2.hours

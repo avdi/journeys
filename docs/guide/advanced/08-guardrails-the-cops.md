@@ -59,7 +59,7 @@ Journey/UndeclaredWorldRead:
 
 A cop reads one file and cannot follow an `include` into another. It takes a
 class for a journey when the class body includes `Journey` or
-`Journey::Durable`. Smallpress's journeys include `Smallpress::Journeying` or
+`Journeys::Durable`. Smallpress's journeys include `Smallpress::Journeying` or
 `Smallpress::OrderJourney`, and `JourneyModules` names those by their last
 segment. `ReadVerbs` adds the query methods of the app's providers to the
 verbs the second cop already knows (`find`, `where`, `count` and their kin).
@@ -137,7 +137,7 @@ touched:
 
   1) Fulfillment buys a label addressed to the customer, under the order's reference
      Failure/Error: run = walk(:ship, expect: :send_shipping_notice)
-     Journeys::Journey::TestBench::RetraceFailed:
+     Journeys::TestBench::RetraceFailed:
        travelog :default never reached :ship; waiting on after 45s
 ```
 
@@ -241,7 +241,7 @@ wait again while the job prints:
 ```
   2) PrintRun waits again while the job prints
      Failure/Error: continue(expect: :await_print)
-     Journeys::Journey::TestBench::ExpectationFailed:
+     Journeys::TestBench::ExpectationFailed:
        continue(expect: :await_print) was not met; failed
 ```
 
@@ -359,7 +359,7 @@ happened to read.
 the wait, `provide` for the instant.
 
 The cop reports `travel_to`, `travel` and `freeze_time` under any group or
-example tagged `type: :journey`, and `Journey.clocked`, which the bench does
+example tagged `type: :journey`, and `Journeys.clocked`, which the bench does
 not refuse at run time. `MovingHelpers:` lists an app's own wrappers round
 the Rails helpers. The app's `type: :model` and request specs use `travel`
 freely. They are not journey examples, and the process clock is theirs.
@@ -399,7 +399,7 @@ This one states an order and puts nothing in the table:
 ```
   1) Checkout charges what the order came to, whatever the table says
      Failure/Error: run = walk(:charge, given: { order_id: 7 }, expect: :confirm)
-     Journeys::Journey::TestBench::ExpectationFailed:
+     Journeys::TestBench::ExpectationFailed:
        continue(expect: :confirm) was not met; snagged at :charge
        Stand-ins asked:
          (none)
@@ -457,7 +457,7 @@ gateway is a declared companion, and `find_charge` is on its list of queries.
 
   1) Cancellation records the cancellation and tells the customer
      Failure/Error: charge_id = gateway.find_charge(order.reference)
-     Journeys::Journey::UnmetCompanion:
+     Journeys::UnmetCompanion:
        companion :gateway for Cancellation: nothing on this isolated scout answers it; register bench.companion(:gateway) { … } in JourneyTestBenchSupport.configure, or accompany(:gateway) { … }
 ```
 
@@ -713,7 +713,7 @@ The app runs as before. Its specs do not:
 
   1) LabelPurchase holds the label it bought when it has finished
      Failure/Error: need def order! = orders.find(@order_id)
-     Journeys::Journey::UnmetCompanion:
+     Journeys::UnmetCompanion:
        companion :orders for LabelPurchase: nothing on this isolated scout answers it; register bench.companion(:orders) { … } in JourneyTestBenchSupport.configure, or accompany(:orders) { … }
 ```
 
@@ -790,19 +790,19 @@ the two agree, and the gem does not promise that they do.
     need(:now) { Time.current }
 ```
 
-The cop reports `journey_concierge`, `Journey.clock` and `Journey.now` in the
+The cop reports `journey_concierge`, `Journeys.clock` and `Journeys.now` in the
 default of a need or a companion. In a stage the last two are
 `ImplicitWorld`'s.
 
 ## Journey/ProcessClockAssignmentInSpec
 
-**The code.** `Journeys::Journey.clock` is the framework's clock for the
+**The code.** `Journeys.clock` is the framework's clock for the
 whole process. An example in the `type: :model` group of `Fulfillment` wants
 a fixed time for a wake, and sets it.
 
 ```ruby
   it "books its wake 30 seconds after it parks" do
-    Journeys::Journey.clock = -> { Time.utc(2026, 3, 1, 9, 0) }
+    Journeys.clock = -> { Time.utc(2026, 3, 1, 9, 0) }
 
     launch
     perform_enqueued_jobs
@@ -828,8 +828,8 @@ over due jobs does not end.
 **The cop.**
 
 ```
-spec/journeys/fulfillment_spec.rb:388:5: C: Journey/ProcessClockAssignmentInSpec: Journeys::Journey.clock= sets the process-wide clock, which every later example in the process reads. Restore it from Journey.process_clock in an around hook or an ensure, or move a journey example's clock with elapse (ADR-0040 §6).
-    Journeys::Journey.clock = -> { Time.utc(2026, 3, 1, 9, 0) }
+spec/journeys/fulfillment_spec.rb:388:5: C: Journey/ProcessClockAssignmentInSpec: Journeys.clock= sets the process-wide clock, which every later example in the process reads. Restore it from Journeys.process_clock in an around hook or an ensure, or move a journey example's clock with elapse (ADR-0040 §6).
+    Journeys.clock = -> { Time.utc(2026, 3, 1, 9, 0) }
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ```
 
@@ -853,14 +853,14 @@ the one to move, and Rails puts it back.
 
 An example that must set the framework's clock apart from the process's
 restores it. The cop is quiet for an assignment under an `around` hook, or
-inside an `ensure`, that puts back what `Journey.process_clock` held.
+inside an `ensure`, that puts back what `Journeys.process_clock` held.
 
 ```ruby
     around do |example|
-      seeded = Journeys::Journey.process_clock
+      seeded = Journeys.process_clock
       example.run
     ensure
-      Journeys::Journey.clock = seeded
+      Journeys.clock = seeded
     end
 ```
 
@@ -902,9 +902,9 @@ Inspecting 87 files
 | `UndeclaredWorldRead` | a journey class | a query on a record class, or on a companion from a plain method |
 | `EnactmentAction` | `enact` and `transact` bodies | a state write, an emit, a loop, a rescue, a run ending, a second statement |
 | `RawNeedCall` | a journey class | a call to the `name!` of a `need def name!` |
-| `ConciergeInDefault` | need and companion defaults | `journey_concierge`, `Journey.clock`, `Journey.now` |
-| `TravelInJourneyExample` | `type: :journey` groups | `travel_to`, `travel`, `freeze_time`, `Journey.clocked` |
-| `ProcessClockAssignmentInSpec` | specs | `Journey.clock =` that nothing restores |
+| `ConciergeInDefault` | need and companion defaults | `journey_concierge`, `Journeys.clock`, `Journeys.now` |
+| `TravelInJourneyExample` | `type: :journey` groups | `travel_to`, `travel`, `freeze_time`, `Journeys.clocked` |
+| `ProcessClockAssignmentInSpec` | specs | `Journeys.clock =` that nothing restores |
 
 ## State of the app
 

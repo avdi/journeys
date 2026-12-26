@@ -31,7 +31,7 @@ modifier is usually for (journeys are disposable —
 - **Names resolve by registry, then convention**: `retries:` finds `RetriesGuide` in
   the `Journey` namespace with no registration (non-inheriting constant lookup;
   hand-rolled camelization — no Rails on the framework side of the line).
-  `Journey.guide(:name, Klass)` registers what an application adds. Engaging a guide
+  `Journeys.guide(:name, Klass)` registers what an application adds. Engaging a guide
   whose keyword the target's own `initialize` declares is an `ArgumentError` naming
   both (a collision is a message, not a silent theft; `**rest` constructors are the
   documented blind spot; escape hatch: build the child yourself, use the bare form).

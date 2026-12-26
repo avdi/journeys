@@ -73,7 +73,7 @@ cd examples/smallpress
 | `journeys` | `Journeys::Journey`, durable journeys, `Journeys::Archetype`, `Journeys::Telemetry` |
 | `journeys/active_record_haven` | a haven that keeps durable runs in ActiveRecord tables |
 | `journeys/active_job` | `Journeys::JourneyJob` and a launch strategy that drives runs from ActiveJob |
-| `journeys/test_bench` | `Journeys::Journey::TestBench`, a plain-Ruby harness |
+| `journeys/test_bench` | `Journeys::TestBench`, a plain-Ruby harness |
 | `journeys/rspec` | `type: :journey` groups, verbs and matchers over the test bench |
 | `rubocop/cop/journey/*` | the `Journey/*` cops |
 

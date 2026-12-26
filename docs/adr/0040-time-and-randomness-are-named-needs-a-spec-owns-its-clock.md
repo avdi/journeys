@@ -8,13 +8,13 @@
 a journey asks a need instead of calling `Time.current`. That left three questions
 open.
 
-1. **What goes in the default?** ADR-0038's example reads `Journey.clock.call`, and
+1. **What goes in the default?** ADR-0038's example reads `Journeys.clock.call`, and
    `AccountPurge` stamps with `need(:subscription_anonymized_at) { journey_concierge.now }`.
    Both put framework machinery inside a block whose job is to hold the code a
    non-journey implementation would have written. The concierge schedules waits
    ([ADR-0020](0020-waits.md)); it is not the domain's clock.
 2. **Where does a spec's time come from?** `TestConcierge` and `VirtualClock` start
-   at `Journey.clock.call`, the process's time. A time need answered from the
+   at `Journeys.clock.call`, the process's time. A time need answered from the
    concierge in an isolated spec therefore reads a clock the spec never set.
 3. **How do a spec's instants and a journey's wakes agree?** A spec that parks a
    journey until `t + 5.minutes`, moves time, and checks what the journey stamped
@@ -31,7 +31,7 @@ owns.**
 Sections 1–7 are the decided design, and all of it exists: `elapse`,
 `provide(:x, n) { … }`, `default_of:`/`same_as:`, the cop changes, `clock`, the fixed
 epoch, the group-level refusal of `:clock`, `provide_fresh`, `ticks` and their
-refusals, the bench's binding of `Journey.clock`, `Journey/TravelInJourneyExample`,
+refusals, the bench's binding of `Journeys.clock`, `Journey/TravelInJourneyExample`,
 and the bench's refusal of travel helpers.
 
 > **Amended 2026-10-22:** `clock: :process` is withdrawn. A journey example never
@@ -243,9 +243,9 @@ end
   the real default will find states the instant it measures from, relative to
   that row.
 
-> **Amended 2026-10-21:** the bench binds `Journey.clock` to the example's clock. The
+> **Amended 2026-10-21:** the bench binds `Journeys.clock` to the example's clock. The
 > framework's stamps (`ended_at`, `enacted_at`, a reconciliation summary's `ended_at`) read
-> `Journey.now`, and so follow `elapse`. So do the memory haven's stamps and
+> `Journeys.now`, and so follow `elapse`. So do the memory haven's stamps and
 > `wake_at`, which read the concierge's clock. A child wearing its own concierge
 > waits on its own clock, while its row stamps still follow the example's. Only
 > ActiveRecord's own `created_at`/`updated_at` read process time.
@@ -254,7 +254,7 @@ end
 
 A journey example never calls `travel_to`, `travel` or `freeze_time`, or an
 application's wrapper over them, whatever its scouts' mode. Nor does it rebind the
-framework's clock with `Journey.clocked`, which would stop `elapse` moving the
+framework's clock with `Journeys.clocked`, which would stop `elapse` moving the
 framework's stamps. It states a time need with `provide` or `provide_fresh`, and
 moves its clock with `elapse`. There is no exemption.
 
@@ -267,12 +267,12 @@ moves its clock with `elapse`. There is no exemption.
   `travel_to` it makes. The refusal reaches a group's examples, not an example that
   alone carries the type; the cop covers that one.
 
-> **Amended 2026-10-23:** no example of any type leaves `Journey.clock=` unrestored.
+> **Amended 2026-10-23:** no example of any type leaves `Journeys.clock=` unrestored.
 > The assignment sets the process-wide seed, so it reaches every later example in
 > the process, and in a journey example it is outranked by the bench's binding.
 > **`Journey/ProcessClockAssignmentInSpec`** flags it in any spec file unless an
 > enclosing group's `around` hook, or an `ensure` around it, restores it from a
-> capture of `Journey.process_clock`. `Journey/TravelInJourneyExample` stays
+> capture of `Journeys.process_clock`. `Journey/TravelInJourneyExample` stays
 > confined to journey examples, whose harm is theirs alone.
 
 ### 7. Domain specs never name the bench
@@ -289,7 +289,7 @@ the bench's own specs and support files name it freely.
   exempts Globals there. They stay forbidden everywhere else in a journey
   class, including a companion default that reads the time; a companion default
   that only hands its collaborator a clock is allowed.
-- **The test clock starts at the epoch**, not at `Journey.clock.call`, for
+- **The test clock starts at the epoch**, not at `Journeys.clock.call`, for
   `VirtualClock`, `TestConcierge` and `TestFiberConcierge`.
 - **The concierge's `now` is a scheduling clock.** Only a concierge that persists
   nothing may answer monotonic readings, such as an in-process backoff. A wake that
@@ -310,7 +310,7 @@ the bench's own specs and support files name it freely.
 > Declaring a generator companion is not reported, and is not the pattern. A seed is
 > a draw too, named for what it seeds, as §1's `:shuffle_seed` is.
 
-> **Amended 2026-10-21:** the framework stamps through one seam. `Journey.now` is
-> `Journey.clock.call`, and every stamp the framework writes reads it.
-> `Journey.clocked` layers a clock over the process-wide one for a block,
+> **Amended 2026-10-21:** the framework stamps through one seam. `Journeys.now` is
+> `Journeys.clock.call`, and every stamp the framework writes reads it.
+> `Journeys.clocked` layers a clock over the process-wide one for a block,
 > fiber-locally, which is how a spec binds its own.

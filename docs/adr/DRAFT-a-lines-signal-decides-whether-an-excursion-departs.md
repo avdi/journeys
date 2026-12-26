@@ -105,7 +105,7 @@ none of which this document resolves:
   naming a slot for what it holds) win over a name that states the relation more
   directly, at the cost of adding a term whose only job is to be a `Hash`?
 - Do individual line/breaker/etc. declarations belong on the outfit (state) or on
-  a class-level registry (terms), the way `Journey.guide` and `Wake.register`
+  a class-level registry (terms), the way `Journeys.guide` and `Wake.register`
   register classes rather than instances?
 - What should a parked concurrency-limit wait offer a job-backed concierge, given
   that no `wake_at` exists until some other occupant arrives — a poll cadence, as

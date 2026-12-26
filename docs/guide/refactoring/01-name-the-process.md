@@ -138,7 +138,7 @@ instance.
 
 ```ruby
 run.traverse
-# Journeys::Journey::StageError: journey already finished (Fulfillment)
+# Journeys::StageError: journey already finished (Fulfillment)
 ```
 
 ```mermaid
@@ -180,7 +180,7 @@ quiet `false`:
 
 ```ruby
 run.past?(:ship)
-# Journeys::Journey::StageError: unknown stage :ship for Fulfillment
+# Journeys::StageError: unknown stage :ship for Fulfillment
 ```
 
 A run also answers questions about its outcome.

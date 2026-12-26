@@ -122,7 +122,7 @@ Its itinerary is `embark`, `submit`, `await_print`, `arrive`.
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-08 -->
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   field :order_id, required: true
 
@@ -437,7 +437,7 @@ the table. A diagnostic named `unheld_waiting_child` sees a parent wait behind
 a child that no member holds, and on the bench a diagnostic fails the example:
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment waits at :print behind a PrintRun that no snapshot member holds, so a reload of this run starts a fresh PrintRun from its first stage. Declare `snapshot child: PrintRun` and drive `excurse(@child ||= PrintRun.new(...))`
 ```
 
@@ -445,7 +445,7 @@ A running app can report the same thing as a warning. The diagnostic belongs
 to the `:development` posture, which a host puts on once at boot:
 
 ```ruby
-Journeys::Journey.default_diagnostics = :development
+Journeys.default_diagnostics = :development
 ```
 
 Smallpress does not set a posture.

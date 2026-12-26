@@ -30,7 +30,7 @@ consequences are the owner's explicit choice.
 - Two strategies ship. **`:propagate`** (default): an unhandled snag snags the
   owner, an unhandled failure fails it. **`:return`**: trouble comes back as a value —
   `Journey::Trouble(child:, reason:, failed:, snagged:)` for one child,
-  `Journey::Muster(arrived:, troubled:)` for a rejoin, its `troubled` made of
+  `Journeys::Muster(arrived:, troubled:)` for a rejoin, its `troubled` made of
   Troubles — so a stage body reads good and bad paths in one `case … in`. A clean
   call returns what it always returned; a Muster appears only when there is trouble
   to describe.

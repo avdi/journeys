@@ -120,7 +120,7 @@ them.
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-07 -->
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   field :order_id, required: true
 
@@ -281,7 +281,7 @@ The bench refuses the form. Its examples run under the diagnostic
 excursion leaves it waiting.
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment waits at :print behind a PrintRun that no snapshot member holds, so a reload of this run starts a fresh PrintRun from its first stage. Declare `snapshot child: PrintRun` and drive `excurse(@child ||= PrintRun.new(...))`
 ```
 

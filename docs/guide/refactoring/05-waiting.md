@@ -198,7 +198,7 @@ A name now has one default. A stage that keeps its own block beside the
 declaration is refused on the bench:
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment resolved :order from a block in its stage body, shadowing the declaration its own class carries — one name, one default
 ```
 
@@ -245,7 +245,7 @@ found.instance_variable_get(:@print_job_id)
 
 # 31 seconds pass
 found.traverse(wait: false)
-# Journeys::Journey::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
+# Journeys::UnaddressableNeed: Need.coerce: an instance may not be nil; omit it for the bare name
 ```
 
 `find` builds a new object from the row. The row has the run's fields and the
@@ -265,7 +265,7 @@ end
 ```
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment left :send_to_printer holding @print_job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_job_id`, or `snapshot print_job_id: { persist: false }` for a value a stage can build again
 ```
 
@@ -578,7 +578,7 @@ With the four changes in place, the class is this.
 <!-- snippet: examples/smallpress/app/journeys/fulfillment.rb @ refactor-05 -->
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   POLL_INTERVAL = 30.seconds
   PRINT_ALLOWANCE = 2.hours
@@ -1140,7 +1140,7 @@ With it deleted, `await_print` asks for the status of job `nil`:
 ```
 112 examples, 33 failures
 
-Journeys::Journey::UnaddressableNeed:
+Journeys::UnaddressableNeed:
   Need.coerce: an instance may not be nil; omit it for the bare name
 
 provision_unread :print_job_id — nothing ever read it

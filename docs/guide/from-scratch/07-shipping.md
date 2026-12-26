@@ -167,7 +167,7 @@ A handover whose payload does not fit is refused before the action runs, on
 the bench as in production:
 
 ```
-Journeys::Journey::StageError:
+Journeys::StageError:
   enact :record_shipment for Fulfillment: payload :shipped_at is String, which Time does not admit
 ```
 
@@ -194,7 +194,7 @@ names. It cannot have one: an `enact def send_shipping_notice!` beside a stage
 of that name is refused when the class loads.
 
 ```
-Journeys::Journey::StageError:
+Journeys::StageError:
   send_shipping_notice already defined on Fulfillment; enact refuses to clobber it
 ```
 
@@ -220,7 +220,7 @@ itinerary. `guaranteed:` is the subject of the next section.
 The notice is the last thing the process does, and nothing after it would
 show that it was missing. `guaranteed: true` says that a run must not finish
 without this effect. A run that reaches the end of its itinerary without
-having handed it over raises `Journeys::Journey::UnfulfilledEnactment`. A
+having handed it over raises `Journeys::UnfulfilledEnactment`. A
 later edit that makes the notice conditional, or removes the stage and forgets
 the declaration, fails every spec that walks the journey to its end.
 

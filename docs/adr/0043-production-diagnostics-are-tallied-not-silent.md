@@ -82,7 +82,7 @@ token bucket.
 - **A time window or token bucket needs a clock,** and a clock in the machinery is a
   clock a spec has to own ([ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)).
   Counting needs none, so ADR-0040 asks nothing of this design. If a time window is
-  ever added, it reads `Journey.clock` and its specs move time with `elapse`.
+  ever added, it reads `Journeys.clock` and its specs move time with `elapse`.
 - **Decades grow logarithmically.** A defect that never gets fixed still costs the log
   one line per tenfold growth, and the count in that line is a usable signal of how
   hot the path is.

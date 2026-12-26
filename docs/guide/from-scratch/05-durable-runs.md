@@ -36,13 +36,13 @@ class Fulfillment
   end
 ```
 
-A durable journey includes `Journeys::Journey::Durable`, which includes
+A durable journey includes `Journeys::Durable`, which includes
 `Journeys::Journey` and adds storage. With that one line changed, the class
 cannot be built:
 
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   fail_on PaymentGateway::CardDeclined, reason: :card_declined
 
@@ -67,7 +67,7 @@ The name for such an input is a field.
 <!-- snippet: examples/smallpress-greenfield/app/journeys/fulfillment.rb @ scratch-05 -->
 ```ruby
 class Fulfillment
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   field :order_id, required: true
 
@@ -167,7 +167,7 @@ The app queries it like any model. The module adds three scopes:
 
 The first time a `Fulfillment` is built or found, the gem compares the
 journey's fields with the table's columns and raises
-`Journeys::Journey::ConfigurationError` if a column is missing.
+`Journeys::ConfigurationError` if a column is missing.
 
 ```mermaid
 classDiagram
@@ -213,8 +213,8 @@ for `Fulfillment` and says how a launched run gets driven.
 require "journeys/active_record_haven"
 require "journeys/active_job"
 
-Journeys::Journey.havens.register "Fulfillment", Journeys::ActiveRecordHaven.new(record: "Fulfillment::Record")
-Journeys::Journey.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
+Journeys.havens.register "Fulfillment", Journeys::ActiveRecordHaven.new(record: "Fulfillment::Record")
+Journeys.default_launch_strategy = Journeys::ActiveJobLaunchStrategy.new
 
 Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
 ```
@@ -240,7 +240,7 @@ it names `StandardError`.
 
 `launch` writes the run's row, then hands the run to the launch strategy, which
 enqueues the job. No stage runs in the request. `launch` raises
-`Journeys::Journey::LaunchRefused` if the job cannot be enqueued.
+`Journeys::LaunchRefused` if the job cannot be enqueued.
 
 `launch` does not return the run. Code that needs the run's id keeps the run in
 a variable, or writes `Fulfillment.new(order_id:).tap(&:launch)`.
@@ -286,12 +286,12 @@ def perform(journey_class_name, journey_id)
   return if journey.over?
 
   journey.traverse(wait: false)
-  last = journey.journey_last
+  last = journey.journey_last_leg
   last.equal?(journey) ? settle(last) : hand_on(last)
 end
 ```
 
-`journey_last` is the run itself unless the run handed its work on to a
+`journey_last_leg` is the run itself unless the run handed its work on to a
 successor, which the advanced part covers. For every run in this part the job
 calls `settle`.
 
@@ -592,8 +592,8 @@ memory, so those examples write nothing to `fulfillments`. `crash_in` and
 ```ruby
 RSpec.configure do |config|
   config.around(type: :journey) do |example|
-    in_memory = Journeys::Journey.havens.with(described_class.name => Journeys::Journey::MemoryHaven.new)
-    Journeys::Journey.with_havens(in_memory) { example.run }
+    in_memory = Journeys.havens.with(described_class.name => Journeys::MemoryHaven.new)
+    Journeys.with_havens(in_memory) { example.run }
   end
 end
 ```

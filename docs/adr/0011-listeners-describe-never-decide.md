@@ -66,7 +66,7 @@ payload was keyed on, never a payload value),
   committed that the row denies — which is the same lie in the other direction. The
   store failure is counted where a store failure is answered: `JourneyJob`'s retry
   path, as `journey.retries_exhausted` once the retries run out.
-- **What a quarantine may swallow is one list**, `Journey::Quarantinable`, asked by
+- **What a quarantine may swallow is one list**, `Journeys::Quarantinable`, asked by
   both halves of it — the wrapper and the report. The question it settles is *was this
   process asked to stop*: a signal, a `SystemExit`, a worker's shutdown where its
   adapter raises one, and the timeout a host raises out of `Exception` directly
@@ -80,7 +80,7 @@ payload was keyed on, never a payload value),
 What a quarantine reports *around* the failure is names, never objects: `journey:`
 is the journey's own `journey_reference` — carrying the same join key its telemetry
 events do, so an incident and that run's event trail can be joined — and
-`listener:` its `Journey.listener_reference`, because a run in flight holds episode in
+`listener:` its `Journeys.listener_reference`, because a run in flight holds episode in
 plain ivars and a listener may hold a store that holds the run. The payload never
 goes. The exception itself does go, because a tracker without one has no backtrace
 and no grouping — and its message is prose this framework did not write, from code that

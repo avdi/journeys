@@ -237,7 +237,7 @@ not fit is refused before the action runs, on the bench as in production. The
 example above now fails:
 
 ```
-Journeys::Journey::StageError:
+Journeys::StageError:
   enact :record_shipment for Fulfillment: payload :shipped_at is String, which Time does not admit
 ```
 
@@ -283,7 +283,7 @@ A run that reaches the end of its itinerary without having handed the effect
 over raises, and `arrive` is not defined:
 
 ```
-Journeys::Journey::UnfulfilledEnactment:
+Journeys::UnfulfilledEnactment:
   Fulfillment finished without enacting :send_shipping_notice, which its declaration guarantees
 ```
 
@@ -305,7 +305,7 @@ the same name whose body is the handover. Written like this it is refused
 when the stage runs:
 
 ```
-Journeys::Journey::StageError:
+Journeys::StageError:
   enact :send_shipping_notice for Fulfillment: payload is missing required keyword(s) [:order_id]
 ```
 

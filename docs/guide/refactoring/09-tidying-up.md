@@ -15,7 +15,7 @@ repeat some declarations.
 <!-- snippet: examples/smallpress/app/journeys/cancellation.rb @ refactor-08 -->
 ```ruby
 class Cancellation
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   field :order_id, required: true
 
@@ -71,7 +71,7 @@ module Smallpress::OrderJourney
   extend ActiveSupport::Concern
 
   included do
-    include Journeys::Journey::Durable
+    include Journeys::Durable
     include Smallpress::Journeying
 
     field :order_id, required: true
@@ -112,7 +112,7 @@ them, as the charter below makes each one say.
 ```mermaid
 classDiagram
     class Journeys_Journey["Journeys::Journey"]
-    class Journeys_Durable["Journeys::Journey::Durable"]
+    class Journeys_Durable["Journeys::Durable"]
     class Journeying["Smallpress::Journeying"] {
         need now
         companion orders
@@ -275,12 +275,12 @@ it is asked, in every kind of spec and in production. With the line above in
 `confirm`, 60 of the 160 examples fail:
 
 ```
-Journeys::Journey::UndeclaredNeed:
+Journeys::UndeclaredNeed:
   Fulfillment resolved need :packing_slip, which its charter does not declare
 ```
 
 **Enactments.** The same for an effect handed over under a name that no
-`enact` or `transact` declares: `Journeys::Journey::UndeclaredEnactment`.
+`enact` or `transact` declares: `Journeys::UndeclaredEnactment`.
 
 **Companions.** A chartered journey must say what it uses of each companion.
 The companion lists the methods the journey calls on it, by kind.
@@ -314,7 +314,7 @@ is in place. A need block in `Fulfillment` that called
 `carrier.simulate_rate_limit` fails the `passthrough :label` examples:
 
 ```
-Journeys::Journey::UndeclaredCompanionUse:
+Journeys::UndeclaredCompanionUse:
   companion :carrier: :simulate_rate_limit is in none of its queries:/commands:/transactions: lists; file it under the kind of thing it does, or give the companion a named method that does the one thing wanted (ADR-0044)
 ```
 

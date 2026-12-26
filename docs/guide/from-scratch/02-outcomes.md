@@ -109,7 +109,7 @@ run.over?      # => true
 run.error      # => :card_declined
 run.finished?  # => false
 run.traverse
-# Journeys::Journey::StageError: journey already failed (Fulfillment)
+# Journeys::StageError: journey already failed (Fulfillment)
 ```
 
 A failed run holds its reason in `error`. The reason is the symbol the stage
@@ -175,7 +175,7 @@ module, or anything that answers `===`.
 
 `traverse!` is `traverse` followed by a raise of the run's error, so it raises
 on a snag and on a failure. For a snag it raises the exception the stage
-raised. For a failure it raises `Journeys::Journey::JourneyError`, which names
+raised. For a failure it raises `Journeys::JourneyError`, which names
 the reason. `traverse` raises on neither; the caller reads the predicates.
 
 | Predicate | Declined card | Timeout | Charged |
@@ -223,7 +223,7 @@ it; chapter 9 uses it to cancel an order.
     it "cannot be driven again" do
       run = Fulfillment.new(order).traverse
 
-      expect { run.traverse }.to raise_error(Journeys::Journey::StageError, /already failed/)
+      expect { run.traverse }.to raise_error(Journeys::StageError, /already failed/)
     end
     # ...
   end

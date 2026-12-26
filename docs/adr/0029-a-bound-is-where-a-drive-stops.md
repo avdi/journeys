@@ -4,7 +4,7 @@
 
 ## Context
 
-`Journey::TestBench::Walk#call` — a listener — used to enforce a bare stage-name
+`Journeys::TestBench::Walk#call` — a listener — used to enforce a bare stage-name
 retrace target directly: it threw `:retrace_arrived` on `:stage_committed` once
 `journey.cursor` reached the target. That single throw did two separable jobs: it
 stopped the drive (unwound out of `InlineConveyance`'s stepping loop, out of

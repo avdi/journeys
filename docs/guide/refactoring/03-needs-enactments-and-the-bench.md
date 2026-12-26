@@ -163,7 +163,7 @@ The seam is the name, and not the constant `Order`. Put the bare
 bench refuses the example, because nothing read what it provided:
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   provision_unread :order — nothing ever read it
 ```
 
@@ -207,7 +207,7 @@ On the bench a companion is only what the spec supplies. The example of the
 last section, unchanged, now stops at `gateway.charge`:
 
 ```
-Journeys::Journey::UnmetCompanion:
+Journeys::UnmetCompanion:
   companion :gateway for Fulfillment: nothing on this isolated scout answers it; register bench.companion(:gateway) { … } in JourneyTestBenchSupport.configure, or accompany(:gateway) { … }
 ```
 
@@ -472,7 +472,7 @@ anything on it.
 Against the stage above, the bench refuses the example:
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def charge_card!` or `transact def charge_card!`
 ```
 
@@ -513,7 +513,7 @@ The declaration moves one check earlier. A type that no receipt may have,
 written inline, is refused when the stage first runs:
 
 ```
-Journeys::Journey::StageError:
+Journeys::StageError:
   transact :charge_card for Fulfillment: transact :charge_card: as: String is no answer type. An answer is the receipt of an attempt, so it is small: answer an Integer, a Symbol, or a Data report of Integers and flags (ADR-0041)
 ```
 
@@ -538,7 +538,7 @@ A `transact` that is asked and not provided fails the example. Without the
 `provide charge_card:` line:
 
 ```
-Journeys::Journey::UnmetNeed:
+Journeys::UnmetNeed:
   unprovided transact :charge_card for Fulfillment — provide its answer, or pass it through
 ```
 

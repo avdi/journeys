@@ -52,7 +52,7 @@ than relocating lines:
 
 What stays a mixin: the class-side DSL host (macros must run in the declaring class's
 context), and the methods a host answers for (`#snapshot`, the listener list, the
-traversal surface). A mixin may still move to its own file — `Journey::ClassMethods`
+traversal surface). A mixin may still move to its own file — `Journeys::ClassMethods`
 lives in one — because that is where a reader looks for it, not a decomposition
 device.
 

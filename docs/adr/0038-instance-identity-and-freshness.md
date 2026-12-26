@@ -31,7 +31,7 @@ generalizes. A counter of asks shifts when a resumed loop skips what it already
 settled, so "instance 3" names a different thing after a resume.
 
 Time and randomness are the asks where every answer *should* differ. They are read
-about 22 ways in journey code (`Time.current`, `Journey.clock`, an injected `clock:`)
+about 22 ways in journey code (`Time.current`, `Journeys.clock`, an injected `clock:`)
 and none of them is a seam.
 
 ## Decision
@@ -126,7 +126,7 @@ position *in*, which keeps ADR-0012 and ADR-0018's reasoning intact.
 ### Fresh needs: every ask is a new question
 
 ```ruby
-need(:now, fresh: true) { Journey.clock.call }
+need(:now, fresh: true) { Journeys.clock.call }
 
 stamp_record(record:, at: need_fresh(:now))      # now[<minted>]
 need(:now)                                       # raises: :now is declared fresh
@@ -134,7 +134,7 @@ need_fresh(:item_count)                          # raises: :item_count is not de
 need_fresh(:roll) { rand(1..6) }                 # inline form, for an undeclared need
 ```
 
-> **Amended 2026-10-20:** replaces the `:now` default above. A default holds plain code, `need(:now, fresh: true) { Time.current }`, never `Journey.clock`. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md).
+> **Amended 2026-10-20:** replaces the `:now` default above. A default holds plain code, `need(:now, fresh: true) { Time.current }`, never `Journeys.clock`. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md).
 
 > **Amended 2026-10-21:** a stamp is a named need, not fresh, asked by the stage that writes it: `need(:time_submitted_at, as: Time, default_of: :now)`. A fresh ask is for a question one attempt asks more than once, such as a poll. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) §1.
 
@@ -224,7 +224,7 @@ address, so a per-instance provision can shadow a name-level one.
   not a closure counter, and "Bob's cover image was not asked about again after the snag"
   is `have_needed(:summary, bobs_id).once`.
 - **Time and randomness become seams.** A cop forbids `Time.current`, `Time.now` and
-  `Journey.clock` inside journey classes, and constructor-injected clocks become
+  `Journeys.clock` inside journey classes, and constructor-injected clocks become
   `need_fresh(:now)`.
 
   > **Amended 2026-10-20:** the cop is to exempt `Time` and randomness inside the block where a need's default is written, and forbid them elsewhere in a journey class. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md).
@@ -255,7 +255,7 @@ address, so a per-instance provision can shadow a name-level one.
     > `transact` is the once-per-lifetime ask, for an effect whose answer is small
     > enough to record and never episode-derived. See
     > [ADR-0041](0041-enactments-are-one-way.md).
-  - *An optional framework `Journey::StandardNeeds` module*, for applications that
+  - *An optional framework `Journeys::StandardNeeds` module*, for applications that
     would rather include `:now` and `:random` than declare them.
 
     > **Amended 2026-10-21:** settled against. The framework ships no names ([ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) §2).

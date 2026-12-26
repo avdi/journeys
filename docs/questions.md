@@ -270,7 +270,7 @@ mean exactly one thing: the ladder's last rung, the recording null `TestBench::S
 
 ### Should a retrace target live at the outfit level instead of a listener's throw?
 
-**Today.** A bare stage-name retrace target is enforced by `Journey::TestBench::Walk#call`,
+**Today.** A bare stage-name retrace target is enforced by `Journeys::TestBench::Walk#call`,
 a listener that throws `:retrace_arrived` when `journey.cursor` reaches it. Reaching
 that target from inside a bounded `traverse(to:/through:)` needed two fixes this
 session, now described in [ADR-0029](adr/0029-a-bound-is-where-a-drive-stops.md):
@@ -321,7 +321,7 @@ and stops at the first bound that holds, validated in exactly one place. See
 
 ### Should the atlas follow inheritance?
 
-**Today.** `Journey.atlas << base` runs from `self.included(base)`, so a class reaches
+**Today.** `Journeys.atlas << base` runs from `self.included(base)`, so a class reaches
 the atlas the moment it takes the DSL. A subclass inherits the DSL without including it
 again, and never registers. The sweep charts what the atlas holds, so it charts the
 parent and never the child.
@@ -367,7 +367,7 @@ shape above proposed: the register stays simple and the accounting never walks a
 ancestry, because the author's own declaration is what tells the sweep which class in a
 family answers for its logic.
 
-### Should the framework ship `:now` and `:random` as a `Journey::StandardNeeds` module?
+### Should the framework ship `:now` and `:random` as a `Journeys::StandardNeeds` module?
 
 **Today.** An application declares its own clock need; a draw is named where it is made, so there is no shared `:random` to ship ([ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)'s amended Consequences).
 

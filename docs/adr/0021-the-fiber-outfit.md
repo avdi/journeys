@@ -12,7 +12,7 @@ into stage bodies, and without anything observable ever living inside a fiber.
 
 ## Decision
 
-**`Journey.fiber_outfit` derives an outfit whose drives run as fibers of one reactor
+**`Journeys.fiber_outfit` derives an outfit whose drives run as fibers of one reactor
 concierge — a pair handed out together** (the conveyance reads the desk off the
 outfit and refuses to drive without one).
 

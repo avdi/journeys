@@ -210,7 +210,7 @@ used in the next, so the run has to hold it.
 in a spec, a console or a job:
 
 ```
-Journeys::Journey::ConfigurationError: Fulfillment in Fulfillment::Record: declared with no column: parcel_weight_grams
+Journeys::ConfigurationError: Fulfillment in Fulfillment::Record: declared with no column: parcel_weight_grams
 ```
 
 **Why.** A member with no column would be held for as long as the process
@@ -444,7 +444,7 @@ are tried:
   1) Runs stored by earlier code with a fulfillment stored on ship ships
      Failure/Error: def wake(run) = Journeys::JourneyJob.perform_now("Fulfillment", run.id)
 
-     Journeys::Journey::StageError:
+     Journeys::StageError:
        unknown stage :ship for Fulfillment
 
   2) Runs stored by earlier code with a fulfillment that shipped knows that it shipped
@@ -631,7 +631,7 @@ reported at the third outage, when `print` commits with it:
   2) Fulfillment printing snags twice while the first vendor is down, then turns to the second
      Failure/Error: continue(expect: :print)
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        Fulfillment left :print holding @print_outages, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_outages`, or `snapshot print_outages: { persist: false }` for a value a stage can build again
 ```
 
@@ -750,8 +750,8 @@ hold.
   1) Runs stored by earlier code with a fulfillment stored at the printer, before the parcel was checked is weighed on its way to shipping
      Failure/Error: Fulfillment::Record.create!(order_id: order.id, enacted: "{}", snapshot_schema_version: 1, **columns).then { |row| Fulfillment.find(row.id) }
 
-     Journeys::Journey::FaultyRecordError:
-       Fulfillment 1 could not be restored: Journeys::Journey::SnapshotVersionMismatch
+     Journeys::FaultyRecordError:
+       Fulfillment 1 could not be restored: Journeys::SnapshotVersionMismatch
 ```
 
 The cause it wraps reads:

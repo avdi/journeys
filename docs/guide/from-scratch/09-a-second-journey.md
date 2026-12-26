@@ -30,7 +30,7 @@ a ledger and a job.
 <!-- snippet: examples/smallpress-greenfield/app/journeys/cancellation.rb @ scratch-09 -->
 ```ruby
 class Cancellation
-  include Journeys::Journey::Durable
+  include Journeys::Durable
 
   field :order_id, required: true
 
@@ -143,8 +143,8 @@ end
 
 <!-- snippet: examples/smallpress-greenfield/config/initializers/journeys.rb @ scratch-09 -->
 ```ruby
-Journeys::Journey.havens.register "Fulfillment", Journeys::ActiveRecordHaven.new(record: "Fulfillment::Record")
-Journeys::Journey.havens.register "Cancellation", Journeys::ActiveRecordHaven.new(record: "Cancellation::Record")
+Journeys.havens.register "Fulfillment", Journeys::ActiveRecordHaven.new(record: "Fulfillment::Record")
+Journeys.havens.register "Cancellation", Journeys::ActiveRecordHaven.new(record: "Cancellation::Record")
 ```
 
 `JourneyJob` drives it, with the retry rule of chapter 5. The job takes the
@@ -219,7 +219,7 @@ moved the fulfillment after `for_order` read it, `abandon!` is refused.
     stale = Fulfillment.for_order(order)
     Fulfillment.for_order(order).abandon!(:cancelled)
 
-    expect { stale.abandon!(:cancelled) }.to raise_error(Journeys::Journey::StaleStoreError)
+    expect { stale.abandon!(:cancelled) }.to raise_error(Journeys::StaleStoreError)
   end
 ```
 
@@ -565,8 +565,8 @@ journey over the app's registry. The other journey is found in its table.
 ```ruby
 RSpec.configure do |config|
   config.around(type: :journey) do |example|
-    in_memory = Journeys::Journey.havens.with(described_class.name => Journeys::Journey::MemoryHaven.new)
-    Journeys::Journey.with_havens(in_memory) { example.run }
+    in_memory = Journeys.havens.with(described_class.name => Journeys::MemoryHaven.new)
+    Journeys.with_havens(in_memory) { example.run }
   end
 end
 ```

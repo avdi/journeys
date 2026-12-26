@@ -27,7 +27,7 @@ snapshot_upcast(from: 1, to: 2) {|members| members.merge(thing: normalize(member
 - Dispatch, through one chokepoint shared by the in-memory restore path and the
   haven's own: equal → restore unchanged; bridgeable gap → run the chain; missing
   step, or a stored version newer than the class's own → raise
-  `Journey::SnapshotVersionMismatch` (a `StageError`) **before any ivar is touched**.
+  `Journeys::SnapshotVersionMismatch` (a `StageError`) **before any ivar is touched**.
   A version mismatch the haven meets on restore is classified as that row's own
   fault (`FaultyRecordError`), the same as any other restore fault.
 - Durable journeys stamp a `snapshot_schema_version` column (default 1, not null)

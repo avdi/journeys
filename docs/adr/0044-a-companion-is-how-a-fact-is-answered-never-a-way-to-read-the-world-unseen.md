@@ -92,7 +92,7 @@ a declaration of its own kind. In the test bench a companion that names any meth
 is held to its lists at the first hop: a method in none of them raises, a `queries:`
 method raises outside a need default, and a `commands:`/`transactions:` method
 raises outside an `enact`/`transact` action. The bodies of those blocks are holes
-where chaining is free, marked by a fiber-local `Journey::Hole` (`:query` inside a
+where chaining is free, marked by a fiber-local `Journeys::Hole` (`:query` inside a
 need default, `:command` inside an action). Production never wraps a companion, and
 nothing here is a trust boundary. `charter :companions` makes the declaration
 mandatory per journey, and a bare `charter` covers it along with enactments and needs. The [needs chapter](../guide/from-scratch/03-needs-companions-and-the-bench.md) states it to authors.

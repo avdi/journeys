@@ -87,8 +87,8 @@ watched:
 
 ```ruby
 run = Fulfillment.for_order(Order.last)
-watched = Journeys::Journey.default_outfit.with(diagnostics: :development)
-Journeys::Journey.outfitted(watched) { run.traverse(wait: false) }
+watched = Journeys.default_outfit.with(diagnostics: :development)
+Journeys.outfitted(watched) { run.traverse(wait: false) }
 ```
 
 ```
@@ -150,7 +150,7 @@ app wears one from boot.
 
 <!-- snippet: examples/smallpress/config/initializers/journeys.rb @ advanced-09 -->
 ```ruby
-Journeys::Journey.default_diagnostics = Rails.env.production? ? :guarded : :development
+Journeys.default_diagnostics = Rails.env.production? ? :guarded : :development
 ```
 
 `default_diagnostics=` names the posture of the process's default outfit.
@@ -172,7 +172,7 @@ it to the log.
 <!-- snippet: examples/smallpress/config/initializers/journeys.rb @ advanced-09 -->
 ```ruby
 Rails.application.config.after_initialize do
-  Journeys::Journey::Diagnostics.report = ->(finding) { Rails.logger.warn(finding.to_s) }
+  Journeys::Diagnostics.report = ->(finding) { Rails.logger.warn(finding.to_s) }
 ```
 
 A spec drives a journey that asks one need twice, which is the mistake of a
@@ -268,7 +268,7 @@ An order placed in development ships. The specs do not pass:
 
   1) LabelPurchase buys a label addressed to the customer, under the order's reference
      Failure/Error: run = walk(:buy, expect: :arrive)
-     Journeys::Journey::TestBench::ExpectationFailed:
+     Journeys::TestBench::ExpectationFailed:
        continue(expect: :arrive) was not met; snagged at :buy
 ```
 
@@ -290,7 +290,7 @@ In the specs, in the one example that lets the action through:
   1) LabelPurchase passthrough :buy_label buys one label from the carrier
      Failure/Error: buy_label(order_id: @order_id, to: order.customer.shipping_address, weight_grams: order.weight_grams, idempotency_key: order.reference)
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        effect_wrote_state: LabelPurchase's buy_label wrote label — a result the journey reads is a need, or a transact if repeating the effect would be harmful
 ```
 
@@ -351,7 +351,7 @@ In the specs, nine of the eleven examples fail with it:
   1) LabelPurchase buys a label addressed to the customer, under the order's reference
      Failure/Error: @label = need(:bought_label, order.reference)
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        LabelPurchase asked bought_label[<a String of 9 characters>] twice in one attempt at :buy — name each ask need(:bought_label, id), assign the first answer to a local, or declare it fresh: true for a read that must be live every time
 ```
 
@@ -418,7 +418,7 @@ stage is never run:
   1) PrintRun waits 30 seconds before it asks the vendor
      Failure/Error: wait for: need(:poll_interval) { 1.minute }
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        PrintRun resolved :poll_interval from a block in its stage body, shadowing the declaration its own class carries — one name, one default
 ```
 
@@ -460,7 +460,7 @@ wake:
 ```
 $ bin/rails runner wake.rb
 wake 1: waiting at print
-lib/journeys/errors.rb:393:in 'Journeys::Journey::UnaddressableNeed.translate': Need.coerce: an instance may not be nil; omit it for the bare name (Journeys::Journey::UnaddressableNeed)
+lib/journeys/errors.rb:393:in 'Journeys::UnaddressableNeed.translate': Need.coerce: an instance may not be nil; omit it for the bare name (Journeys::UnaddressableNeed)
 ```
 
 The print run of the second wake was restored from the column
@@ -484,7 +484,7 @@ In the specs, under the bench's own posture:
   1) PrintRun fails when printing takes more than two hours
      Failure/Error: traverse to: :await_print
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        PrintRun left :submit holding @job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :job_id`, or `snapshot job_id: { persist: false }` for a value a stage can build again
 ```
 
@@ -541,7 +541,7 @@ in development ships.
   1) PrintRun submits one title to the print vendor, under the line item's reference
      Failure/Error: traverse to: :submit
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        PrintRun left :embark holding @report_to, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :report_to`, or `snapshot report_to: { persist: false }` for a value a stage can build again
 ```
 
@@ -642,7 +642,7 @@ every order takes costs the log a handful of lines.
 
 ```
 $ ruby reminder.rb strict
-lib/journeys/diagnostics.rb:116:in 'Journeys::Journey::Diagnostics.complain': Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def send_reminder!` or `transact def send_reminder!` (Journeys::Journey::Diagnostics::Complaint)
+lib/journeys/diagnostics.rb:116:in 'Journeys::Diagnostics.complain': Reminder handed over :send_reminder, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def send_reminder!` or `transact def send_reminder!` (Journeys::Diagnostics::Complaint)
 ```
 
 A `Complaint` is a `StageError`: one of the errors that mean the machinery
@@ -705,7 +705,7 @@ drives the journey on:
   1) PrintRun parks between one question and the next
      Failure/Error: run = traverse
 
-     Journeys::Journey::StepCapExceeded:
+     Journeys::StepCapExceeded:
        PrintRun exceeded 100 stage attempts; last stages: await_print → await_print → await_print → await_print → await_print → await_print → await_print → await_print → await_print → await_print → await_print → await_print
 ```
 
@@ -734,7 +734,7 @@ The cap is 100. An example changes it for itself with `step_cap`:
 ```
 
 ```
-     Journeys::Journey::StepCapExceeded:
+     Journeys::StepCapExceeded:
        PrintRun exceeded 5 stage attempts; last stages: embark → submit → await_print → await_print → await_print
 ```
 
@@ -765,7 +765,7 @@ each process that loads it gives it another time.
   1) PrintRun retraces :default to its end
      Failure/Error: traverse to: :submit
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        PrintRun does not round-trip through its own snapshot at :submit — capture, restore, and re-capture should agree. The usual cause is a member's capture:/restore: pair that are not true inverses of each other:
        captured: {cursor: :submit, log: ["embark"], error: nil, failed: false, members: {line_item_id: 1, vendor: "staple-and-fold", job_id: nil, requested_at: nil}, version: 1, enacted: {}, wait: nil}
        restored: {cursor: :submit, log: ["embark"], error: nil, failed: false, members: {line_item_id: 1, vendor: "staple-and-fold", job_id: nil, requested_at: "2026-12-25T22:46:15Z"}, version: 1, enacted: {}, wait: nil}
@@ -812,7 +812,7 @@ meets one:
 
 ```
   1) PrintRun parks between one question and the next
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        provision_unread print_status[<a String of 6 characters>] — nothing ever read it
 ```
 

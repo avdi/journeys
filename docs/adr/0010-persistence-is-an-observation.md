@@ -19,7 +19,7 @@ save site drift outside outcome application — which shipped, once, as an after
 **All persistence mapping is from snapshots, and the wiring is a listener.**
 
 - `include Podhost::ActiveRecordJourney` is **sugar over observation**: all it
-  contributes is a `Journey::PersistenceListener` watching its own journey, plus AR
+  contributes is a `Journeys::PersistenceListener` watching its own journey, plus AR
   ergonomics — identity, finders, `launch`, the `after_find` load path. The machinery
   holds no persistence knowledge.
 - The listener subscribes to the **outcome events**, which is what places the write
@@ -30,7 +30,7 @@ save site drift outside outcome application — which shipped, once, as an after
   observer, so a boundary is durable before anyone is told about it, and keeping the
   failure semantics observation gave up — a refused write is a `StoreError` for
   whoever owns retries, not a counted incident.
-- Every write rides `#snapshot` through a **store** (`Journey::Store::ActiveRecord`)
+- Every write rides `#snapshot` through a **store** (`Journeys::Store::ActiveRecord`)
   mapping registers onto ordinary columns — `log` (JSON), `cursor` → `stage`,
   `error` → `error_message`, `failed`, `enacted` — and each declared member with a
   same-named column as JSON. Projection stays columnar so reporting can query run

@@ -24,17 +24,17 @@ What the line means in practice:
   facade's per-seam ambient reaches ([ADR-0013](0013-outfits-are-derived-never-manufactured.md));
   the host application's job is providing strategies at entry points, plus three boot calls:
   one kitting the seed with its telemetry listener, one naming where a quarantined
-  listener's failure goes, and one pointing `Journey.clock` at `Time.current` so
+  listener's failure goes, and one pointing `Journeys.clock` at `Time.current` so
   the host's configured time zone governs every stamp a journey produces.
 - **No framework component hard-codes the facade.** The telemetry listener takes an
   injected adapter; framework code hand-rolls its own camelization rather than
   buying ActiveSupport for one word; every timestamp is read through
-  `Journey.clock`, which defaults to Ruby's own `Time.now` rather than Rails'
+  `Journeys.clock`, which defaults to Ruby's own `Time.now` rather than Rails'
   `Time.current`.
 
-  > **Amended 2026-10-20:** `Journey.clock` is the framework's own stamps (`enacted_at`, `ended_at`). An application's need defaults read `Time.current`; the host application points `Journey.clock` at `Time.current`, so the two agree in production. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md).
+  > **Amended 2026-10-20:** `Journeys.clock` is the framework's own stamps (`enacted_at`, `ended_at`). An application's need defaults read `Time.current`; the host application points `Journeys.clock` at `Time.current`, so the two agree in production. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md).
 
-  > **Amended 2026-10-21:** the framework's own stamps (`enacted_at`, `ended_at`) read `Journey.now` (the ActiveRecord haven's; the memory haven's follow the concierge); `wake_at` is judged by the concierge's `now`. `Journey.clocked` binds a clock for a block, fiber-locally, over the process-wide `Journey.clock`. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) §5.
+  > **Amended 2026-10-21:** the framework's own stamps (`enacted_at`, `ended_at`) read `Journeys.now` (the ActiveRecord haven's; the memory haven's follow the concierge); `wake_at` is judged by the concierge's `now`. `Journeys.clocked` binds a clock for a block, fiber-locally, over the process-wide `Journeys.clock`. See [ADR-0040](0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md) §5.
 - **Journey → Archetype is a real inter-gem edge**, kept soft
   ([ADR-0024](0024-archetypes.md)); the remaining named host dependencies
   (telemetry mixin, default launch strategy, the funnel a quarantined listener's

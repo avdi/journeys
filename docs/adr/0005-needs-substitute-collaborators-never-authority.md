@@ -46,7 +46,7 @@ provisioner.** Two forms, one seam:
 **The block is the production default**, not a fallback for a broken provisioner.
 Resolution ladder: provisioner's answer → inline block → registered macro block →
 the raw `name!` method ([ADR-0007](0007-the-mediation-convention.md)) → raise
-`Journey::UnmetNeed` (a `StageError`: a missed input seam is a logic error the
+`Journeys::UnmetNeed` (a `StageError`: a missed input seam is a logic error the
 snag path never swallows). A **provisioner is anything answering `[](name)`** — a
 plain Hash qualifies — and **`nil` from a provisioner means unprovided**: a Hash
 answers `nil` for every key it was never given, and treating that as a provision

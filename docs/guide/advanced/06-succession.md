@@ -115,8 +115,8 @@ is given to its end. Given the checkout, it charges the card and returns, with
 the fulfillment at `embark`, a job enqueued for it, and no tracking number
 to print.
 
-**The checkout does not know what it started.** Its `journey_successor` is
-`nil` and its `journey_last` is itself. A caller that holds the checkout and
+**The checkout does not know what it started.** Its `journey_next_leg` is
+`nil` and its `journey_last_leg` is itself. A caller that holds the checkout and
 wants to know whether the order shipped must find the other run by the order's
 id.
 
@@ -232,7 +232,7 @@ It is stored in a table of its own, registered beside the others, and
 
 <!-- snippet: examples/smallpress/config/initializers/journeys.rb @ advanced-06 -->
 ```ruby
-Journeys::Journey.havens.register "Checkout", Journeys::ActiveRecordHaven.new(record: "Checkout::Record")
+Journeys.havens.register "Checkout", Journeys::ActiveRecordHaven.new(record: "Checkout::Record")
 ```
 
 <!-- snippet: examples/smallpress/app/services/place_order.rb @ advanced-06 -->
@@ -286,7 +286,7 @@ of a block parameter.
 
 <!-- snippet: examples/smallpress/bin/fulfill @ advanced-06 -->
 ```ruby
-abreast = ->(checkout) { Journeys::Journey.outfitted(Journeys::Journey.fiber_outfit) { checkout.traverse } }
+abreast = ->(checkout) { Journeys.outfitted(Journeys.fiber_outfit) { checkout.traverse } }
 ```
 
     $ PRINT_TURNAROUND_SECONDS=2 PRINT_POLL_SECONDS=3 bin/fulfill "Moss Atlas" "Misprint" "Tide Tables"
@@ -338,8 +338,8 @@ this check; it is not in the app at any tag.
 ## Who answers for the order
 
 A journey that relays is finished, and succeeded. What became of the work is
-asked of the end of the chain. `journey_successor` is the next run,
-`journey_last` the last, and `journey_predecessor` the link back.
+asked of the end of the chain. `journey_next_leg` is the next run,
+`journey_last_leg` the last, and `journey_previous_leg` the link back.
 
 <!-- snippet: examples/smallpress/spec/journeys/checkout_spec.rb @ advanced-06 -->
 ```ruby
@@ -349,12 +349,12 @@ asked of the end of the chain. `journey_successor` is the next run,
       checkout.traverse(wait: false)
 
       expect(checkout).to be_succeeded
-      expect(checkout.journey_last).to eq(Fulfillment.for_order(order)).and be_waiting
-      expect(checkout.journey_last.journey_predecessor).to equal(checkout)
+      expect(checkout.journey_last_leg).to eq(Fulfillment.for_order(order)).and be_waiting
+      expect(checkout.journey_last_leg.journey_previous_leg).to equal(checkout)
     end
 ```
 
-`traverse!` raises on the error of `journey_last`, so a caller that drives a
+`traverse!` raises on the error of `journey_last_leg`, so a caller that drives a
 checkout with `traverse!` hears of a rejected print job.
 
 This is the difference from an excursion (the
@@ -419,10 +419,10 @@ process that made the relay and is not stored.
       checkout = Checkout.new(order_id: order.id)
       checkout.traverse(wait: false)
 
-      expect(checkout.journey_last.enacted?(:charge_card, order_id: order.id)).to be(true)
+      expect(checkout.journey_last_leg.enacted?(:charge_card, order_id: order.id)).to be(true)
 
       loaded = Fulfillment.for_order(order)
-      expect(loaded.journey_predecessor).to be_nil
+      expect(loaded.journey_previous_leg).to be_nil
       expect(loaded.enacted?(:charge_card, order_id: order.id)).to be(false)
     end
 ```
@@ -511,8 +511,8 @@ makes the nomination, which can be read; the successor is not driven.
   it "names a fulfillment of the same order as its successor, and drives none of it" do
     run = walk(:hand_over, expect: :arrive)
 
-    expect(run.journey_successor).to have_attributes(class: Fulfillment, order_id: order.id)
-    expect(run.journey_successor).not_to be_started
+    expect(run.journey_next_leg).to have_attributes(class: Fulfillment, order_id: order.id)
+    expect(run.journey_next_leg).not_to be_started
 
     expect(continue).to be_succeeded
   end

@@ -24,7 +24,7 @@ A podcast host might keep some in Postgres and some in a document store.
 **A journey class declares its durable state and is durable; a deployment registers a
 haven for it; the haven persists it.**
 
-- **`Journey::Durable`** is the layer-neutral include. It knows no data-access layer
+- **`Journeys::Durable`** is the layer-neutral include. It knows no data-access layer
   and no Rails. A durable class declares `field`s beside its `snapshot` members, is
   built with `new`, restored with `find`, and answers no queries (ADR-0033).
 - **A haven** is the mapping for one data-access layer — ActiveRecord, a dataset, a
@@ -60,7 +60,7 @@ taken by a method defined after it.
 ### A haven is composed by decoration
 
 A deployment registers one haven per class, however that haven is built. The protocol
-every haven answers is declared once, on `Journey::Haven`:
+every haven answers is declared once, on `Journeys::Haven`:
 
 - `lodge(journey)` and `restore(klass, id)` — write and read back. A refusal escapes
   classified: `FaultyRecordError` for one run's own fault (not there, or not readable),
@@ -78,7 +78,7 @@ every haven answers is declared once, on `Journey::Haven`:
 - `feature(name)` and `feature?(name)` — the object providing a named capability, or
   nil.
 
-> **Amended 2026-10-22:** the protocol gains `refusal(klass, cause, verb: "stored")`: the classified store error a haven answers when its storage refuses to store a run of `klass` with `cause`, built and not raised. The base haven classifies nothing — every refusal is a `StoreError` naming the cause's class in `refused_by`; the ActiveRecord haven answers through `Store::Refusal`, as every write of its rows is classified. Declared on `Journey::Haven`, so every decorator forwards it.
+> **Amended 2026-10-22:** the protocol gains `refusal(klass, cause, verb: "stored")`: the classified store error a haven answers when its storage refuses to store a run of `klass` with `cause`, built and not raised. The base haven classifies nothing — every refusal is a `StoreError` naming the cause's class in `refused_by`; the ActiveRecord haven answers through `Store::Refusal`, as every write of its rows is classified. Declared on `Journeys::Haven`, so every decorator forwards it.
 
 A lodging answers the scribe's two writes (`write`, `write_without_members`), two
 more — `write_isolated`, one write whose refusal rolls back alone, and
@@ -104,9 +104,9 @@ without rows — the in-memory one, a document store — leaves its classes with
 durable at all; such a class is reached through a store port of its own, the way
 reconciliation runs are reached through theirs.
 
-A haven that adds to another decorates it: a `DelegateClass(Journey::Haven)` taking
+A haven that adds to another decorates it: a `DelegateClass(Journeys::Haven)` taking
 the haven below as `haven:`, answering what it changes and forwarding every other verb
-of the protocol. A verb a haven family adds is declared on `Journey::Haven`, which is
+of the protocol. A verb a haven family adds is declared on `Journeys::Haven`, which is
 what makes every decorator forward it. The framework asks for a capability by the
 metadata key that names it — `haven.feature(:erasure)` — and never walks the
 decoration: a capability with rules for fields answers `admit_fields(klass)`, one that
@@ -134,10 +134,10 @@ writing it through its lodging.
 ### The haven registry
 
 **Which haven persists which journey is registered once for the whole deployment**
-(`Journey.havens`, a `HavenRegistry`), keyed by class name:
+(`Journeys.havens`, a `HavenRegistry`), keyed by class name:
 
 ```ruby
-Journey.havens.register "Podhost::EpisodeImport",
+Journeys.havens.register "Podhost::EpisodeImport",
   ErasingHaven.new(haven: ActiveRecordHaven.new(record: "Podhost::EpisodeImport::Record"))
 ```
 
@@ -145,7 +145,7 @@ Journey.havens.register "Podhost::EpisodeImport",
   process and every drive — the request that launched it, the job that finds it, the
   retry that finds it again — whatever outfit each wears
   ([ADR-0013](0013-outfits-are-derived-never-manufactured.md)). A spec or a script
-  swaps the whole registry for a block (`Journey.with_havens`); nothing swaps it per
+  swaps the whole registry for a block (`Journeys.with_havens`); nothing swaps it per
   subtree.
 - **Registering is the claim that storage exists.** A durable class nobody registered
   raises `NoHaven` when it is built, found, or excursed to — a configuration error,

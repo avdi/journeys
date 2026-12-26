@@ -139,7 +139,7 @@ excurse(:selection) { candidate_selection_maker.call(items: @candidates) }  # na
   or a fact computed from what a journey would do (the prompt a corpus digest
   covers), has no stage to excurse from: the call may come from an enactment, a need's
   default, or outside any drive. It drives the journey inline under
-  `Journey.private_outfit`, derived from the ambient one, so listeners, posture and the
+  `Journeys.private_outfit`, derived from the ambient one, so listeners, posture and the
   drive's root still reach it, while no enclosing provisioner or enactor answers for
   it. A stage body still excurses; this applies only where no journey is in hand.
 

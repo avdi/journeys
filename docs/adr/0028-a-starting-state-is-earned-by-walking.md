@@ -33,7 +33,7 @@ built: a starting state is not declared, it is walked to.
 
 **A starting state is earned by walking; every seam has one bench.**
 
-- **`Journey::TestBench`** is the one test outfit a journey class's stories are told
+- **`Journeys::TestBench`** is the one test outfit a journey class's stories are told
   against: a provisioner ladder, an intercepting enactor, a fresh courier, a virtual
   clock, and a journal — derived from the ambient outfit, never built from nothing
   ([ADR-0013](0013-outfits-are-derived-never-manufactured.md)). Usable from a REPL, a

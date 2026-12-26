@@ -25,7 +25,7 @@ snapshot subscription_event: { capture: ->(e) { e&.id },     # custom lambdas �
                           restore: ->(id) { id && SubscriptionEvent.find_by(id:) } }
 ```
 
-`#snapshot` returns a **frozen, detached** `Journey::Snapshot` (cursor, log, error,
+`#snapshot` returns a **frozen, detached** `Journeys::Snapshot` (cursor, log, error,
 failed, enacted, members, version); `Class.from_snapshot` builds a **fresh**
 instance without running `initialize`. Capture and restore each run an ordered ladder
 of affordances, most-specific first — class override → declared lambda →

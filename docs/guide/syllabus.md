@@ -31,7 +31,7 @@ in its place, and then reads the advanced track.
 | 8 | Transacts | `transact def x!`, `to:`; receipts; when a need is enough | charge the card; buy the shipping label |
 | 9 | The test bench | `type: :journey`; `given`, `provide`, `accompany`; `have_enacted`; `be_snagged`, `be_at_x`; travelogs, checkpoints, `retrace`; `type: :model` for what must really happen | `Fulfillment` specs with no mocks |
 | 10 | Snapshots | `snapshot :member`; codecs; `persist: false` and the divert-back guard | `@charge_id`, `@print_job_id` |
-| 11 | Durable journeys | `Journeys::Journey::Durable`; `field`; havens; the ActiveRecord haven and its record class; `launch`; `find`; `JourneyJob` | `Fulfillment` survives a deploy |
+| 11 | Durable journeys | `Journeys::Durable`; `field`; havens; the ActiveRecord haven and its record class; `launch`; `find`; `JourneyJob` | `Fulfillment` survives a deploy |
 | 12 | Waiting | `wait for:`, `wait until:`; `waiting?`; the anchor rule; the concierge; a job booked for the wake; `elapse` in specs | poll the print vendor every 30 seconds |
 | 13 | Redirects and diversions | `stage :name` inside a stage; `diversion def` | the poll loop |
 | 14 | Excursions | `excurse(Klass, ...)`; the `excursion` macro and its ladder; providing a whole child in a spec | `PrintRun` as a child of `Fulfillment` |

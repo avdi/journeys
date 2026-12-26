@@ -142,7 +142,7 @@ A call that leaves a payload keyword out is refused before the action runs.
 With `send_confirmation` called bare:
 
 ```
-Journeys::Journey::StageError:
+Journeys::StageError:
   enact :send_confirmation for Fulfillment: payload is missing required keyword(s) [:order_id]
 ```
 
@@ -287,7 +287,7 @@ list of everything the journey hands over. An example that walks `charge` is
 refused:
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   Fulfillment handed over :charge_card, which its class never declares — a manifest is worth having only when it is complete; declare it with `enact def charge_card!` or `transact def charge_card!`
 ```
 
@@ -370,7 +370,7 @@ A `transact` that is asked and not provided fails the example. Without the
 `provide` line:
 
 ```
-Journeys::Journey::UnmetNeed:
+Journeys::UnmetNeed:
   unprovided transact charge_card[1] for Fulfillment — provide its answer, or pass it through
 ```
 

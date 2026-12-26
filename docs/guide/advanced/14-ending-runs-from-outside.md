@@ -58,7 +58,7 @@ with. `ended_at` is what the scopes of the record class read.
 A second `abandon!` is refused:
 
 ```
-Journeys::Journey::StageError: journey already failed (Fulfillment)
+Journeys::StageError: journey already failed (Fulfillment)
 ```
 
 ## Many runs
@@ -101,7 +101,7 @@ The `print_runs` column of the first of two rows is damaged, and the loop
 is run:
 
 ```
-Journeys::Journey::FaultyRecordError: Fulfillment 1 could not be restored: JSON::ParserError
+Journeys::FaultyRecordError: Fulfillment 1 could not be restored: JSON::ParserError
 ```
 
 Neither run is ended. The loop stopped at the first row and never came to
@@ -221,7 +221,7 @@ half way and has to go on from there, so it is a journey
 <!-- snippet: examples/smallpress/app/journeys/account_closure.rb @ advanced-14 -->
 ```ruby
 class AccountClosure
-  include Journeys::Journey::Durable
+  include Journeys::Durable
   include Smallpress::Journeying
 
   REASON = :account_closed
@@ -386,7 +386,7 @@ and not by its customer.
 ```
 
 The bench cannot script this fault. `fail_at(:end_fulfillment, with:
-Journeys::Journey::FaultyRecordError.new(...))` is refused:
+Journeys::FaultyRecordError.new(...))` is refused:
 
 ```
 ArgumentError:
@@ -524,7 +524,7 @@ records it on the order when the run fails.
 - **A job for a row that is gone** is refused at the load:
 
   ```
-  Journeys::Journey::FaultyRecordError: Fulfillment 1 could not be restored: ActiveRecord::RecordNotFound
+  Journeys::FaultyRecordError: Fulfillment 1 could not be restored: ActiveRecord::RecordNotFound
   ```
 
   It is retried as a `StoreError` and fails each time. A job is booked only

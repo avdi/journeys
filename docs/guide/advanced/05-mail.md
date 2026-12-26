@@ -54,7 +54,7 @@ The vendor's name comes out of a row as an unfrozen String, and without the
 `-vendor` the post fails:
 
 ```
-Journeys::Journey::UnpostableMail: PrintRun::Printed is not Ractor.shareable? and cannot be posted; mail is a value
+Journeys::UnpostableMail: PrintRun::Printed is not Ractor.shareable? and cannot be posted; mail is a value
 ```
 
 The rule keeps a live object from crossing between journeys. A record cannot
@@ -362,7 +362,7 @@ addressed to the tally.
 
 The first of those examples also shows mail from outside any journey. There
 is no `post` to call there. The courier is a slot of the outfit, and
-`Journeys::Journey.ambient_outfit.courier.post(letter, to: handle)` is the
+`Journeys.ambient_outfit.courier.post(letter, to: handle)` is the
 whole of it.
 
 ## Mail and the row
@@ -556,7 +556,7 @@ courier's queue for it.
 ```ruby
   given { { line_item_id: line_item.id, vendor: "staple-and-fold", report_to: tally } }
 
-  let(:tally) { Journeys::Journey::Handle.new("PrintTally") }
+  let(:tally) { Journeys::Handle.new("PrintTally") }
 ```
 
 <!-- snippet: examples/smallpress/spec/journeys/print_run_spec.rb @ advanced-05 -->

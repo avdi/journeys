@@ -89,7 +89,7 @@ a slot child, which then has to take a caller-supplied key.
 
 ### The embedded haven
 
-`Journey::EmbeddedHaven.new(within: "Parent")` lodges a child in a slot of its parent's
+`Journeys::EmbeddedHaven.new(within: "Parent")` lodges a child in a slot of its parent's
 storage, keyed by address, under a version of its own, so the child's writes never move
 the parent's version. It asks the parent's haven for a `:slots` capability (ADR-0034's
 capability lookup) and delegates the storage to it:
@@ -108,7 +108,7 @@ that.
 
 ## Proposal 3: rung 5, a table of its own
 
-`Journey::MovingHaven.new(from:, to:)` reads `to` first, falls back to `from`, and writes
+`Journeys::MovingHaven.new(from:, to:)` reads `to` first, falls back to `from`, and writes
 only to `to`. A backfill copies slots into the child's table under the same `SlotKey`.
 When no slot is left, the deployment registers `to` alone and a migration drops the
 column. It's a decorator in ADR-0034's sense, and serves any haven move.

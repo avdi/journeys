@@ -358,9 +358,9 @@ charged once through a failure, and no failure happened.
 
 ```
   1) Checkout passthrough :charge_card charges once when filing the charge id raises
-     Failure/Error: Journeys::Journey.with_havens(in_memory) { example.run }
+     Failure/Error: Journeys.with_havens(in_memory) { example.run }
 
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        fault_unfired :record_payment — fail_at(:record_payment) never fired; nothing crossed :record_payment after it was scripted
 ```
 
@@ -512,7 +512,7 @@ The journey that was crashed is kept on the crash, and refuses to be driven:
       crash = crash_in(:charge, after: :charge_card)
 
       expect(crash.journey).to equal(run)
-      expect { run.continue }.to raise_error(Journeys::Journey::TestBench::DeadJourney)
+      expect { run.continue }.to raise_error(Journeys::TestBench::DeadJourney)
       expect(crash.resume).to be_at_charge
     end
 ```
@@ -536,7 +536,7 @@ when no crash took place.
 ```
      Failure/Error: run.continue
 
-     Journeys::Journey::TestBench::DeadJourney:
+     Journeys::TestBench::DeadJourney:
        this Checkout died in crash_in; drive the journey its crash's `resume` hands back
 ```
 
@@ -650,7 +650,7 @@ returned, would resume a run that never died.
 ```
 
 ```
-     Journeys::Journey::TestBench::ExpectationFailed:
+     Journeys::TestBench::ExpectationFailed:
        crash_in(:charge, after: :send_confirmation) never crashed; it fires on the first handover of :send_confirmation to land through the scout's enactor, by this journey or a child it excursed
 ```
 
@@ -734,7 +734,7 @@ Against the app as chapter 10 left it, the example fails at its first job:
   1) Checkout when the store refuses the write that follows the charge rests on the charge, and charges once in the job's retry
      Failure/Error: perform_enqueued_jobs
 
-     Journeys::Journey::StoreError:
+     Journeys::StoreError:
        Checkout could not be stored: ActiveRecord::ConnectionFailed
 ```
 
@@ -751,7 +751,7 @@ The app's initializer names the store's refusal beside the rest:
 <!-- snippet: examples/smallpress/config/initializers/journeys.rb @ advanced-11 -->
 ```ruby
 Journeys::JourneyJob.retry_on StandardError, attempts: 5, wait: :polynomially_longer
-Journeys::JourneyJob.retry_on Journeys::Journey::StoreError, attempts: 5, wait: :polynomially_longer
+Journeys::JourneyJob.retry_on Journeys::StoreError, attempts: 5, wait: :polynomially_longer
 ```
 
 With it the example passes. The retried job finds the row on `charge` with an
@@ -887,7 +887,7 @@ checkout on `arrive` with no successor, and `arrive` does not relay. A
 process that dies between the commit of `hand_over` and the first write of
 the fulfillment leaves the same row: on the bench,
 `crash_in(:arrive).resume` hands back a checkout that finishes with a
-`journey_successor` of `nil`.
+`journey_next_leg` of `nil`.
 
 No guardrail fires, and the gem does not close this hole. A relay between
 two durable journeys is safe from a crash or a refused write up to the
@@ -936,7 +936,7 @@ it:
   1) PlaceOrder keeps no order whose checkout the store will not take
      Failure/Error: @start.call(Checkout.new(order_id: order.id))
 
-     Journeys::Journey::StoreError:
+     Journeys::StoreError:
        Checkout could not be stored: ActiveRecord::ConnectionFailed
      # ./app/services/place_order.rb:13:in 'PlaceOrder#call'
 ```
@@ -960,7 +960,7 @@ The service answers the refusal:
 ```ruby
   def start_checkout_of(order)
     @start.call(Checkout.new(order_id: order.id))
-  rescue Journeys::Journey::StoreError
+  rescue Journeys::StoreError
     order.destroy!
     order.errors.add(:base, "We could not take your order. Please try again.")
   end
@@ -989,7 +989,7 @@ nothing.
 **The bench.**
 
 ```
-     Journeys::Journey::Diagnostics::Complaint:
+     Journeys::Diagnostics::Complaint:
        refusal_unfired refuse_write(Checkout, at: :confirm, into: :charge, once: true) never fired; no matching write reached it, and a run written under a registry built from nothing is beyond its reach
 ```
 
@@ -1006,9 +1006,9 @@ where the write takes it.
 
 The message's last clause is about havens. The verbs reach a run through the
 registry of havens that each example is given. A registry built from nothing
-inside an example, `Journeys::Journey::HavenRegistry.new(...)`, is outside
+inside an example, `Journeys::HavenRegistry.new(...)`, is outside
 it. The app's bench support builds from the standing one,
-`Journeys::Journey.havens.with(...)`, and is reached.
+`Journeys.havens.with(...)`, and is reached.
 
 ## Which verb
 

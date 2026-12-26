@@ -79,7 +79,7 @@ non-exceptions in `JourneyError`).
 **A raised message names its trouble; it never quotes it.** An exception message is
 the one string that reaches an error tracker verbatim, and a tracker has no purge
 reach. So `JourneyError` and `ChildFailed` render their value through
-`Journey.trouble_reference`: a reason `Journey.nameable_reason?` vouches for names
+`Journeys.trouble_reference`: a reason `Journeys.nameable_reason?` vouches for names
 itself (the host application answers with its registered reasons, since a Symbol can be built
 at runtime from anything), and anything else names only its type — a provider's refusal can quote the prompt it refused. The
 prose still reaches the store's `error_message` column, which is the user's own row
@@ -91,11 +91,11 @@ failure may want a retry (and once retries run out, an ending that says so), a
 *client* error wants the caller to change what it asked for, and a *cancelled*
 run failed without fault — the plan was withdrawn and nobody is told. A
 journey answers `failure_family` for one that failed (this journey's ending; a
-caller of a relay chain asks `journey_last`), and a `JourneyError` raised for a
+caller of a relay chain asks `journey_last_leg`), and a `JourneyError` raised for a
 failed run answers `family`, so a caller switches on the family instead of
 matching reason symbols. A `family` means something only for a run that failed:
 a snag that carries a Symbol has not ended. The family is looked up from the reason through
-`Journey.reason_family_check=`, the twin of `nameable_reason_check=`: the
+`Journeys.reason_family_check=`, the twin of `nameable_reason_check=`: the
 framework knows the four families and none of the reasons, and an ending
 nobody registered — an exception register, or a Symbol the application does not
 vouch for — is a defect. It is not a property of an exception class, because

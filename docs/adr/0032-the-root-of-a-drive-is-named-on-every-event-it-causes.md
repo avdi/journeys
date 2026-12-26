@@ -19,9 +19,9 @@ is the first journey whose stage is running on the fiber, and its own events car
 so "everything this run caused" is one predicate.
 
 `journey_do_stage` names the root for the duration of the outermost stage
-(`Journey.in_flight`); a drive nested inside it only yields, and the outermost exit clears
+(`Journeys.in_flight`); a drive nested inside it only yields, and the outermost exit clears
 the root, including on a throw or a raise. Emitters read it at emit time
-(`Journey.root_for`): the `Telemetry` mixin, the `TelemetryListener`, and the two emitters
+(`Journeys.root_for`): the `Telemetry` mixin, the `TelemetryListener`, and the two emitters
 that reach the adapter directly (`QuarantineReport` and the store's unregistered-reason
 count). A caller that passes `root_journey:` or `root_journey_id:` names the root whole, as
 it does `journey:`.

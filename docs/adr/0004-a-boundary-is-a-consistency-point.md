@@ -27,7 +27,7 @@ projected.
   [ADR-0021](0021-the-fiber-outfit.md)) may occur mid-stage and lives only
   in-process; *durable* suspension (snapshot serialization, cross-process resume) is
   boundary-only. Only boundaries ever serialize.
-- **A store failure is not a stage failure.** `Journey::StoreError` is in the
+- **A store failure is not a stage failure.** `Journeys::StoreError` is in the
   `StageError` family, so no stage rescue can fold it into a snag; it escapes to
   whoever owns retries. `StaleStoreError` is the subclass a retry answers: the journey
   tables carry `lock_version`, so single-flight belongs to the framework — the losing

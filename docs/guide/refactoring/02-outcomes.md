@@ -177,7 +177,7 @@ run.over?      # => true
 run.error      # => :card_declined
 run.finished?  # => false
 run.traverse
-# Journeys::Journey::StageError: journey already failed (Fulfillment)
+# Journeys::StageError: journey already failed (Fulfillment)
 ```
 
 A failed run holds its reason in `error`. The reason is the symbol the journey
@@ -220,7 +220,7 @@ predicates.
 | `over?` | true | false | true |
 | `succeeded?` | false | false | true |
 
-One kind of error is neither a snag nor a failure. `Journeys::Journey::StageError`
+One kind of error is neither a snag nor a failure. `Journeys::StageError`
 means the journey was used wrongly: a finished run driven again, a stage name
 that does not exist. It is raised to the caller and is never recorded on the
 run.

@@ -316,7 +316,7 @@ Everything below rests on two decisions, in this order.
   doesn't drive once it arrived. A snag leaves it for the retry; it's written and
   checked only at its parent's boundaries. How a chapter leaves a long journey.
   [ADR-0045](adr/0045-a-chapter-leaves-as-a-held-excursion.md)
-- **Seam finder** — `Journeys::Journey::SeamFinder`, which reads a window of a journey's stages
+- **Seam finder** — `Journeys::SeamFinder`, which reads a window of a journey's stages
   for its inputs, product and the blockers to moving it into a child. Advice, never
   lint. [The seam finder](guide/advanced/13-decomposition.md#the-seam-finder)
 - **Guide** — middleware for a single excursion: a journey wrapping another journey,
@@ -337,7 +337,7 @@ Everything below rests on two decisions, in this order.
   [ADR-0017](adr/0017-detachments.md)
 - **Succession / `relay`** — a tail call between journeys: hand the remaining work to
   a successor and never return. Provisional until the stage commits; fresh log,
-  ledger reachable through `journey_predecessor`. [ADR-0016](adr/0016-succession.md)
+  ledger reachable through `journey_previous_leg`. [ADR-0016](adr/0016-succession.md)
 - **Journey tree / stack / `Children`** — a parent's children, recursively, are a
   tree (the live `Children` register records what exists); the chain currently being
   driven is only its rightmost path. [ADR-0018](adr/0018-the-tree-walk-belongs-to-the-outfit.md)
@@ -360,19 +360,19 @@ Everything below rests on two decisions, in this order.
   (a random UUID, derived from nothing); `with(minter:)` gives a subtree its own
   count. [ADR-0038](adr/0038-instance-identity-and-freshness.md)
 - **Ambient outfit** — the always-present bottom rung: a process-wide null-kitted
-  seed plus a fiber-local layer scoped by `Journey.outfitted`. Falling back is
+  seed plus a fiber-local layer scoped by `Journeys.outfitted`. Falling back is
   inheritance; manufacturing is erasure. [ADR-0013](adr/0013-outfits-are-derived-never-manufactured.md)
-- **Fiber outfit** — `Journey.fiber_outfit`: a conveyance/concierge pair running
+- **Fiber outfit** — `Journeys.fiber_outfit`: a conveyance/concierge pair running
   every drive as a **guest** of one reactor desk (the **lobby**); suspends only at
   stage boundaries; unwinds to the inline resting state when it cannot progress.
   [ADR-0021](adr/0021-the-fiber-outfit.md)
 - **Launch strategy** — where/when a run starts: inline, or enqueue
   a host's `JourneyJob` via `.launch`. Never a bespoke job class. A strategy
-  either arranges for the run or raises `Journey::LaunchRefused`; answering falsely
+  either arranges for the run or raises `Journeys::LaunchRefused`; answering falsely
   and leaving the caller to notice is how a saved run goes undriven while the user
   is told it began. Resolved most specific first: the journey's own
   `launch_strategy=`, then the outfit in effect, then
-  `Journey.default_launch_strategy` — the process-wide seed a host sets once at
+  `Journeys.default_launch_strategy` — the process-wide seed a host sets once at
   boot. The outfit is the *scoped* rung, and the one a request, a job or an
   example should reach for; the seed is deliberately global and named for it.
   [ADR-0010](adr/0010-persistence-is-an-observation.md)
@@ -386,7 +386,7 @@ Everything below rests on two decisions, in this order.
   blocks) / take the mail a journey declared an interest in; unfulfilled, it parks
   on a mail-shaped wake. Inline and declared (`stage receive def name!(mail)`)
   forms. [ADR-0019](adr/0019-mail.md)
-- **`Journey::Handle`** — the opaque token naming a journey for delivery; grants
+- **`Journeys::Handle`** — the opaque token naming a journey for delivery; grants
   exactly one right — to post. Flight-only. [ADR-0019](adr/0019-mail.md)
 - **Courier** — the outfit's mail component: mints handles, accepts posts, holds the
   unclaimed, hands over what matches. A scope; replacing it at a derivation draws a
@@ -433,7 +433,7 @@ Everything below rests on two decisions, in this order.
   plus declared members; `Class.from_snapshot` rehydrates a fresh instance. *State
   round-trips, control re-derives.* [ADR-0008](adr/0008-snapshots.md)
 - **Waypoint** — a named, literal starting state: declared members (and, for a
-  `Journey::Durable` class, fields) parked at a stage through `park`, standing in for
+  `Journeys::Durable` class, fields) parked at a stage through `park`, standing in for
   state a walk would otherwise have to reach on its own. A durable class parks
   through its haven. Backs a travelog's own
   `declare_snapshot` and a persisted journey's own rehydration.
@@ -442,7 +442,7 @@ Everything below rests on two decisions, in this order.
   an Archetype (or Class / `[Class]` sugar), `capture:`/`restore:` lambdas, or
   `persist: false` for content that must never reach a column.
   [ADR-0008](adr/0008-snapshots.md)
-- **Field** — durable state a `Journey::Durable` class declares with `field`: what
+- **Field** — durable state a `Journeys::Durable` class declares with `field`: what
   the world needs to know after the run (who it was for, what it cost, what it did),
   as against a snapshot member, which is what the run needs to resume. A field has a
   default, may be `required:`, and carries metadata: `ending: :clear` (the framework's
@@ -456,8 +456,8 @@ Everything below rests on two decisions, in this order.
   and `erase` turns those fates into a `redact` by the haven below. The framework itself
   declares no retention model. Guide ch. 14;
   [ADR-0034](adr/0034-a-journey-is-durable-where-its-class-has-a-haven.md)
-- **Durable journey / `Journey::Durable`** — a journey that outlives the process it
-  runs in. `Journey::Durable` is the layer-neutral, Rails-free include: it declares
+- **Durable journey / `Journeys::Durable`** — a journey that outlives the process it
+  runs in. `Journeys::Durable` is the layer-neutral, Rails-free include: it declares
   fields beside its members, is built with `new`, restored by identity with `find`, and
   answers no queries. `Podhost::ActiveModelJourney` adds GlobalID and ActiveModel
   naming. A durable run is held by identity: a parent keeps a durable child's id, never
@@ -476,10 +476,10 @@ Everything below rests on two decisions, in this order.
   [ADR-0033](adr/0033-a-durable-journey-is-persisted-by-a-mapping-to-its-row-or-record.md)
 - **Haven / `HavenRegistry`** — a haven is the mapping for one data-access layer:
   it writes a run, restores it, and classifies what its storage refuses. Which haven
-  persists which class is registered once for the deployment in `Journey.havens`, by
+  persists which class is registered once for the deployment in `Journeys.havens`, by
   class name; a durable class with none raises `NoHaven`, a configuration error. A
   journey keeps its own account in one haven; every other store it touches is a need or
-  an enactment. A haven is composed by decoration — a `DelegateClass(Journey::Haven)`
+  an enactment. A haven is composed by decoration — a `DelegateClass(Journeys::Haven)`
   taking the haven below as `haven:` — and a deployment registers the result; the
   framework asks it for a capability by name (`feature(:erasure)`). `MemoryHaven` is
   the `:ephemeral` capability, standing in for storage in specs and scripts.
@@ -544,8 +544,8 @@ Everything below rests on two decisions, in this order.
   under `journey:` plus, from the store concretization, the row id under
   `journey_id:`. Every telemetry event about a run carries it and so does every
   report naming one, so an incident and a run's event trail meet on it.
-  `Journey.identity_of` reads it on a path that must not raise, and
-  `Journey.run_label` renders the same identity as `Klass#id` for a message.
+  `Journeys.identity_of` reads it on a path that must not raise, and
+  `Journeys.run_label` renders the same identity as `Klass#id` for a message.
   Identity without position: the cursor belongs to the reference below, since after
   a commit it names the successor rather than the stage an event was about.
   (Before 2026-09 the row id was `id:` in the reference hash, an event's only
@@ -554,18 +554,18 @@ Everything below rests on two decisions, in this order.
   overrode.)
 - **Reference** — what a journey, a listener or a trouble value says about itself
   where it is not the subject: `journey_reference` is registers only (the join key
-  plus the cursor), `Journey.listener_reference` is a
-  class and a source location, and `Journey.trouble_reference` names a published
+  plus the cursor), `Journeys.listener_reference` is a
+  class and a source location, and `Journeys.trouble_reference` names a published
   reason and gives everything else only its type. Never members, never prose — a run
   in flight is holding the transcript it read, and a provider's refusal can quote it.
-  All three name a class through `Journey.class_label`, the shared primitive
+  All three name a class through `Journeys.class_label`, the shared primitive
   underneath them: a String that is the same in every process and never a memory
   address, where an anonymous class answers with its family and the site its body
   was written at. A grouping key, never a resolvable constant name.
   [ADR-0011](adr/0011-listeners-describe-never-decide.md),
   [ADR-0003](adr/0003-terminality-is-declared.md)
 
-## Testing: `Journey::TestBench`
+## Testing: `Journeys::TestBench`
 
 The travelogs design landed in full ([ADR-0028](adr/0028-a-starting-state-is-earned-by-walking.md));
 every journey class's spec is written against these terms. The class once named **Walk**
@@ -711,7 +711,7 @@ full argument.
   the instant the first scout did. Only `elapse` moves it — `elapse(30)` or
   `elapse(to: t)`, earlier or later — before any `retrace` as readily as after. A
   child wearing its own outfit has its own clock, which `elapse` does not move. The
-  bench binds `Journey.clock` to it. A journey example never moves process time: the
+  bench binds `Journeys.clock` to it. A journey example never moves process time: the
   bench refuses `travel_to`, `travel` and `freeze_time`.
   [ADR-0040](adr/0040-time-and-randomness-are-named-needs-a-spec-owns-its-clock.md)
 - **Epoch** — `VirtualClock::EPOCH`, `Time.utc(2000, 1, 1)`: where the spec clock
@@ -788,7 +788,7 @@ view rather than from memory. An entry moves up into the sections above when its
 lands; the alternatives it beat stay noted there.
 
 Nothing is currently filed here. The travelogs design that occupied this section landed
-in full and moved up into "Testing: `Journey::TestBench`" above. One of its words —
+in full and moved up into "Testing: `Journeys::TestBench`" above. One of its words —
 Walk — was flagged there as still open; it settled as **Scout**
 ([ADR-0030](adr/0030-a-scout-starts-isolated.md)).
 

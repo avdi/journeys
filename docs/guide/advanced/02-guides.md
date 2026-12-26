@@ -139,7 +139,7 @@ excurse(LabelPurchase, order_id:, retries: 3)
 `excurse` keeps the keywords it knows (`on_error:`, `wait:`, `to:`,
 `through:`). Any other keyword is looked up as a guide. One that names a guide
 is taken off the call; the rest go to the child's constructor, as before.
-`retries:` finds `Journeys::Journey::RetriesGuide`.
+`retries:` finds `Journeys::RetriesGuide`.
 
 The guide is not handed the child. It is handed a maker: a lambda that builds
 the child. A journey that has failed is over and cannot be driven again, so a
@@ -248,8 +248,8 @@ The bench reports this. A durable parent that parks behind a child no snapshot
 member holds is a finding, and an example that walks into it fails:
 
 ```
-Fulfillment waits at :ship behind a Journeys::Journey::RetriesGuide that no snapshot
-member holds, so a reload of this run starts a fresh Journeys::Journey::RetriesGuide
+Fulfillment waits at :ship behind a Journeys::RetriesGuide that no snapshot
+member holds, so a reload of this run starts a fresh Journeys::RetriesGuide
 from its first stage.
 ```
 
@@ -345,10 +345,10 @@ A guide is registered under the keyword that engages it.
 
 <!-- snippet: examples/smallpress/config/initializers/journeys.rb @ advanced-02 -->
 ```ruby
-Journeys::Journey.guide(:retry_on) { |make_child, options| Smallpress::RetryOnGuide.new(make_child, **options) }
+Journeys.guide(:retry_on) { |make_child, options| Smallpress::RetryOnGuide.new(make_child, **options) }
 ```
 
-The block is given the maker and the keyword's value. `Journeys::Journey.guide(:retry_on,
+The block is given the maker and the keyword's value. `Journeys.guide(:retry_on,
 Smallpress::RetryOnGuide)` registers a class directly, and splats a Hash value
 into its constructor; the block form is used here because an initializer
 must not load the app's reloadable classes. A guide class named `SomethingGuide`

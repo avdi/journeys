@@ -70,7 +70,7 @@ def extract_from(episode)
   private reader. The block is the production default, so every companion traces to
   a definition in client code, exactly as a need's default does.
 - **Resolved through the outfit.** The ladder runs: the outfit's companion
-  registry, then the declaration's block, then `Journey::UnmetCompanion`. A
+  registry, then the declaration's block, then `Journeys::UnmetCompanion`. A
   companion resolves lazily on first use, is memoized for the life of the
   in-memory journey, and is never snapshotted, so a resumed journey in a fresh
   process re-resolves its companions on first read, as the first stage that reads a need

@@ -65,7 +65,7 @@ tenth.
 **The charter.** With `charter` back, the same order:
 
 ```
-lib/journeys/declarations.rb:244:in 'Journeys::Journey::Declarations#assert_declared_enactment': Checkout enacted :send_confirmatoin, which its charter does not declare (Journeys::Journey::UndeclaredEnactment)
+lib/journeys/declarations.rb:244:in 'Journeys::Declarations#assert_declared_enactment': Checkout enacted :send_confirmatoin, which its charter does not declare (Journeys::UndeclaredEnactment)
 ```
 
 and the specs:
@@ -76,7 +76,7 @@ and the specs:
   1) Checkout retraces :default to its end
      Failure/Error: enact(:send_confirmatoin, order_id:) { |order_id:| mailer.confirmation(orders.find(order_id)).deliver_later }
 
-     Journeys::Journey::UndeclaredEnactment:
+     Journeys::UndeclaredEnactment:
        Checkout enacted :send_confirmatoin, which its charter does not declare
 ```
 
@@ -134,7 +134,7 @@ where a person would look for an input they had not provided, does not have
   1) Checkout names a fulfillment of the same order as its successor, and drives none of it
      Failure/Error: return if need(:test_order) { orders.find(order_id).customer.email.end_with?("@smallpress.test") }
 
-     Journeys::Journey::UndeclaredNeed:
+     Journeys::UndeclaredNeed:
        Checkout resolved need :test_order, which its charter does not declare
 ```
 
@@ -217,7 +217,7 @@ tracking number: "1Z0D532647A93FB806"
   1) PrintRun passthrough :print_status asks the vendor about the job
      Failure/Error: need(:print_status) { |job_id| print_vendor.jobs.find_by!(reference: job_id).rejected? ? :rejected : print_vendor.status(job_id) }
 
-     Journeys::Journey::UndeclaredCompanionUse:
+     Journeys::UndeclaredCompanionUse:
        companion :print_vendor: :jobs is in none of its queries:/commands:/transactions: lists; file it under the kind of thing it does, or give the companion a named method that does the one thing wanted (ADR-0044)
 ```
 
@@ -267,7 +267,7 @@ print job each time the vendor has none under the key.
 to hand the stage:
 
 ```
-     Journeys::Journey::UndeclaredCompanionUse:
+     Journeys::UndeclaredCompanionUse:
        companion :orders: queries entry point :find called outside any hole; a query is called from a `need` default (ADR-0044)
 ```
 
@@ -282,7 +282,7 @@ The second:
   1) PrintRun passthrough :print_job_id retraces :default to its end
      Failure/Error: need(:print_job_id) { |idempotency_key| print_vendor.submit(order_reference: nil, items: [], idempotency_key:) }
 
-     Journeys::Journey::UndeclaredCompanionUse:
+     Journeys::UndeclaredCompanionUse:
        companion :print_vendor: transactions entry point :submit called inside a need default; a transaction is called from a `transact` action (ADR-0044)
 ```
 
@@ -313,7 +313,7 @@ the smallest that shows it: the module's `charter` changed to
 `require_charter`, and no journey touched.
 
 ```
-     Journeys::Journey::StageError:
+     Journeys::StageError:
        LabelPurchase must charter its enactments — `charter :enactments` — required by LabelPurchase
 ```
 

@@ -81,7 +81,7 @@ Checkout       effect_enacted       effect: :send_confirmation
 Checkout       stage_committed      stage: :confirm
 Checkout       stage_started        stage: :hand_over
 Checkout       successor_nominated  child: "Fulfillment"
-Checkout       succeeded_by         successor: "Fulfillment"
+Checkout       relayed_to         successor: "Fulfillment"
 Checkout       stage_committed      stage: :hand_over
 Checkout       stage_started        stage: :arrive
 Checkout       stage_committed      stage: :arrive
@@ -204,8 +204,8 @@ listeners down, so a listener on the outfit the app boots with hears every
 journey the app runs, children among them.
 
 ```ruby
-outfit = Journeys::Journey.default_outfit
-Journeys::Journey.default_outfit = outfit.with(listeners: outfit.listeners + [ log ])
+outfit = Journeys.default_outfit
+Journeys.default_outfit = outfit.with(listeners: outfit.listeners + [ log ])
 ```
 
 `default_outfit` is the outfit of the process. The ambient outfit of chapter
@@ -301,9 +301,9 @@ It is registered when the app has booted.
 ```ruby
 Rails.application.config.after_initialize do
   # ...
-  outfit = Journeys::Journey.default_outfit
-  heard_by = [ StatusFeed.new, Journeys::Journey::TelemetryListener.new(telemetry:) ]
-  Journeys::Journey.default_outfit = outfit.with(listeners: outfit.listeners + heard_by)
+  outfit = Journeys.default_outfit
+  heard_by = [ StatusFeed.new, Journeys::TelemetryListener.new(telemetry:) ]
+  Journeys.default_outfit = outfit.with(listeners: outfit.listeners + heard_by)
 end
 ```
 
@@ -433,7 +433,7 @@ reported the first time and then counted:
 quarantined listener StatusFeed raised ActiveRecord::StatementInvalid 3 more time(s) before the process exited
 ```
 
-`Journeys::Journey::QuarantinedListener.report = ->(error, **context) { ... }`
+`Journeys::QuarantinedListener.report = ->(error, **context) { ... }`
 sends the reports somewhere else, such as an error tracker.
 
 ## The same log, from the gem
@@ -442,7 +442,7 @@ sends the reports somewhere else, such as an error tracker.
 its class, a level. It is also short of things a log of runs needs. It does
 not say which checkout. It logs a snag without its error, or with it, and the
 error may hold a card number. The gem has this listener written,
-`Journeys::Journey::TelemetryListener`, and `ProgressLog` is not in the app.
+`Journeys::TelemetryListener`, and `ProgressLog` is not in the app.
 
 The gem's listener does not write to a logger. It hands each event to a
 *telemetry adapter*, an object with `emit(name, level:, **attributes)`, and
@@ -464,8 +464,8 @@ end
   telemetry = LogTelemetry.new(Rails.logger)
   Journeys::Telemetry.adapter_source = -> { telemetry }
 
-  outfit = Journeys::Journey.default_outfit
-  heard_by = [ StatusFeed.new, Journeys::Journey::TelemetryListener.new(telemetry:) ]
+  outfit = Journeys.default_outfit
+  heard_by = [ StatusFeed.new, Journeys::TelemetryListener.new(telemetry:) ]
 ```
 
 The adapter is a constructor argument, and that is the seam a spec uses: it
@@ -482,7 +482,7 @@ builds the listener over a logger it can read, and hands it to one drive.
     it "redacts a snag's error" do
       order = create_order(card_token: "tok_flaky")
 
-      Checkout.new(order_id: order.id).traverse(wait: false, listeners: [ Journeys::Journey::TelemetryListener.new(telemetry:, level_threshold: :warn) ])
+      Checkout.new(order_id: order.id).traverse(wait: false, listeners: [ Journeys::TelemetryListener.new(telemetry:, level_threshold: :warn) ])
 
       expect(log.string.lines.size).to eq(1)
       expect(log.string).to match(/^journey\.errored .*stage=charge PaymentGateway::Timeout$/)
@@ -492,15 +492,15 @@ builds the listener over a logger it can read, and hands it to one drive.
 The development log of the order whose feed is above, in part:
 
 ```
-journey.stage_completed source=Journeys::Journey::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5 stage=charge
-journey.stage_completed source=Journeys::Journey::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5 stage=confirm
-journey.stage_completed source=Journeys::Journey::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5 stage=hand_over
-journey.finished source=Journeys::Journey::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5
-journey.stage_completed source=Journeys::Journey::TelemetryListener journey=PrintRun root_journey=Fulfillment root_journey_id=17 stage=submit
-journey.waiting source=Journeys::Journey::TelemetryListener journey=PrintRun root_journey=Fulfillment root_journey_id=17 stage=await_print waiting_for=redacted wake_at=2026-12-25 22:06:42 +0000
-journey.failed source=Journeys::Journey::TelemetryListener journey=PrintRun root_journey=Fulfillment root_journey_id=17 family=defect stage=submit reason=print_rejected
-journey.waiting source=Journeys::Journey::TelemetryListener journey=PrintTally root_journey=Fulfillment root_journey_id=17 stage=hear waiting_for=redacted
-journey.stage_completed source=Journeys::Journey::TelemetryListener journey=Fulfillment journey_id=17 root_journey=Fulfillment root_journey_id=17 stage=print
+journey.stage_completed source=Journeys::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5 stage=charge
+journey.stage_completed source=Journeys::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5 stage=confirm
+journey.stage_completed source=Journeys::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5 stage=hand_over
+journey.finished source=Journeys::TelemetryListener journey=Checkout journey_id=5 root_journey=Checkout root_journey_id=5
+journey.stage_completed source=Journeys::TelemetryListener journey=PrintRun root_journey=Fulfillment root_journey_id=17 stage=submit
+journey.waiting source=Journeys::TelemetryListener journey=PrintRun root_journey=Fulfillment root_journey_id=17 stage=await_print waiting_for=redacted wake_at=2026-12-25 22:06:42 +0000
+journey.failed source=Journeys::TelemetryListener journey=PrintRun root_journey=Fulfillment root_journey_id=17 family=defect stage=submit reason=print_rejected
+journey.waiting source=Journeys::TelemetryListener journey=PrintTally root_journey=Fulfillment root_journey_id=17 stage=hear waiting_for=redacted
+journey.stage_completed source=Journeys::TelemetryListener journey=Fulfillment journey_id=17 root_journey=Fulfillment root_journey_id=17 stage=print
 ```
 
 The listener maps six events and passes over the rest.
@@ -624,7 +624,7 @@ what it is given.
 | `excursion_rejoined` | a waiting child is driven again | `child:`, `address:` |
 | `child_detached` | `detach` hands a child over | `child:` |
 | `child_retried` | a `retries:` guide drives its child again | `child:`, `attempt:` |
-| `successor_nominated`, `succeeded_by` | `relay` names a successor; the relay takes effect | `child:`; `successor:` |
+| `successor_nominated`, `relayed_to` | `relay` names a successor; the relay takes effect | `child:`; `successor:` |
 | `mail_posted`, `mail_unclaimed` | a letter is posted; a letter has no receiver | `to:` or `handle:`, `mail_class:` |
 | `mail_awaited`, `mail_received` | a stage waits for a letter; a letter is claimed | `matching:`; `mail_class:`, `matching:` |
 

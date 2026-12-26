@@ -23,7 +23,7 @@ matter arrive later than the design does.
 ## Decision
 
 A non-transactional, multi-step task is modeled as a **Journey**: a class including
-`Journey` (or `Journey::Durable`, typically through `ActiveModelJourney`, when a run
+`Journey` (or `Journeys::Durable`, typically through `ActiveModelJourney`, when a run
 must survive a process boundary) whose instance represents **one specific run** of
 the process — "the import Bob Smith started at 8:20 AM."
 
@@ -35,7 +35,7 @@ the process — "the import Bob Smith started at 8:20 AM."
   object or callbacks.
 - **Journeys are disposable.** A run that is `over?` — reached `:finished`, or was
   failed/abandoned — cannot be re-driven; the disposability guard raises
-  `Journey::StageError`. Repeating the process means a new instance. A *snagged*
+  `Journeys::StageError`. Repeating the process means a new instance. A *snagged*
   journey (parked on a recoverable snag) is not over and is retried by stepping it
   again — retry is re-entry, never reset.
 - The whole-journey `#travel` template method does not exist: traversal is a

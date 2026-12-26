@@ -36,11 +36,11 @@ built.**
   names a registered conveyance. The everyday move is naming the change on the verb —
   `run.traverse(provisioner: fakes)`, `excurse(Child, conveyance: :inline)`; holding
   an outfit object directly is the rare, deliberate case (a program top, a
-  request/job boundary kitting out a subtree via `Journey.outfitted`).
+  request/job boundary kitting out a subtree via `Journeys.outfitted`).
 - **There is always an outfit and never a manufactured one.** `journey_outfit`
-  bottoms out at `Journey.ambient_outfit` — two rungs: a process-wide null-kitted
+  bottoms out at `Journeys.ambient_outfit` — two rungs: a process-wide null-kitted
   seed the host configures once at boot (the host application's one boot job is kitting it with
-  the telemetry listener), and a fiber-local layer (`Journey.outfitted`) a request,
+  the telemetry listener), and a fiber-local layer (`Journeys.outfitted`) a request,
   job, or spec example scopes over it. A bare `Journey.new.traverse` inherits ambient
   decisions; falling back is inheritance, manufacturing is erasure.
 - Resolution ladder, most specific first: per-drive keyword → the journey's own

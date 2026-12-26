@@ -55,7 +55,7 @@ the journey. It is not a cop and no task runs it; it is loaded and asked.
 ```ruby
 require "journeys/seam_finder"
 
-puts Journeys::Journey::SeamFinder.seam(Fulfillment, :check_quality, :ship)
+puts Journeys::SeamFinder.seam(Fulfillment, :check_quality, :ship)
 ```
 
 From a file given to `bin/rails runner`, or typed at `bin/rails console`, in
@@ -143,7 +143,7 @@ Without a window, `candidates` slides windows of two to six stages along the
 class and answers those with no blocker and at most one product.
 
 ```ruby
-puts Journeys::Journey::SeamFinder.candidates(Fulfillment)
+puts Journeys::SeamFinder.candidates(Fulfillment)
 ```
 
 For `Fulfillment` it prints nothing: every window of two stages or more
@@ -283,7 +283,7 @@ pass on the reason the `Trouble` carries:
      Failure/Error: expect(row.error_message).to eq("rate_limited")
 
        expected: "rate_limited"
-            got: "Journeys::Journey::JourneyError"
+            got: "Journeys::JourneyError"
 ```
 
 A child that snags with `error!(:rate_limited)` reaches its parent as a
@@ -336,14 +336,14 @@ compares a list of stage names.
 ```
      Failure/Error: continue(expect: :check_quality)
 
-     Journeys::Journey::TestBench::ExpectationFailed:
+     Journeys::TestBench::ExpectationFailed:
        continue(expect: :check_quality) was not met; at :ship
 ```
 
 ```
      Failure/Error: walk(:check_quality, expect: :ship)
 
-     Journeys::Journey::TestBench::RetraceFailed:
+     Journeys::TestBench::RetraceFailed:
        travelog :default never reached :check_quality; finished
 ```
 

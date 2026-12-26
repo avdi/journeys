@@ -145,7 +145,7 @@ The seam is the name, and not the constant `Order`. Put the bare
 bench refuses the example, because nothing read what it provided:
 
 ```
-Journeys::Journey::Diagnostics::Complaint:
+Journeys::Diagnostics::Complaint:
   provision_unread :order — nothing ever read it
 ```
 
@@ -278,7 +278,7 @@ On the bench a companion is only what the spec supplies. With
 `companion(:gateway)` declared, that example stops at `gateway.charge`:
 
 ```
-Journeys::Journey::UnmetCompanion:
+Journeys::UnmetCompanion:
   companion :gateway for Fulfillment: nothing on this isolated scout answers it; register bench.companion(:gateway) { … } in JourneyTestBenchSupport.configure, or accompany(:gateway) { … }
 ```
 
@@ -561,7 +561,7 @@ With the `accompany(:mailer)` line removed, every example that walks
 `confirm` fails:
 
 ```
-Journeys::Journey::UnmetCompanion:
+Journeys::UnmetCompanion:
   companion :mailer for Fulfillment: nothing on this isolated scout answers it; register bench.companion(:mailer) { … } in JourneyTestBenchSupport.configure, or accompany(:mailer) { … }
 
   Stand-ins asked:

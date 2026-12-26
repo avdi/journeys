@@ -128,7 +128,7 @@ instance.
 
 ```ruby
 run.traverse
-# Journeys::Journey::StageError: journey already finished (Fulfillment)
+# Journeys::StageError: journey already finished (Fulfillment)
 ```
 
 `StageError` means the journey was used wrongly. It is a `ScriptError`, not a
@@ -180,7 +180,7 @@ quiet `false`:
 
 ```ruby
 run.past?(:ship)
-# Journeys::Journey::StageError: unknown stage :ship for Fulfillment
+# Journeys::StageError: unknown stage :ship for Fulfillment
 ```
 
 A run also answers questions about its outcome.
@@ -253,7 +253,7 @@ The other examples hold the rules stated above.
   it "cannot be driven once it has finished" do
     run = Fulfillment.new(order).traverse
 
-    expect { run.traverse }.to raise_error(Journeys::Journey::StageError, /already finished/)
+    expect { run.traverse }.to raise_error(Journeys::StageError, /already finished/)
   end
 
   it "keeps its stages to itself" do
@@ -261,7 +261,7 @@ The other examples hold the rules stated above.
   end
 
   it "refuses a question about a stage it does not have" do
-    expect { Fulfillment.new(order).past?(:ship) }.to raise_error(Journeys::Journey::StageError, /unknown stage/)
+    expect { Fulfillment.new(order).past?(:ship) }.to raise_error(Journeys::StageError, /unknown stage/)
   end
 ```
 

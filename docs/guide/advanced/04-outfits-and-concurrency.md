@@ -112,7 +112,7 @@ stages. The *concierge* keeps time: it is told of each wait and decides what
 to do until the wake. Both can be named on the drive.
 
 ```ruby
-here = ->(fulfillment) { fulfillment.traverse(conveyance: :fiber, concierge: Journeys::Journey::FiberConcierge.new) }
+here = ->(fulfillment) { fulfillment.traverse(conveyance: :fiber, concierge: Journeys::FiberConcierge.new) }
 ```
 
 ```
@@ -154,7 +154,7 @@ sequenceDiagram
 The two keywords travel as a pair. The conveyance alone is refused:
 
 ```
-the :fiber conveyance needs a FiberConcierge, not Journeys::Journey::Concierge; see Journey.fiber_outfit
+the :fiber conveyance needs a FiberConcierge, not Journeys::Concierge; see Journeys.fiber_outfit
 ```
 
 `traverse` takes eight such keywords: `conveyance:`, `concierge:`,
@@ -167,7 +167,7 @@ keyword: :patience`).
 
 Those keywords are the slots of one value, the journey's *outfit*. Every
 drive has one. A drive that names nothing uses the ambient outfit,
-`Journeys::Journey.ambient_outfit`. The app has never touched it, so every
+`Journeys.ambient_outfit`. The app has never touched it, so every
 drive so far has run with the kit of a bare journey: stages run inline, in
 the caller, and a wait is a `sleep`.
 
@@ -175,7 +175,7 @@ An outfit is not built. It is derived from the one in effect, with `with`,
 which changes the slots named and keeps the rest:
 
 ```ruby
-Journeys::Journey.ambient_outfit.with(on_error: :return)
+Journeys.ambient_outfit.with(on_error: :return)
 ```
 
 Keywords on `traverse` do this for one drive: they derive an outfit from the
@@ -183,9 +183,9 @@ journey's and install it. The fiber pair has a name of its own because it
 only works as a pair:
 
 ```ruby
-Journeys::Journey.fiber_outfit
+Journeys.fiber_outfit
 # is
-Journeys::Journey.ambient_outfit.with(conveyance: Journeys::Journey.conveyance(:fiber), concierge: Journeys::Journey::FiberConcierge.new)
+Journeys.ambient_outfit.with(conveyance: Journeys.conveyance(:fiber), concierge: Journeys::FiberConcierge.new)
 ```
 
 And an outfit can be put in effect for a block, for every drive made inside
@@ -193,7 +193,7 @@ it, with `outfitted`:
 
 <!-- snippet: examples/smallpress/bin/fulfill @ advanced-04 -->
 ```ruby
-abreast = ->(fulfillment) { Journeys::Journey.outfitted(Journeys::Journey.fiber_outfit) { fulfillment.traverse } }
+abreast = ->(fulfillment) { Journeys.outfitted(Journeys.fiber_outfit) { fulfillment.traverse } }
 
 zines = ARGV.map { |title| Zine.find_by!(title:) }
 started = Time.current
@@ -288,7 +288,7 @@ suite, with a poll of a fifth of a second and real sleeps.
   context "with five titles, driven to its end in one process" do
     let(:order) { create_order_of(*[ "Moss Atlas", "Night Bus", "Soup", "Tide Tables", "Borrowed Tools" ].map { |title| create_zine(title:) }) }
     let(:poll_interval) { 0.2.seconds }
-    let(:fiber_outfit) { Journeys::Journey.fiber_outfit }
+    let(:fiber_outfit) { Journeys.fiber_outfit }
     # ...
     def seconds_from_first_job_to_last
       PrintVendor.jobs.maximum(:created_at) - PrintVendor.jobs.minimum(:created_at)
@@ -302,14 +302,14 @@ suite, with a poll of a fifth of a second and real sleeps.
     end
 
     it "has every title at the printer within one poll, under the fiber outfit" do
-      run = Journeys::Journey.outfitted(fiber_outfit) { Fulfillment.new(order_id: order.id).traverse }
+      run = Journeys.outfitted(fiber_outfit) { Fulfillment.new(order_id: order.id).traverse }
 
       expect(run).to be_succeeded
       expect(seconds_from_first_job_to_last).to be < poll_interval
     end
 
     it "takes the fiber kit as keywords of one drive" do
-      run = Fulfillment.new(order_id: order.id).traverse(conveyance: :fiber, concierge: Journeys::Journey::FiberConcierge.new)
+      run = Fulfillment.new(order_id: order.id).traverse(conveyance: :fiber, concierge: Journeys::FiberConcierge.new)
 
       expect(run).to be_succeeded
       expect(seconds_from_first_job_to_last).to be < poll_interval
@@ -324,7 +324,7 @@ one arrived.
     it "prints, records and ships the same under either outfit" do
       Fulfillment.new(order_id: order.id).traverse
       other_order = create_order_of(*order.line_items.map(&:zine))
-      Journeys::Journey.outfitted(fiber_outfit) { Fulfillment.new(order_id: other_order.id).traverse }
+      Journeys.outfitted(fiber_outfit) { Fulfillment.new(order_id: other_order.id).traverse }
 
       [ order, other_order ].each do |shipped|
         expect(shipped.line_items.reload.map(&:print_vendor)).to eq([ "staple-and-fold" ] * 5)
@@ -334,11 +334,11 @@ one arrived.
     end
 
     it "leaves the ambient outfit as it found it" do
-      standing = Journeys::Journey.ambient_outfit
+      standing = Journeys.ambient_outfit
 
-      Journeys::Journey.outfitted(fiber_outfit) { expect(Journeys::Journey.ambient_outfit).to be(fiber_outfit) }
+      Journeys.outfitted(fiber_outfit) { expect(Journeys.ambient_outfit).to be(fiber_outfit) }
 
-      expect(Journeys::Journey.ambient_outfit).to be(standing)
+      expect(Journeys.ambient_outfit).to be(standing)
       expect(fiber_outfit.derived_from).to be(standing)
     end
 
@@ -349,7 +349,7 @@ one arrived.
         status.call(job_id)
       end
 
-      Journeys::Journey.outfitted(fiber_outfit) { Fulfillment.new(order_id: order.id).traverse }
+      Journeys.outfitted(fiber_outfit) { Fulfillment.new(order_id: order.id).traverse }
 
       expect(held_at_the_first_poll).to eq("stage" => "print", "print_runs" => "null", "wake_at" => nil)
     end
@@ -357,7 +357,7 @@ one arrived.
     it "parks in its row at the first wait when a job drives it, whatever the outfit" do
       Fulfillment.new(order_id: order.id).launch
 
-      Journeys::Journey.outfitted(fiber_outfit) { perform_enqueued_jobs }
+      Journeys.outfitted(fiber_outfit) { perform_enqueued_jobs }
 
       expect(stored_run).to be_waiting
       expect(held_print_runs.map { |held| held["cursor"] }).to eq([ "await_print" ] * 5)
