@@ -208,6 +208,9 @@ outfit = Journeys::Journey.default_outfit
 Journeys::Journey.default_outfit = outfit.with(listeners: outfit.listeners + [ log ])
 ```
 
+`default_outfit` is the outfit of the process. The ambient outfit of chapter
+4 is this one, except inside an `outfitted` block.
+
 ```
 INFO Checkout embark done
 INFO Checkout charge done

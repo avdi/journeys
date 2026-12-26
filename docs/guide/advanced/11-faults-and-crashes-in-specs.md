@@ -846,6 +846,60 @@ The write that follows the shipment is a boundary, and loses more:
 The order has its tracking number and the run does not know it shipped. The
 retry ships it again under the same reference.
 
+### An ending that loses a relay
+
+**The code.** A checkout's ending follows `hand_over`, the stage that
+relays to the fulfillment ([chapter 6](06-succession.md)). The example
+written for it expects what the fulfillment's example found: the retry
+finishes the work.
+
+```ruby
+  context "when the store refuses the write that ends the checkout" do
+    it "hands the order over in the job's retry" do
+      launch
+      refuse_ending(Checkout, with: ActiveRecord::ConnectionFailed, once: true)
+
+      perform_enqueued_jobs
+      expect(Checkout::Record.sole).to have_attributes(stage: "arrive", ended_at: nil)
+
+      perform_enqueued_jobs
+      expect(stored_run).to be_succeeded
+      expect(Fulfillment.for_order(order)).to be_at_print
+    end
+  end
+```
+
+**What happens.**
+
+```
+  1) Checkout when the store refuses the write that ends the checkout hands the order over in the job's retry
+     Failure/Error: expect(Fulfillment.for_order(order)).to be_at_print
+       expected nil to respond to `at_print?`
+```
+
+The retried job finished the checkout. There is no fulfillment and no job
+for one. The order is paid, and nothing will print it.
+
+**Why.** `relay` nominates a successor in the memory of the run that
+called it. `hand_over` committed, and the row was written with the cursor
+on `arrive`. The row does not hold the nomination. The retry loaded a
+checkout on `arrive` with no successor, and `arrive` does not relay. A
+process that dies between the commit of `hand_over` and the first write of
+the fulfillment leaves the same row: on the bench,
+`crash_in(:arrive).resume` hands back a checkout that finishes with a
+`journey_successor` of `nil`.
+
+No guardrail fires, and the gem does not close this hole. A relay between
+two durable journeys is safe from a crash or a refused write up to the
+commit of the relaying stage, and not from there to the successor's first
+write.
+
+**What an app can do.** The app does not have this example, since it
+cannot be made to pass. Chapter 6 gives two answers: start the successor
+from an enactment, which stores its row before the stage commits, or run a
+periodic check for orders whose checkout handed over and that have no
+fulfillment.
+
 ### The first write
 
 A run's first write comes before it has an id, when it is launched.
@@ -989,5 +1043,8 @@ it. The app's bench support builds from the standing one,
   are each retried by the job, with one charge, one label and one notice.
 - `PlaceOrder` destroys an order whose checkout the store will not take, and
   the form is shown again.
+- One case is not covered: a checkout that is stopped between the commit of
+  `hand_over` and the fulfillment's first write leaves a paid order with no
+  fulfillment.
 - No journey changed.
 - Specs: 281 examples.

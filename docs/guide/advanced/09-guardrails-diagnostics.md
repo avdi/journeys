@@ -2,7 +2,7 @@
 
 A cop reads source. A diagnostic listens to a run. It is a listener of
 chapter 7 with an opinion: it hears the events of a journey, and when they
-show a mistake it says so, or raises. The gem ships seven. A posture is a
+show a mistake it says so, or raises. The gem ships eight. A posture is a
 named set of them with a way of speaking, and a host wears one.
 
 Smallpress wears none as chapter 8 left it. This chapter starts there, with a
@@ -94,10 +94,15 @@ Journeys::Journey.outfitted(watched) { run.traverse(wait: false) }
 ```
 Fulfillment waits at :print with a detached PrintRun that no snapshot member holds, so a reload of this run detaches a fresh PrintRun, which starts from its first stage. Declare `snapshot children: [PrintRun]` and detach once: `@children ||= [detach(PrintRun, ...)]`
 Fulfillment waits at :print with a detached PrintTally that no snapshot member holds, so a reload of this run detaches a fresh PrintTally, which starts from its first stage. Declare `snapshot children: [PrintTally]` and detach once: `@children ||= [detach(PrintTally, ...)]`
+Fulfillment left :print holding @print_runs, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_runs`, or `snapshot print_runs: { persist: false }` for a value a stage can build again
+Fulfillment left :print holding @print_tally, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_tally`, or `snapshot print_tally: { persist: false }` for a value a stage can build again
 ```
 
-The diagnostic is `unheld_waiting_child`. It speaks when a durable journey
-waits and a child it is waiting behind is in no snapshot member.
+Two diagnostics speak. The first two lines are `unheld_waiting_child`. It
+speaks when a durable journey waits and a child it is waiting behind is in no
+snapshot member. The last two are `unheld_state`, which looks at the run's
+instance variables and not at its children. It has a section of its own
+below.
 
 **Why.** The gem promises that a run saved in one process goes on in another.
 It keeps the promise for what the snapshot holds, and a snapshot holds the
@@ -133,7 +138,7 @@ The watched wake says nothing.
 The diagnostic checks that a member holds the child. It does not check that
 the stage keeps the child the member holds: with both members declared and
 `@print_runs =` in place of `@print_runs ||=`, the run is stuck in the same
-way and the diagnostic is quiet.
+way and both diagnostics are quiet.
 
 An excursion is checked too, when it ends with its child waiting
 ([from-scratch chapter 8](../from-scratch/08-excursions.md)).
@@ -155,9 +160,9 @@ There are four postures.
 
 - `production` wears no diagnostic. It is what a process has when it names
   none.
-- `guarded` wears four, and counts what they find: it reports the first
+- `guarded` wears five, and counts what they find: it reports the first
   finding of a kind, the tenth, the hundredth.
-- `development` wears four, and reports every finding.
+- `development` wears five, and reports every finding.
 - `strict` wears every diagnostic, and raises.
 
 A finding that is not raised goes to `Diagnostics.report`, a callable that
@@ -205,10 +210,10 @@ log from its first wake:
 $ bin/rails runner wake.rb
 ...
 $ grep -c "no snapshot member" log/development.log
-18
+36
 ```
 
-Nine drives of the stage, two findings each. The app as chapter 8 left it,
+Nine drives of the stage, four findings each. The app as chapter 8 left it,
 run the same way, logs none, and neither does its spec suite.
 
 ```mermaid
@@ -223,7 +228,7 @@ flowchart TD
 
 ## The diagnostics of the development posture
 
-`development` wears `unheld_waiting_child` and three more. Each of the three
+`development` wears `unheld_waiting_child` and four more. Each of the four
 is shown in a journey of the app, in the development environment and then in
 the specs.
 
@@ -429,6 +434,135 @@ declaration made:
 ```ruby
     wait for: poll_interval
 ```
+
+### unheld_state
+
+**The code.** `PrintRun#submit` keeps the vendor's job id for the stage that
+asks after the job. The stage assigns the variable, and the `snapshot` line
+does not name it:
+
+```ruby
+  snapshot :line_item_id, :vendor, requested_at: Time
+```
+
+```ruby
+  stage def submit
+    # ...
+    @job_id = need(:print_job_id, item.reference) or error!(:print_job_not_found)
+```
+
+A spec drives a run in one process, and the variable is still set when
+`await_print` reads it. With the bench told to warn and not to raise
+(`posture: :development`, in a later section), the 21 examples of `PrintRun`
+pass. The script of the first section builds the run from its row at each
+wake:
+
+```
+$ bin/rails runner wake.rb
+wake 1: waiting at print
+lib/journeys/errors.rb:393:in 'Journeys::Journey::UnaddressableNeed.translate': Need.coerce: an instance may not be nil; omit it for the bare name (Journeys::Journey::UnaddressableNeed)
+```
+
+The print run of the second wake was restored from the column
+`fulfillments.print_runs`, which holds the members and nothing else. Its
+`@job_id` was `nil`, and `await_print` asked for the status of no job. The
+gem refuses a need asked at `nil`, with a `StageError`. A job that meets a
+`StageError` is not retried ([chapter 11](11-faults-and-crashes-in-specs.md)),
+and the order rests at `print` with its job at the vendor.
+
+**The diagnostic.** In the log, from the drive that submitted the job:
+
+```
+PrintRun left :submit holding @job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :job_id`, or `snapshot job_id: { persist: false }` for a value a stage can build again
+```
+
+In the specs, under the bench's own posture:
+
+```
+21 examples, 19 failures
+
+  1) PrintRun fails when printing takes more than two hours
+     Failure/Error: traverse to: :await_print
+
+     Journeys::Journey::Diagnostics::Complaint:
+       PrintRun left :submit holding @job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :job_id`, or `snapshot job_id: { persist: false }` for a value a stage can build again
+```
+
+The whole suite has 73 failures in seven files. Fifty-one are this
+complaint. The rest are examples that take an order through its row and
+meet the `nil`.
+
+**Why.** The gem promises that a run saved in one process goes on in
+another, and it keeps the promise for fields and snapshot members. An
+instance variable outside them is there for the rest of the drive and gone
+after a reload, so the stage that reads it works in a spec and fails on a
+job queue. The diagnostic looks at a run each time a stage commits or waits.
+It judges a durable journey, and any journey that declares a snapshot
+member, since a class that declares one is made to be held. A run is told
+once about each variable. A stage that snags is not judged.
+
+It accepts five things: a field; a snapshot member; a member declared
+`persist: false`; the variable of a need declared on the class in the `@`
+form, `need(:@rate) { }`, which the need fills again when it is asked; and a
+variable that holds `nil`. Everything else is reported. A stage that keeps a
+need's answer under the need's own name, as `@job_id = need(:job_id, key)`
+would, holds state like any other.
+
+**The rewrite.** The app's declaration.
+
+<!-- snippet: examples/smallpress/app/journeys/print_run.rb @ advanced-08 -->
+```ruby
+  snapshot :line_item_id, :vendor, :job_id, requested_at: Time
+```
+
+#### A value that cannot be stored
+
+**The code.** `PrintRun` has a second variable of this kind, and the app had
+it from [chapter 5](05-mail.md): the handle its report is posted to.
+
+```ruby
+  def initialize(line_item_id:, vendor:, report_to: nil)
+    @line_item_id = line_item_id
+    @vendor = vendor
+    @report_to = report_to
+  end
+```
+
+A handle stands for an object in one process and cannot be written to a row.
+`Fulfillment` knows it, and hands each print run the tally's handle again on
+every pass of `print`. With no declaration for `@report_to`, an order placed
+in development ships.
+
+**The diagnostic.** The specs:
+
+```
+259 examples, 57 failures
+
+  1) PrintRun submits one title to the print vendor, under the line item's reference
+     Failure/Error: traverse to: :submit
+
+     Journeys::Journey::Diagnostics::Complaint:
+       PrintRun left :embark holding @report_to, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :report_to`, or `snapshot report_to: { persist: false }` for a value a stage can build again
+```
+
+Twenty are in `print_run_spec.rb` and 37 in `fulfillment_spec.rb`.
+
+**Why.** The diagnostic cannot tell a variable the journey will miss after a
+reload from one it is ready to do without. Both are a value that the row
+does not hold. The class has to say which this is.
+
+**The rewrite.** The second declaration the message offers, which is the
+app's line.
+
+<!-- snippet: examples/smallpress/app/journeys/print_run.rb @ advanced-08 -->
+```ruby
+  snapshot report_to: { persist: false }
+```
+
+A member declared `persist: false` is not written. A restored run has `nil`
+in it, and the class has said that it can get the value again: here, from
+its parent. `report` still guards the case where it was not handed one, with
+`error!(:nowhere_to_report)`.
 
 ## The three that development does not wear
 
@@ -698,6 +832,7 @@ not have. Five of the bench's seven raise in this way: `stand_in_asked`,
 | `need_reasked` | one address is asked twice in one attempt | | tallies | warns | raises |
 | `effect_wrote_state` | an action that ran wrote journey state | | | warns | raises |
 | `unheld_waiting_child` | a durable journey waits behind a child no member holds | | tallies | warns | raises |
+| `unheld_state` | a stored run leaves a stage holding a variable that is no field and no member | | tallies | warns | raises |
 | `snapshot_round_trip` | a snapshot, restored and taken again, differs | | | | raises, where `journeys/rspec` is loaded |
 
 ## State of the app
