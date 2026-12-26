@@ -233,7 +233,7 @@ The three add up. A listener in one place never silences a listener in
 another, and all three lists are read at each event, so a listener appended
 while a run is in flight hears the next event.
 
-<!-- diagram: nested-scopes : three nested rounded boxes. The outermost is labelled "the outfit" and contains small figures for Checkout, Fulfillment, PrintRun, PrintRun and PrintTally, with an ear icon on the box's border labelled "hears all of these". Inside it a middle box labelled "one drive" surrounds Checkout and Fulfillment only, joined by an arrow labelled "relay", with an ear icon labelled "hears the run driven and its successors". Inside that the innermost box labelled "one journey" surrounds Checkout alone, with an ear icon labelled "hears this run". The PrintRun and PrintTally figures hang below Fulfillment on lines labelled "detach", outside the middle box. -->
+![Three nested scopes: a listener on the outfit hears Checkout, Fulfillment, both PrintRuns and PrintTally; one on a drive hears Checkout and the Fulfillment it relays to; one on a journey hears Checkout alone](../diagrams/scopes-advanced-07-listeners.svg)
 
 ## The status feed
 

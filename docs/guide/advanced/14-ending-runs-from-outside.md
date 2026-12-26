@@ -585,7 +585,7 @@ flowchart LR
     RA -.-> AC
 ```
 
-<!-- diagram: map of the finished app : a map in the style of a trail map with four durable journeys drawn as named trails (Checkout, Fulfillment, Cancellation, AccountClosure), each with its stages as stops in order; Checkout's last stop joins the trailhead of Fulfillment with an arrow marked "relay"; off Fulfillment's print stop, one loop trail per title (PrintRun: submit, await_print, report) and a small hut (PrintTally) that each loop sends a letter to; off its ship stop a loop trail (Shipment: weigh, buy_label) with a smaller loop (LabelPurchase) off buy_label; Cancellation and AccountClosure drawn as rescue routes that cut across to the other trails with "abandon!" barriers; the providers (PaymentGateway, PrintVendor, PerfectBoundPress, PackingScale, ShippingCarrier, OrderMailer) drawn as buildings beside the stops that call them; a legend keying each trail to the chapter that built it -->
+![Trail map of the finished app: Checkout relays to Fulfillment; print detaches a PrintRun a title, each mailing PrintTally; ship excurses a Shipment and its LabelPurchase; Cancellation and AccountClosure reach across to abandon both trails; providers stand beside the stops that call them](../diagrams/map-advanced-14-finished-app.svg)
 
 ## State of the app
 

@@ -52,6 +52,31 @@ module Picture
   end
 
   def self.dead_end(x, y) = %(<path d="M #{x - 8} #{y - 8} l 16 16 m 0 -16 l -16 16" stroke="#{TROUBLE}" stroke-width="3" fill="none"/>)
+
+  # A provider's house standing on base, with its name over the roof or under the door.
+  def self.building(x, base, name, label: :above)
+    [%(<rect x="#{x - 24}" y="#{base - 28}" width="48" height="28" fill="#e9e4d4" stroke="#{INK}" stroke-width="1.8"/>),
+     %(<path d="M #{x - 30} #{base - 28} L #{x} #{base - 46} L #{x + 30} #{base - 28} z" fill="#ffffff" stroke="#{INK}" stroke-width="1.8" stroke-linejoin="round"/>),
+     %(<rect x="#{x - 6}" y="#{base - 16}" width="12" height="16" fill="#ffffff" stroke="#{INK}" stroke-width="1.5"/>),
+     text(x, label == :above ? base - 54 : base + 18, name, size: 13, weight: "bold")].join("\n")
+  end
+
+  def self.arrowhead(id, colour)
+    %(<defs><marker id="#{id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#{colour}"/></marker></defs>)
+  end
+
+  MONO = %(font-family="DejaVu Sans Mono, Menlo, Consolas, monospace")
+  MONO_ADVANCE = 0.602
+
+  def self.mono(x, y, words, size: 13, fill: INK)
+    %(<text x="#{x}" y="#{y}" #{MONO} font-size="#{size}" fill="#{fill}">#{words}</text>)
+  end
+
+  # A listener, centred on (x, y).
+  def self.ear(x, y, colour: INK)
+    [%(<path d="M #{x - 2} #{y + 11} C #{x - 10} #{y + 4}, #{x - 10} #{y - 11}, #{x} #{y - 11} C #{x + 9} #{y - 11}, #{x + 10} #{y - 1}, #{x + 5} #{y + 3} C #{x + 2} #{y + 6}, #{x + 4} #{y + 11}, #{x - 2} #{y + 11} z" fill="#ffffff" stroke="#{colour}" stroke-width="2" stroke-linejoin="round"/>),
+     %(<path d="M #{x - 4} #{y - 1} C #{x - 5} #{y - 7}, #{x + 4} #{y - 8}, #{x + 4} #{y - 2} C #{x + 4} #{y + 1}, #{x} #{y + 1}, #{x} #{y + 4}" fill="none" stroke="#{colour}" stroke-width="1.6" stroke-linecap="round"/>)].join("\n")
+  end
 end
 
 # stages: [{ name:, exit: "failed: card_declined", camp: "wait 30 s", loop: { name:, at:, stages: [] },
@@ -503,12 +528,7 @@ class Party
      *([Picture.dead_end(vendor_x, y), Picture.text(vendor_x, y + 28, path[:refused], size: 13, fill: TROUBLE)] if path[:refused])].join("\n")
   end
 
-  def building(x, base, name)
-    [%(<rect x="#{x - 24}" y="#{base - 28}" width="48" height="28" fill="#e9e4d4" stroke="#{INK}" stroke-width="1.8"/>),
-     %(<path d="M #{x - 30} #{base - 28} L #{x} #{base - 46} L #{x + 30} #{base - 28} z" fill="#ffffff" stroke="#{INK}" stroke-width="1.8" stroke-linejoin="round"/>),
-     %(<rect x="#{x - 6}" y="#{base - 16}" width="12" height="16" fill="#ffffff" stroke="#{INK}" stroke-width="1.5"/>),
-     Picture.text(x, base - 54, name, size: 13, weight: "bold")].join("\n")
-  end
+  def building(x, base, name) = Picture.building(x, base, name)
 
   def description
     paths = @paths.map do |path|
@@ -688,6 +708,354 @@ class Handover
       arrows = row.fetch(:arrows, []).map { |_, from, to, label| "an arrow marked #{label} goes from #{row[:lanes][from][:name]} to #{row[:lanes][to][:name]}" }
       "#{row[:name]}: #{[*lanes, *arrows].join('; ')}#{". A bracket marks all of it as #{row[:bracket].last}" if row[:bracket]}."
     end.join(" ")
+  end
+end
+
+# Three places a listener can stand, one inside another: the outfit, one drive,
+# one journey. An ear on each border says what is heard from there. The run
+# driven hands over to its successor, whose detached children stand outside the
+# drive.
+#
+# scopes: [[name, hears]], outermost first
+class Scopes
+  include Picture
+
+  WIDTH = 860
+  HEIGHT = 510
+  BOXES = [[20, 62, 820, 428, TRAIL], [50, 118, 680, 208, CAMP], [80, 176, 310, 130, PASSED]].freeze
+  ROAD = 270
+  DRIVEN = 235
+  SUCCESSOR = 590
+  CHILDREN = 450
+  CHILD_PACK = TRAIL
+
+  def initialize(title:, scopes:, driven:, successor:, handover:, children:, sent:)
+    @title = title
+    @scopes = scopes
+    @driven = driven
+    @successor = successor
+    @handover = handover
+    @children = children
+    @sent = sent
+  end
+
+  def to_svg
+    Picture.document(width: WIDTH, height: HEIGHT, title: @title, description:, body: [
+      ARROWHEAD, Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"),
+      *BOXES.zip(@scopes).map { |box, scope| scope(*box, *scope) },
+      walker(DRIVEN, ROAD, @driven), walker(SUCCESSOR, ROAD, @successor), handover,
+      *@children.each_with_index.map { |child, index| child(child, index) }
+    ].join("\n"))
+  end
+
+  private
+
+  def scope(x, y, width, height, colour, name, hears)
+    name_width = name.length * 7.9
+    [%(<rect x="#{x}" y="#{y}" width="#{width}" height="#{height}" rx="14" fill="none" stroke="#{colour}" stroke-width="2.5"/>),
+     %(<rect x="#{x + 20}" y="#{y - 13}" width="#{(name_width + hears.length * 6.0 + 58).round}" height="26" fill="#{PAPER}"/>),
+     Picture.text(x + 30, y + 5, name, size: 15, anchor: "start", weight: "bold", fill: colour),
+     Picture.ear((x + 48 + name_width).round, y, colour:),
+     Picture.text((x + 66 + name_width).round, y + 5, hears, anchor: "start", style: "italic")].join("\n")
+  end
+
+  def walker(x, foot, name, pack: CAMP)
+    [*Picture.figure(x, foot, pack:), Picture.text(x, foot + 20, name, size: 14, weight: "bold")].join("\n")
+  end
+
+  def handover
+    [%(<line x1="#{DRIVEN + 40}" y1="#{ROAD - 30}" x2="#{SUCCESSOR - 42}" y2="#{ROAD - 30}" stroke="#{INK}" stroke-width="2" marker-end="url(#arrowhead)"/>),
+     Picture.text((BOXES[2][0] + BOXES[2][2] + SUCCESSOR - 42) / 2, ROAD - 38, @handover, weight: "bold")].join("\n")
+  end
+
+  def child(name, index)
+    lean = index - (@children.length - 1) / 2.0
+    x = (SUCCESSOR + lean * 120).round
+    label_x = (SUCCESSOR + lean * 76 + (lean.negative? ? -16 : 16)).round
+    [%(<line x1="#{SUCCESSOR}" y1="#{ROAD + 28}" x2="#{x}" y2="#{CHILDREN - 78}" stroke="#{TRAIL}" stroke-width="2.5" stroke-dasharray="3 5"/>),
+     Picture.text(label_x, ROAD + 28 + (lean.zero? ? 64 : 50), @sent, anchor: lean.negative? ? "end" : "start", style: "italic"),
+     walker(x, CHILDREN, name, pack: CHILD_PACK)].join("\n")
+  end
+
+  def description
+    (outfit, outfit_hears), (drive, drive_hears), (journey, journey_hears) = @scopes
+    "Three boxes, one inside another. The outermost, #{outfit}, holds #{[@driven, @successor, *@children].join(', ')}; a listener on it #{outfit_hears}. " \
+      "Inside it, #{drive} holds #{@driven} and #{@successor}, joined by an arrow marked #{@handover}; a listener on it #{drive_hears}. " \
+      "Inside that, #{journey} holds #{@driven} alone; a listener on it #{journey_hears}. " \
+      "#{@children.join(', ')} hang below #{@successor} on lines marked #{@sent}, outside #{drive}."
+  end
+end
+
+# One stage as a bar of what it does, in order, with the points a process can
+# be killed at marked above it. Every mark leads back to the start of a second
+# bar, the stage as the next process runs it.
+#
+# segments: [[[line, line], width]], crashes: [[offset, label, anchor]]
+class CrashPoints
+  include Picture
+
+  WIDTH = 960
+  HEIGHT = 312
+  LEFT = 170
+  BAR_TOP = 116
+  BAR = 48
+  WAY_BACK = 192
+  AGAIN_TOP = 228
+
+  def initialize(title:, first:, resumed:, segments:, crashes:, again:, caption:)
+    @title = title
+    @first = first
+    @resumed = resumed
+    @segments = segments
+    @crashes = crashes
+    @again = again
+    @caption = caption
+  end
+
+  def to_svg
+    Picture.document(width: WIDTH, height: HEIGHT, title: @title, description:, body: [
+      Picture.arrowhead("back", TROUBLE), Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"),
+      Picture.text(20, BAR_TOP + 29, @first, anchor: "start", weight: "bold"), *segments,
+      Picture.text(20, AGAIN_TOP + 23, @resumed, anchor: "start", weight: "bold"), again,
+      way_back, *@crashes.map { crash(*it) }
+    ].join("\n"))
+  end
+
+  private
+
+  def right = LEFT + @segments.sum(&:last)
+
+  def segments
+    left = LEFT
+    @segments.map do |lines, width|
+      middle = left + width / 2
+      rows = lines.each_with_index.map { |line, index| Picture.text(middle, BAR_TOP + 21 + index * 17 + (lines.length == 1 ? 8 : 0), line) }
+      [%(<rect x="#{left}" y="#{BAR_TOP}" width="#{width}" height="#{BAR}" fill="#ffffff" stroke="#{INK}" stroke-width="1.6"/>), *rows].join("\n").tap { left += width }
+    end
+  end
+
+  def crash(offset, label, anchor)
+    x = LEFT + offset
+    [%(<line x1="#{x}" y1="#{BAR_TOP - 16}" x2="#{x}" y2="#{WAY_BACK}" stroke="#{TROUBLE}" stroke-width="2.5" stroke-dasharray="4 5"/>),
+     Picture.dead_end(x, BAR_TOP - 26),
+     Picture.text(anchor == "end" ? x + 8 : x - 8, BAR_TOP - 46, label, anchor:, fill: TROUBLE, weight: "bold")].join("\n")
+  end
+
+  def way_back
+    furthest = LEFT + @crashes.map(&:first).max
+    %(<path d="M #{furthest} #{WAY_BACK} L #{LEFT} #{WAY_BACK} L #{LEFT} #{AGAIN_TOP - 3}" fill="none" stroke="#{TROUBLE}" stroke-width="2.5" stroke-dasharray="4 5" marker-end="url(#back)"/>)
+  end
+
+  def again
+    [%(<rect x="#{LEFT}" y="#{AGAIN_TOP}" width="#{right - LEFT}" height="36" fill="#ffffff" stroke="#{PASSED}" stroke-width="2.4"/>),
+     Picture.text(LEFT + 14, AGAIN_TOP + 23, @again, anchor: "start"),
+     Picture.text(LEFT, AGAIN_TOP + 64, @caption, size: 14, anchor: "start", weight: "bold", fill: PASSED)].join("\n")
+  end
+
+  def description
+    "A bar for #{@first}, in four parts from left to right: #{@segments.map { |lines, _| lines.join(' ') }.join('; ')}. " \
+      "Four red marks stand over it where a crash can be put: #{@crashes.map { it[1] }.join('; ')}. " \
+      "A line leads from every mark back to the left edge of a second bar, #{@resumed}: #{@again}. #{@caption}."
+  end
+end
+
+# A stored row as a card of its columns. The rows a class reads in its own
+# terms carry a tinted band and a bracket naming the reading. A run held by
+# value is a smaller card inside its column, with the same brackets.
+#
+# rows: [[text, reading]] or [[{ held: rows }, reading]]
+# readings: { name => [colour, how it is read] }
+class RecordCard
+  include Picture
+
+  LEFT = 20
+  TOP = 46
+  SIZE = 13
+  LINE = 19
+  CHAR = SIZE * MONO_ADVANCE
+  INSET = 30
+  BRACKET = 22
+  HELD_LABEL = 70
+  LABEL = 240
+
+  def initialize(title:, rows:, readings:)
+    @title = title
+    @rows = rows
+    @readings = readings
+  end
+
+  def to_svg
+    Picture.document(width: LEFT + card_width(@rows) + BRACKET + LABEL, height: TOP + card_height(@rows) + 20, title: @title, description:, body: [
+      Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"), card(LEFT, TOP, @rows, held: false)
+    ].join("\n"))
+  end
+
+  private
+
+  def card_width(rows)
+    rows.map { |content, _| content.is_a?(Hash) ? INSET + card_width(content[:held]) + BRACKET + HELD_LABEL : content.length * CHAR }.max.ceil + 28
+  end
+
+  def row_height(content) = content.is_a?(Hash) ? card_height(content[:held]) + 10 : LINE
+  def card_height(rows) = rows.sum { |content, _| row_height(content) } + 20
+
+  def card(x, y, rows, held:)
+    width = card_width(rows)
+    tops = rows.each_with_object([y + 10]) { |(content, _), found| found << found.last + row_height(content) }
+    read = rows.each_index.chunk_while { |one, next_one| rows[one][1] == rows[next_one][1] }.select { rows[it.first][1] }
+    [%(<rect x="#{x}" y="#{y}" width="#{width}" height="#{card_height(rows)}" rx="6" fill="#ffffff" stroke="#{INK}" stroke-width="#{held ? 1.5 : 2}"/>),
+     *read.map { band(x, width, tops[it.first], tops[it.last + 1], rows[it.first][1]) },
+     *rows.each_with_index.map { |(content, _), index| content.is_a?(Hash) ? card(x + INSET, tops[index] + 5, content[:held], held: true) : row(x + 14, tops[index] + 14, content) },
+     *read.map { bracket(x + width + 8, tops[it.first] + 3, tops[it.last + 1] - 3, rows[it.first][1], held:) }].join("\n")
+  end
+
+  def row(x, y, content)
+    indent = content[/\A */].length
+    Picture.mono((x + indent * CHAR).round(1), y, content.strip, size: SIZE)
+  end
+
+  def band(x, width, top, bottom, reading)
+    %(<rect x="#{x + 2}" y="#{top}" width="#{width - 4}" height="#{bottom - top}" fill="#{@readings.fetch(reading).first}" fill-opacity="0.14"/>)
+  end
+
+  def bracket(x, top, bottom, reading, held:)
+    colour, reads = @readings.fetch(reading)
+    middle = (top + bottom) / 2
+    words = if held
+      [Picture.text(x + 14, middle + 5, reading, anchor: "start", weight: "bold", fill: colour)]
+    else
+      [Picture.text(x + 16, middle - 2, reading, size: 14, anchor: "start", weight: "bold", fill: colour),
+       Picture.text(x + 16, middle + 15, reads, anchor: "start")]
+    end
+    [%(<path d="M #{x} #{top} h 7 V #{bottom} h -7" fill="none" stroke="#{colour}" stroke-width="2.5"/>), *words].join("\n")
+  end
+
+  def description
+    held = @rows.map(&:first).grep(Hash).first
+    "A row drawn as a card, one column a line: #{@rows.map(&:first).grep(String).map(&:strip).join('; ')}. " \
+      "Three brackets stand down its right side. #{@readings.map { |name, (_, reads)| "#{name}: #{reads}, beside #{columns_read(@rows, name)}" }.join('. ')}. " \
+      "#{"Inside the card a smaller card holds a run held by value, with the same three brackets: #{@readings.keys.map { "#{it} beside #{columns_read(held[:held], it)}" }.join('; ')}." if held}"
+  end
+
+  def columns_read(rows, reading)
+    rows.select { |content, read| read == reading && content.is_a?(String) && content.match?(/\A"?\w+"?:/) }.map { |content, _| content[/\w+/] }.join(", ")
+  end
+end
+
+# A map drawn by hand, in the marks of a route map: trails with stops and
+# flags, loop trails for child journeys, buildings for providers, barriers and
+# dead ends. The block places each mark.
+class TrailMap
+  include Picture
+
+  MARKERS = [["ink", INK], ["trouble", TROUBLE], ["mail", CAMP]].map { |name, colour| Picture.arrowhead("arrow-#{name}", colour) }.join
+
+  def initialize(title:, width:, height:, description:, &drawing)
+    @title = title
+    @width = width
+    @height = height
+    @description = description
+    @drawing = drawing
+  end
+
+  def to_svg
+    @marks = []
+    instance_exec(&@drawing)
+    Picture.document(width: @width, height: @height, title: @title, description: @description, body: [
+      MARKERS, Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"), *@marks
+    ].join("\n"))
+  end
+
+  private
+
+  def draw(*marks) = @marks.concat(marks.flatten.compact)
+  def words(x, y, text, **how) = draw(Picture.text(x, y, text, **how))
+  def trail_name(x, y, name, anchor: "start") = words(x, y, name, size: 17, anchor:, weight: "bold", fill: TRAIL)
+
+  # A durable journey's trail through the points, bending as it goes.
+  def trail(*points)
+    curves = points.each_cons(2).map do |(from_x, from_y), (x, y)|
+      if (x - from_x).abs >= (y - from_y).abs
+        "C #{(from_x + x) / 2} #{from_y}, #{(from_x + x) / 2} #{y}, #{x} #{y}"
+      else
+        "C #{from_x} #{(from_y + y) / 2}, #{x} #{(from_y + y) / 2}, #{x} #{y}"
+      end
+    end
+    draw %(<path d="M #{points.first.join(' ')} #{curves.join(' ')}" fill="none" stroke="#{TRAIL}" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>)
+  end
+
+  def stop(x, y, name, label: :above)
+    draw %(<circle cx="#{x}" cy="#{y}" r="11" fill="#ffffff" stroke="#{INK}" stroke-width="2.4"/>), named(x, y, name, label, reach: 11, size: 14, weight: "bold")
+  end
+
+  def small_stop(x, y, name, label: :below)
+    draw %(<circle cx="#{x}" cy="#{y}" r="7" fill="#ffffff" stroke="#{INK}" stroke-width="2"/>), named(x, y, name, label, reach: 7, size: 13)
+  end
+
+  def named(x, y, name, label, reach:, **how)
+    return unless name
+
+    case label
+    when :above then Picture.text(x, y - reach - 10, name, **how)
+    when :below then Picture.text(x, y + reach + 18, name, **how)
+    when :right then Picture.text(x + reach + 8, y + 5, name, anchor: "start", **how)
+    when :left then Picture.text(x - reach - 8, y + 5, name, anchor: "end", **how)
+    end
+  end
+
+  def flag(x, y, name, arrived: false, label: :below)
+    draw %(<path d="M #{x} #{y} L #{x} #{y - 34} L #{x + 22} #{y - 27} L #{x} #{y - 20}" fill="#{arrived ? PASSED : '#ffffff'}" stroke="#{INK}" stroke-width="2"/>),
+         %(<circle cx="#{x}" cy="#{y}" r="5" fill="#{INK}"/>), named(x, y, name, label, reach: 6, size: 13, style: "italic")
+  end
+
+  # A child journey's loop: out from its parent's stop, along its own stops, and back.
+  # out: and back: are the two control points of each leg, for a loop that leans.
+  def loop_trail((x, y), stops, up: false, out: nil, back: nil)
+    way = up ? -1 : 1
+    top = y + 60 * way
+    (first_x, first_y), (last_x, last_y) = stops.first, stops.last
+    out ||= [[x - 30, top], [first_x - 60, top + 20 * way]]
+    back ||= [[last_x + 60, top + 20 * way], [x + 30, top]]
+    draw %(<path d="M #{x} #{y + 11 * way} C #{out.flatten.join(' ')} #{first_x} #{first_y} L #{stops.flatten.join(' ')} C #{back.flatten.join(' ')} #{x} #{y + 11 * way}" fill="none" stroke="#{TRAIL}" stroke-width="2.5" stroke-dasharray="3 5"/>)
+  end
+
+  def line(path, colour: INK, width: 2, dash: nil, arrow: nil)
+    draw %(<path d="#{path}" fill="none" stroke="#{colour}" stroke-width="#{width}"#{%( stroke-dasharray="#{dash}") if dash}#{%( marker-end="url(#arrow-#{arrow})") if arrow}/>)
+  end
+
+  def spur(path) = line(path, colour: TROUBLE, width: 2.5, dash: "4 5")
+  def dead_end(x, y) = draw(Picture.dead_end(x, y))
+  def junction(x, y) = draw(%(<circle cx="#{x}" cy="#{y}" r="4.5" fill="#{TROUBLE}"/>))
+  def building(x, base, name, label: :above) = draw(Picture.building(x, base, name, label:))
+
+  def hut(x, base)
+    draw %(<rect x="#{x - 18}" y="#{base - 22}" width="36" height="22" fill="#e9e4d4" stroke="#{INK}" stroke-width="1.8"/>),
+         %(<path d="M #{x - 24} #{base - 22} L #{x} #{base - 40} L #{x + 24} #{base - 22} z" fill="#ffffff" stroke="#{INK}" stroke-width="1.8" stroke-linejoin="round"/>),
+         %(<rect x="#{x - 5}" y="#{base - 13}" width="10" height="13" fill="#ffffff" stroke="#{INK}" stroke-width="1.5"/>)
+  end
+
+  # A closed-trail barrier standing across a trail that runs left to right.
+  def barrier(x, y)
+    draw %(<rect x="#{x - 6}" y="#{y - 18}" width="12" height="36" rx="2" fill="#ffffff" stroke="#{TROUBLE}" stroke-width="2"/>),
+         *[-11, 0, 11].map { %(<rect x="#{x - 6}" y="#{y + it - 3}" width="12" height="6" fill="#{TROUBLE}"/>) }
+  end
+
+  def envelope(x, y)
+    draw %(<rect x="#{x - 10}" y="#{y - 7}" width="20" height="14" fill="#ffffff" stroke="#{CAMP}" stroke-width="1.6"/>),
+         %(<path d="M #{x - 10} #{y - 7} L #{x} #{y + 1} L #{x + 10} #{y - 7}" fill="none" stroke="#{CAMP}" stroke-width="1.6"/>)
+  end
+
+  # A post with a board that points right.
+  def signboard(x, foot, text, height: 84)
+    half = (text.length * 3.8 + 12).round
+    top = foot - height
+    draw %(<line x1="#{x}" y1="#{foot}" x2="#{x}" y2="#{top + 24}" stroke="#{TRAIL}" stroke-width="4"/>),
+         %(<path d="M #{x - half} #{top} L #{x + half} #{top} L #{x + half + 13} #{top + 12} L #{x + half} #{top + 24} L #{x - half} #{top + 24} z" fill="#ffffff" stroke="#{INK}" stroke-width="1.6" stroke-linejoin="round"/>),
+         Picture.text(x, top + 17, text, weight: "bold")
+  end
+
+  def frame(x, y, width, height)
+    draw %(<rect x="#{x}" y="#{y}" width="#{width}" height="#{height}" rx="6" fill="#ffffff" stroke="#999999" stroke-width="1.2"/>)
   end
 end
 
@@ -887,7 +1255,227 @@ PICTURES = {
                 { name: "Fulfillment", segments: [[46, 60, "print"], [60, 74, "ship"], [74, 96, "send_shipping_notice"]] }],
         arrows: [[46, 0, 1, "relay"]], bracket: [4, 96, "one drive"] }
     ]
-  )
+  ),
+  "scopes-advanced-07-listeners" => Scopes.new(
+    title: "Three places to listen, and what is heard from each",
+    scopes: [["the outfit", "hears all of these"], ["one drive", "hears the run driven and its successors"], ["one journey", "hears this run"]],
+    driven: "Checkout", successor: "Fulfillment", handover: "relay",
+    children: %w[PrintRun PrintRun PrintTally], sent: "detach"
+  ),
+  "timeline-advanced-11-crash-points" => CrashPoints.new(
+    title: "Four places a process can die in charge, and where the next one starts",
+    first: "the first process", resumed: "the next process",
+    segments: [[["charge_card", "handed over"], 190], [["the ledger", "records it"], 150],
+               [["charge id asked,", "record_payment handed over"], 290], [["the boundary", "is written"], 130]],
+    crashes: [[0, "crash_in(:charge)", "start"], [190, "after: :charge_card", "start"],
+              [586, "after: :record_payment", "end"], [630, "after: :body", "start"]],
+    again: "charge, from its first line",
+    caption: "every crash resumes here: the row is the boundary before the stage"
+  ),
+  "record-advanced-12-stored-run" => RecordCard.new(
+    title: "A row of fulfillments, and the three things today's class reads in it",
+    readings: { position: [Picture::CAMP, "read as stage names of today's class"],
+                snapshot: [Picture::PASSED, "read as today's declared members"],
+                ledger: [Picture::TRAIL, "read as today's effect names and keys"] },
+    rows: [
+      ["id: 1"], ["order_id: 1"],
+      ['log: ["embark"]', :position], ['stage: "print"', :position],
+      ["error_message: nil"], ["abandonment_reason: nil"], ["failed: false"],
+      ["enacted: {}", :ledger],
+      ["snapshot_schema_version: 1"], ["lock_version: 2"], ["ended_at: nil"],
+      ['wake_key: "after 30s"'], ["wake_at: 2026-03-01 09:00:30.000000000 UTC +00:00"], ['wake_description: "after 30s"'],
+      ['print_outages: "null"', :snapshot],
+      ["print_runs: [", :snapshot],
+      [{ held: [
+        ['"cursor": "await_print",', :position],
+        ['"log": ["embark", "submit"],', :position],
+        ['"error": null, "reason": false, "failed": false,'],
+        ['"members": {', :snapshot],
+        ['  "line_item_id": 1,', :snapshot],
+        ['  "vendor": "staple-and-fold",', :snapshot],
+        ['  "job_id": "pj_224982f15006",', :snapshot],
+        ['  "requested_at": "2026-03-01T09:00:00.000000000Z"', :snapshot],
+        ["},", :snapshot],
+        ['"version": 1,'],
+        ['"enacted": {', :ledger],
+        ['  "submit_print_job": {', :ledger],
+        ['    "1": ["2026-03-01T09:00:00Z", "submitted"]', :ledger],
+        ["  }", :ledger],
+        ["},", :ledger],
+        ['"wait": { "wake_key": "after 30s", … }']
+      ] }, :snapshot],
+      ["  { ... the second title, the same shape ... }", :snapshot],
+      ["]", :snapshot],
+      ['print_tally: { "cursor": "hear", "log": ["embark"], … }', :snapshot]
+    ]
+  ),
+  "route-advanced-13-shipment" => TrailMap.new(
+    title: "Fulfillment with the shipment as a child of ship",
+    width: 900, height: 500,
+    description: "A trail through embark, then print, then ship, then send_shipping_notice, then arrive. A loop trail leaves ship and comes back to it: " \
+                 "the excursion Shipment, with the stops weigh and buy_label. A smaller loop leaves buy_label for the excursion LabelPurchase and its stop buy. " \
+                 "A spur marked parcel_short runs from weigh to a dead end, and a spur from ship runs to the same dead end, marked call_off. " \
+                 "A signpost on the trail before ship reads check_quality: this way, for rows stored under that name."
+  ) do
+    trail [60, 180], [220, 160], [470, 185], [700, 160], [840, 180]
+    loop_trail [470, 185], [[370, 340], [570, 340]]
+    loop_trail [570, 336], [[570, 450]], out: [[528, 370], [528, 430]], back: [[612, 430], [612, 370]]
+    spur "M 460 191 C 390 210, 240 250, 167 361"
+    spur "M 363 342 C 300 356, 230 380, 172 372"
+    dead_end 160, 370
+    words 160, 400, "call_off", fill: Picture::TROUBLE, weight: "bold"
+    words 270, 392, "parcel_short", fill: Picture::TROUBLE
+    signboard 385, 178, "check_quality: this way", height: 100
+    words 385, 68, "for rows stored under that name", style: "italic"
+    flag 60, 180, :embark
+    stop 220, 160, :print
+    stop 470, 185, :ship
+    stop 700, 160, :send_shipping_notice
+    flag 840, 180, :arrive, arrived: true
+    words 470, 288, "excursion: Shipment", style: "italic"
+    small_stop 370, 340, nil
+    words 384, 327, "weigh", anchor: "start"
+    small_stop 570, 340, nil
+    words 556, 327, "buy_label", anchor: "end"
+    words 626, 404, "excursion: LabelPurchase", anchor: "start", style: "italic"
+    small_stop 570, 450, :buy
+  end,
+  "map-advanced-14-finished-app" => TrailMap.new(
+    title: "Smallpress: the trails a run takes, and who it calls on the way",
+    width: 1000, height: 950,
+    description: "A trail map of the finished app. Checkout runs through charge, confirm and hand_over, calling PaymentGateway at charge and OrderMailer at confirm; " \
+                 "an arrow marked relay joins hand_over to the trailhead of Fulfillment. Fulfillment runs through print, ship and send_shipping_notice, " \
+                 "calling OrderMailer at the last. Above print stand two loop trails, one PrintRun a title, each with the stops submit, await_print and report; " \
+                 "one passes PrintVendor and the other PerfectBoundPress, and each sends a letter marked mail: Printed to a hut, PrintTally, with the stop hear. " \
+                 "Below ship hangs the loop trail Shipment, with the stops weigh, beside PackingScale, and buy_label; a smaller loop off buy_label is " \
+                 "LabelPurchase, with the stop buy, beside ShippingCarrier. Along the bottom Cancellation runs through end_checkout, end_fulfillment, refund, " \
+                 "void and close, calling PaymentGateway, ShippingCarrier and OrderMailer at the last three. Rescue routes marked :cancelled climb from " \
+                 "end_checkout and end_fulfillment to barriers marked abandon! across Checkout and Fulfillment. On the left AccountClosure runs down through " \
+                 "close, end_runs and cancel_orders; a rescue route marked :account_closed leaves end_runs and joins both routes to the barriers, and an arrow " \
+                 "marked start joins cancel_orders to the trailhead of Cancellation. A legend names where each trail was built: Checkout, chapter 6; " \
+                 "Fulfillment, refactoring 1 and from-scratch 1; PrintRun, refactoring 7 and from-scratch 8; PrintTally, chapter 5; Shipment, chapter 13; " \
+                 "LabelPurchase, chapter 2; Cancellation, refactoring 8 and from-scratch 9; AccountClosure, chapter 14."
+  ) do
+    red = Picture::TROUBLE
+    blue = Picture::CAMP
+
+    frame 20, 46, 305, 200
+    words 34, 70, "Where each trail was built", anchor: "start", weight: "bold"
+    [["Checkout", "chapter 6"], ["Fulfillment", "refactoring 1, from-scratch 1"], ["PrintRun", "refactoring 7, from-scratch 8"],
+     ["PrintTally", "chapter 5"], ["Shipment", "chapter 13"], ["LabelPurchase", "chapter 2"],
+     ["Cancellation", "refactoring 8, from-scratch 9"], ["AccountClosure", "chapter 14"]].each_with_index do |(name, built), index|
+      words 34, 94 + index * 19, name, anchor: "start", weight: "bold", fill: Picture::TRAIL
+      words 140, 94 + index * 19, built, anchor: "start"
+    end
+
+    trail [36, 396], [100, 384], [205, 396], [315, 384]
+    trail [405, 396], [510, 384], [730, 396], [870, 384], [965, 396]
+    trail [130, 565], [130, 620], [130, 675], [130, 730], [130, 792]
+    trail [185, 810], [262, 810], [440, 810], [620, 810], [810, 810], [915, 810], [972, 810]
+
+    loop_trail [510, 384], [[350, 240], [420, 240], [490, 240]], up: true, out: [[478, 340], [308, 318]], back: [[503, 280], [498, 340]]
+    loop_trail [510, 384], [[550, 240], [620, 240], [690, 240]], up: true, out: [[522, 340], [517, 280]], back: [[732, 318], [542, 340]]
+    loop_trail [730, 396], [[650, 530], [810, 530]]
+    loop_trail [810, 526], [[810, 640]], out: [[768, 560], [768, 620]], back: [[852, 620], [852, 560]]
+
+    line "M 490 232 L 490 128 Q 490 100 518 100 L 770 100 Q 800 100 808 124 L 815 146", colour: blue, width: 1.8, dash: "6 4", arrow: "mail"
+    line "M 698 236 L 816 184", colour: blue, width: 1.8, dash: "6 4", arrow: "mail"
+    envelope 640, 100
+    envelope 757, 210
+    words 640, 84, "mail: Printed", fill: blue
+    words 772, 232, "mail: Printed", anchor: "start", fill: blue
+
+    spur "M 262 799 L 262 414"
+    spur "M 440 799 L 440 412"
+    spur "M 141 675 L 440 675"
+    junction 262, 675
+    junction 440, 675
+    barrier 262, 390
+    barrier 440, 392
+    words 272, 446, "abandon!", anchor: "start", fill: red, weight: "bold"
+    words 450, 446, "abandon!", anchor: "start", fill: red, weight: "bold"
+    words 200, 694, ":account_closed", fill: red
+    words 271, 762, ":cancelled", anchor: "start", fill: red
+    words 449, 762, ":cancelled", anchor: "start", fill: red
+
+    line "M 326 385 L 397 394", arrow: "ink"
+    words 360, 413, "relay", weight: "bold"
+    line "M 141 731 C 172 738, 160 790, 177 805", arrow: "ink"
+    words 178, 752, "start", anchor: "start", weight: "bold"
+
+    building 100, 464, "PaymentGateway", label: :below
+    building 205, 464, "OrderMailer", label: :below
+    building 420, 200, "PrintVendor"
+    building 620, 200, "PerfectBoundPress"
+    building 870, 326, "OrderMailer"
+    building 545, 545, "PackingScale"
+    building 620, 770, "PaymentGateway"
+    building 810, 770, "ShippingCarrier"
+    building 915, 770, "OrderMailer"
+    hut 838, 190
+    words 870, 174, "PrintTally", anchor: "start", weight: "bold"
+    words 870, 191, "hear", anchor: "start"
+
+    trail_name 22, 346, "Checkout"
+    flag 36, 396, :embark
+    stop 100, 384, :charge
+    stop 205, 396, :confirm
+    stop 315, 384, :hand_over
+
+    trail_name 600, 430, "Fulfillment", anchor: "middle"
+    flag 405, 396, :embark
+    stop 510, 384, :print, label: :below
+    stop 730, 396, :ship
+    stop 870, 384, :send_shipping_notice
+    flag 965, 396, :arrive, arrived: true
+
+    [[350, 420, 490], [550, 620, 690]].each do |submit, await_print, report|
+      small_stop submit, 240, :submit, label: :above
+      small_stop await_print, 240, :await_print, label: :above
+      small_stop report, 240, :report, label: :above
+      words await_print, 266, "PrintRun", weight: "bold"
+      words await_print, 283, "detach, one a title", style: "italic"
+    end
+
+    words 730, 480, "Shipment", weight: "bold"
+    words 730, 497, "excurse, held", style: "italic"
+    small_stop 650, 530, :weigh, label: :left
+    small_stop 810, 530, :buy_label, label: :right
+    words 862, 588, "LabelPurchase", anchor: "start", weight: "bold"
+    words 862, 605, "excurse, retry_on", anchor: "start", style: "italic"
+    small_stop 810, 640, :buy
+
+    trail_name 22, 522, "AccountClosure"
+    flag 130, 565, :embark, label: :left
+    stop 130, 620, :close, label: :left
+    stop 130, 675, :end_runs, label: :left
+    stop 130, 730, :cancel_orders, label: :left
+    flag 130, 792, :arrive, arrived: true, label: :left
+
+    trail_name 351, 790, "Cancellation", anchor: "middle"
+    flag 185, 810, :embark
+    stop 262, 810, :end_checkout, label: :below
+    stop 440, 810, :end_fulfillment, label: :below
+    stop 620, 810, :refund, label: :below
+    stop 810, 810, :void, label: :below
+    stop 915, 810, :close, label: :below
+    flag 972, 810, :arrive, arrived: true
+    words 185, 872, "started from OrdersController, from Fulfillment's call_off, or from cancel_orders", anchor: "start", style: "italic"
+
+    words 20, 918, "Signs", anchor: "start", weight: "bold"
+    line "M 76 914 L 116 914", colour: Picture::TRAIL, width: 4, dash: "10 7"
+    words 124, 918, "a durable journey", anchor: "start"
+    line "M 262 914 L 302 914", colour: Picture::TRAIL, width: 2.5, dash: "3 5"
+    words 310, 918, "a child journey", anchor: "start"
+    line "M 432 914 L 472 914", colour: red, width: 2.5, dash: "4 5"
+    barrier 484, 914
+    words 498, 918, "ended from outside", anchor: "start"
+    line "M 640 914 L 672 914", colour: blue, width: 1.8, dash: "6 4"
+    envelope 688, 914
+    words 706, 918, "mail", anchor: "start"
+    draw %(<g transform="translate(776 926) scale(0.6)">#{Picture.building(0, 0, "")}</g>)
+    words 800, 918, "a provider", anchor: "start"
+  end
 }.freeze
 
 out = File.expand_path("..", __dir__)
