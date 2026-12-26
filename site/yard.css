@@ -6,11 +6,55 @@
 @font-face { font-family: "Courier Prime"; font-weight: 400; font-display: swap; src: url(../../assets/fonts/courier-prime-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Courier Prime"; font-weight: 700; font-display: swap; src: url(../../assets/fonts/courier-prime-latin-700-normal.woff2) format("woff2"); }
 
-:root { color-scheme: light; }
-body, #main, #content, #footer { background: #f3ead6; color: #2b2219; }
-#main { font-family: "Libre Caslon Text", Georgia, serif; font-size: 15px; line-height: 1.6; overflow-wrap: break-word; }
-#main :is(h1, h2, h3, h4, h5, h6, #menu) { font-family: "Besley", Georgia, serif; font-weight: 600; }
-a, a:visited { color: #7b241c; }
-#main :is(pre, code, tt, .signature, .summary_signature) { font-family: "Courier Prime", "Courier New", monospace; }
-#main pre.code { overflow-x: auto; font-size: 14px; background: #faf5e6; border-color: #a8966f; }
+:root {
+  color-scheme: light;
+  --serif: "Libre Caslon Text", Georgia, serif;
+  --display: "Besley", Georgia, serif;
+  --mono: "Courier Prime", "Courier New", monospace;
+  --paper: #f3ead6;
+  --card: #faf5e6;
+  --tint: #e9dcbf;
+  --ink: #2b2219;
+  --muted: #5a4e3e;
+  --rule: #a8966f;
+  --link: #7b241c;
+  --mark: #1d4e5f;
+}
+body, #main, #content, #footer { background: var(--paper); color: var(--ink); }
+#main { font-family: var(--serif); font-size: 15px; line-height: 1.6; overflow-wrap: break-word; }
+#main :is(h1, h2, h3, h4, h5, h6, #menu) { font-family: var(--display); font-weight: 600; }
+a, a:visited { color: var(--link); }
+#main :is(pre, code, tt, .signature, .summary_signature) { font-family: var(--mono); }
+#main pre.code { overflow-x: auto; font-size: 14px; background: var(--card); border-color: var(--rule); }
 #main dl.constants dd pre.code { max-width: 100%; }
+
+/* The sidebar: the frame around the class, method and file lists, and the lists themselves. */
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+#nav { background: var(--paper); border-right: 1px solid var(--rule); }
+#search a, #search a:hover { background: var(--card); border-color: var(--rule); box-shadow: none; color: var(--link); fill: var(--link); }
+#search a:hover { background: var(--tint); }
+#search a.active { background: var(--ink); border-color: var(--ink); color: var(--paper); fill: var(--paper); }
+@media (max-width: 920px) { #nav { border: 2px solid var(--ink); border-radius: 0; box-shadow: none; } }
+
+.fixed_header, #full_list, #noresults { background: var(--paper); color: var(--ink); font-family: var(--serif); }
+.fixed_header { position: sticky; height: auto; border-bottom: 3px double var(--ink); }
+#full_list { margin-top: 0; }
+#full_list_header, #full_list_nav { font-family: var(--display); font-weight: 600; }
+#full_list_nav { margin: 4px 0 4px 10px; color: var(--rule); font-size: .8em; letter-spacing: .1em; text-transform: uppercase; }
+#full_list_nav a, #full_list_nav a:visited { color: var(--ink); }
+#full_list_nav a:hover { color: var(--link); text-decoration: underline; text-decoration-thickness: 2px; }
+#search:has(input) { width: auto; margin-right: 10px; padding-right: 0; display: flex; gap: .5em; align-items: baseline; color: var(--muted); }
+#search input { flex: 1; min-width: 0; padding: 2px 5px; background: var(--card); border: 1px solid var(--rule); border-radius: 0; color: var(--ink); font: inherit; }
+#search input:focus-visible { outline-offset: 0; }
+#full_list li, #full_list li:is(.odd, .even) { background: none; color: var(--muted); }
+#full_list li .item { border-bottom: 1px dotted var(--rule); }
+#full_list .item:hover { background: var(--card); }
+#full_list a:not(.toggle), #full_list a:not(.toggle):visited { color: var(--ink); }
+#full_list .item:hover a:not(.toggle) { text-decoration: underline; }
+#full_list :focus-visible { outline-offset: 0; }
+#full_list li.clicked > .item { background: var(--tint); color: var(--muted); font-weight: 700; box-shadow: inset 4px 0 var(--link); }
+#full_list li.clicked > .item a, #full_list li.clicked > .item a:visited { color: var(--ink); }
+#full_list li.clicked > .item a.toggle { opacity: 1; background-position: bottom left; }
+#full_list li.collapsed.clicked a.toggle { background-position: top left; }
+/* YARD's own rule for collapsed branches outranks its search rule, hiding matches nested under them. */
+#full_list.insearch li.collapsed ul { display: block; }
