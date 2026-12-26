@@ -114,7 +114,7 @@ flowchart TD
     Child --> CVer[version]
 ```
 
-<!-- diagram: annotated record : the row above drawn as a card, with three coloured brackets down its right side labelled "position: read as stage names of today's class", "snapshot: read as today's declared members", "ledger: read as today's effect names and keys"; the nested print run drawn as a smaller card inside the print_runs field carrying the same three brackets -->
+![The fulfillments row as a card, with brackets marking its position, its snapshot and its ledger; the print run held in print_runs is a smaller card with the same three brackets](../diagrams/record-advanced-12-stored-run.svg)
 
 The code of the class is not in the row. A stage's body, the order of the
 stages, the type of a member and the name of an effect all come from the

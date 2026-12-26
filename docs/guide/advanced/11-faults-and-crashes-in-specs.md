@@ -481,7 +481,7 @@ has not: its ledger is the row's, and the row was written before the stage.
 A ledger entry is safe from a crash once a boundary has carried it to the
 row, and not before. Between the two, the idempotency key is the only guard.
 
-<!-- diagram: timeline : one horizontal bar for the stage "charge" of a Checkout, divided left to right into four segments labelled "charge_card handed over", "the ledger records it", "charge id asked, record_payment handed over", "the boundary is written". Four red crash marks above the bar: before the first segment (labelled "crash_in(:charge)"), between segments one and two ("after: :charge_card"), inside segment three after record_payment ("after: :record_payment"), and between segments three and four ("after: :body"). Below the bar, a second bar for the resumed process starting again at the left edge of "charge", with the caption "every crash resumes here: the row is the boundary before the stage". -->
+![Timeline of the stage charge: four crash points, before the stage, after charge_card, after record_payment and after the body; each leads back to the start of charge in the next process](../diagrams/timeline-advanced-11-crash-points.svg)
 
 ```mermaid
 sequenceDiagram

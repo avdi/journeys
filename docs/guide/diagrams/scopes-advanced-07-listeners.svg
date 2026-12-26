@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 510" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">Three places to listen, and what is heard from each</title>
+<desc id="desc">Three boxes, one inside another. The outermost, the outfit, holds Checkout, Fulfillment, PrintRun, PrintRun, PrintTally; a listener on it hears all of these. Inside it, one drive holds Checkout and Fulfillment, joined by an arrow marked relay; a listener on it hears the run driven and its successors. Inside that, one journey holds Checkout alone; a listener on it hears this run. PrintRun, PrintRun, PrintTally hang below Fulfillment on lines marked detach, outside one drive.</desc>
+<rect width="860" height="510" fill="#fbfbf8"/>
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/></marker></defs>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Three places to listen, and what is heard from each</text>
+<rect x="20" y="62" width="820" height="428" rx="14" fill="none" stroke="#8a6d3b" stroke-width="2.5"/>
+<rect x="40" y="49" width="245" height="26" fill="#fbfbf8"/>
+<text x="50" y="67" text-anchor="start" font-size="15" fill="#8a6d3b" font-weight="bold" font-style="normal">the outfit</text>
+<path d="M 145 73 C 137 66, 137 51, 147 51 C 156 51, 157 61, 152 65 C 149 68, 151 73, 145 73 z" fill="#ffffff" stroke="#8a6d3b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 143 61 C 142 55, 151 54, 151 60 C 151 63, 147 63, 147 66" fill="none" stroke="#8a6d3b" stroke-width="1.6" stroke-linecap="round"/>
+<text x="165" y="67" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">hears all of these</text>
+<rect x="50" y="118" width="680" height="208" rx="14" fill="none" stroke="#2f6f9f" stroke-width="2.5"/>
+<rect x="70" y="105" width="363" height="26" fill="#fbfbf8"/>
+<text x="80" y="123" text-anchor="start" font-size="15" fill="#2f6f9f" font-weight="bold" font-style="normal">one drive</text>
+<path d="M 167 129 C 159 122, 159 107, 169 107 C 178 107, 179 117, 174 121 C 171 124, 173 129, 167 129 z" fill="#ffffff" stroke="#2f6f9f" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 165 117 C 164 111, 173 110, 173 116 C 173 119, 169 119, 169 122" fill="none" stroke="#2f6f9f" stroke-width="1.6" stroke-linecap="round"/>
+<text x="187" y="123" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">hears the run driven and its successors</text>
+<rect x="80" y="176" width="310" height="130" rx="14" fill="none" stroke="#4f8a4b" stroke-width="2.5"/>
+<rect x="100" y="163" width="229" height="26" fill="#fbfbf8"/>
+<text x="110" y="181" text-anchor="start" font-size="15" fill="#4f8a4b" font-weight="bold" font-style="normal">one journey</text>
+<path d="M 213 187 C 205 180, 205 165, 215 165 C 224 165, 225 175, 220 179 C 217 182, 219 187, 213 187 z" fill="#ffffff" stroke="#4f8a4b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M 211 175 C 210 169, 219 168, 219 174 C 219 177, 215 177, 215 180" fill="none" stroke="#4f8a4b" stroke-width="1.6" stroke-linecap="round"/>
+<text x="233" y="181" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">hears this run</text>
+<rect x="218" y="220" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="235" cy="209" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 235 218 L 235 244 M 235 244 l -8 26 M 235 244 l 9 26 M 235 226 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="235" y="290" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">Checkout</text>
+<rect x="573" y="220" width="13" height="22" rx="4" fill="#2f6f9f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="590" cy="209" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 590 218 L 590 244 M 590 244 l -8 26 M 590 244 l 9 26 M 590 226 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="590" y="290" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">Fulfillment</text>
+<line x1="275" y1="240" x2="548" y2="240" stroke="#222222" stroke-width="2" marker-end="url(#arrowhead)"/>
+<text x="469" y="232" text-anchor="middle" font-size="13" fill="#222222" font-weight="bold" font-style="normal">relay</text>
+<line x1="590" y1="298" x2="470" y2="372" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<text x="498" y="348" text-anchor="end" font-size="13" fill="#222222" font-weight="normal" font-style="italic">detach</text>
+<rect x="453" y="400" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="470" cy="389" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 470 398 L 470 424 M 470 424 l -8 26 M 470 424 l 9 26 M 470 406 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="470" y="470" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">PrintRun</text>
+<line x1="590" y1="298" x2="590" y2="372" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<text x="606" y="362" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">detach</text>
+<rect x="573" y="400" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="590" cy="389" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 590 398 L 590 424 M 590 424 l -8 26 M 590 424 l 9 26 M 590 406 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="590" y="470" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">PrintRun</text>
+<line x1="590" y1="298" x2="710" y2="372" stroke="#8a6d3b" stroke-width="2.5" stroke-dasharray="3 5"/>
+<text x="682" y="348" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">detach</text>
+<rect x="693" y="400" width="13" height="22" rx="4" fill="#8a6d3b" stroke="#222222" stroke-width="1.5"/>
+<circle cx="710" cy="389" r="8" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M 710 398 L 710 424 M 710 424 l -8 26 M 710 424 l 9 26 M 710 406 l 13 9 l 2 -30" fill="none" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/>
+<text x="710" y="470" text-anchor="middle" font-size="14" fill="#222222" font-weight="bold" font-style="normal">PrintTally</text>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 312" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+<title id="title">Four places a process can die in charge, and where the next one starts</title>
+<desc id="desc">A bar for the first process, in four parts from left to right: charge_card handed over; the ledger records it; charge id asked, record_payment handed over; the boundary is written. Four red marks stand over it where a crash can be put: crash_in(:charge); after: :charge_card; after: :record_payment; after: :body. A line leads from every mark back to the left edge of a second bar, the next process: charge, from its first line. every crash resumes here: the row is the boundary before the stage.</desc>
+<rect width="960" height="312" fill="#fbfbf8"/>
+<defs><marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/></marker></defs>
+<text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Four places a process can die in charge, and where the next one starts</text>
+<text x="20" y="145" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">the first process</text>
+<rect x="170" y="116" width="190" height="48" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="265" y="137" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">charge_card</text>
+<text x="265" y="154" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">handed over</text>
+<rect x="360" y="116" width="150" height="48" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="435" y="137" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">the ledger</text>
+<text x="435" y="154" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">records it</text>
+<rect x="510" y="116" width="290" height="48" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="655" y="137" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">charge id asked,</text>
+<text x="655" y="154" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">record_payment handed over</text>
+<rect x="800" y="116" width="130" height="48" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="865" y="137" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">the boundary</text>
+<text x="865" y="154" text-anchor="middle" font-size="13" fill="#222222" font-weight="normal" font-style="normal">is written</text>
+<text x="20" y="251" text-anchor="start" font-size="13" fill="#222222" font-weight="bold" font-style="normal">the next process</text>
+<rect x="170" y="228" width="760" height="36" fill="#ffffff" stroke="#4f8a4b" stroke-width="2.4"/>
+<text x="184" y="251" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="normal">charge, from its first line</text>
+<text x="170" y="292" text-anchor="start" font-size="14" fill="#4f8a4b" font-weight="bold" font-style="normal">every crash resumes here: the row is the boundary before the stage</text>
+<path d="M 800 192 L 170 192 L 170 225" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5" marker-end="url(#back)"/>
+<line x1="170" y1="100" x2="170" y2="192" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 162 82 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="162" y="70" text-anchor="start" font-size="13" fill="#c0392b" font-weight="bold" font-style="normal">crash_in(:charge)</text>
+<line x1="360" y1="100" x2="360" y2="192" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 352 82 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="352" y="70" text-anchor="start" font-size="13" fill="#c0392b" font-weight="bold" font-style="normal">after: :charge_card</text>
+<line x1="756" y1="100" x2="756" y2="192" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 748 82 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="764" y="70" text-anchor="end" font-size="13" fill="#c0392b" font-weight="bold" font-style="normal">after: :record_payment</text>
+<line x1="800" y1="100" x2="800" y2="192" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="4 5"/>
+<path d="M 792 82 l 16 16 m 0 -16 l -16 16" stroke="#c0392b" stroke-width="3" fill="none"/>
+<text x="792" y="70" text-anchor="start" font-size="13" fill="#c0392b" font-weight="bold" font-style="normal">after: :body</text>
+</svg>

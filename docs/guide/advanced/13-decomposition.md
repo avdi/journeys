@@ -625,4 +625,4 @@ classDiagram
     Shipment ..> PackingScale : scale
 ```
 
-<!-- diagram: route map : Fulfillment drawn as a trail of three stops (print, ship, send_shipping_notice); from ship a loop trail leaves and returns, with two stops on it (weigh, buy_label) and a smaller loop off buy_label for LabelPurchase; a dead-end spur from weigh marked "parcel_short" that joins the parent's own dead end "call_off"; a signpost at the trailhead of ship reading "check_quality: this way" for rows stored under the earlier name -->
+![Route map of Fulfillment: print, ship, send_shipping_notice; ship excurses a Shipment through weigh and buy_label, which excurses a LabelPurchase; parcel_short at weigh leads to the call_off dead end of ship; a signpost sends check_quality on to ship](../diagrams/route-advanced-13-shipment.svg)
