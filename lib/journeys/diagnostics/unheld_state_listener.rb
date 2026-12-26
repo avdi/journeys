@@ -13,8 +13,10 @@ module Journeys
       # made to be held in one: a durable journey, or any journey that
       # declares a snapshot member. A variable is accounted for when it is a
       # field, a member (a `persist: false` member is a memo the journey has
-      # said it can rebuild), or the cache of a need the run has asked. A run
-      # is told once about each variable.
+      # said it can rebuild), or the variable a need declared in the `@` form
+      # assigns. A stage that keeps a need's answer under the need's own name,
+      # `@job_id = need(:job_id, key)`, holds state like any other. A run is
+      # told once about each variable.
       class UnheldStateListener
         BOUNDARIES = %i[stage_committed stage_waiting].freeze
 
@@ -23,21 +25,16 @@ module Journeys
 
         def initialize(mode: :warn)
           @mode = mode
-          @asked = ObjectSpace::WeakMap.new
           @told = ObjectSpace::WeakMap.new
         end
 
-        # :reek:ControlParameter and :reek:LongParameterList — a listener is called with the event name
-        # for three, which is the protocol rather than a branch on a flag.
+        # :reek:ControlParameter — a listener is called with the event name
+        # for two, which is the protocol rather than a branch on a flag.
         def call(event, journey, **payload)
-          if event == :need_resolved then asked(journey) << :"@#{payload[:need]}"
-          elsif BOUNDARIES.include?(event) && held_across_reloads?(journey) then judge(journey, payload[:stage])
-          end
+          judge(journey, payload[:stage]) if BOUNDARIES.include?(event) && held_across_reloads?(journey)
         end
 
         private
-
-        def asked(journey) = @asked[journey] ||= Set.new
 
         def told(journey) = @told[journey] ||= Set.new
 
@@ -62,7 +59,7 @@ module Journeys
         def accounted_for(journey)
           klass = journey.class
           declared = klass.journey_snapshot_members.keys + fields(klass)
-          declared.map { :"@#{_1}" } + klass.journey_declarations.needs.values.map(&:ivar_name) + asked(journey).to_a
+          declared.map { :"@#{_1}" } + klass.journey_declarations.needs.values.select(&:ivar).map(&:ivar_name)
         end
 
         # :reek:ManualDispatch — only a durable journey declares fields.
