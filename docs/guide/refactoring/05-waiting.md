@@ -266,7 +266,7 @@ end
 
 ```
 Journeys::Journey::Diagnostics::Complaint:
-  Fulfillment left :send_to_printer holding @print_requested_at, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_requested_at`, or `snapshot print_requested_at: { persist: false }` for a value a stage can build again
+  Fulfillment left :send_to_printer holding @print_job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_job_id`, or `snapshot print_job_id: { persist: false }` for a value a stage can build again
 ```
 
 The complaint comes from a diagnostic named `unheld_state`. A stored run
@@ -280,13 +280,9 @@ tag, and its processes run as the console showed.
 [Chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
 covers the diagnostics and turns them on for the app.
 
-The complaint names the time and not the job id. A need can keep its answer
-in an instance variable of its own name. The diagnostic takes a variable that
-has the name of a need for that need's answer, which the journey can ask for
-again, and passes over it. `@print_job_id` has the name of the need
-`print_job_id`. Nothing reports it, and the `nil` after `find` is the only
-sign. Both variables are declared
-here, the job id first.
+The complaint names the job id. The bench raises the first variable it finds,
+so the time is not named yet. Both variables are declared here, the job id
+first.
 
 `snapshot` names an instance variable that the row must hold.
 
@@ -321,8 +317,8 @@ found.error
 
 The vendor answered `:printing`, `check_again` subtracted
 `@print_requested_at` from the time, and that variable is `nil` in the loaded
-run. It is the variable the bench named, and the example above still stops
-on the same complaint. It is declared too:
+run. The example on the bench stops again, and its complaint now names
+`@print_requested_at`. It is declared too:
 
 ```ruby
 snapshot :print_job_id, :print_requested_at

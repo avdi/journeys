@@ -170,7 +170,7 @@ end
 
 ```
 Journeys::Journey::Diagnostics::Complaint:
-  Fulfillment left :send_to_printer holding @print_requested_at, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_requested_at`, or `snapshot print_requested_at: { persist: false }` for a value a stage can build again
+  Fulfillment left :send_to_printer holding @print_job_id, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_job_id`, or `snapshot print_job_id: { persist: false }` for a value a stage can build again
 ```
 
 The complaint comes from a diagnostic named `unheld_state`. A stored run
@@ -184,12 +184,9 @@ tag, and its jobs run as shown above.
 [Chapter 9 of the advanced part](../advanced/09-guardrails-diagnostics.md)
 covers the diagnostics and turns them on for the app.
 
-The complaint names the time and not the job id. A need can keep its answer
-in an instance variable of its own name, as `need(:@order)` does in chapter
-3. The diagnostic takes a variable that has the name of a need for that
-need's answer, which the journey can ask for again, and passes over it.
-`@print_job_id` has the name of the need `print_job_id`. Nothing reports it,
-and the `nil` after `find` is the only sign. Both variables are declared here, the job id first.
+The complaint names the job id. The bench raises the first variable it finds,
+so the time is not named yet. Both variables are declared here, the job id
+first.
 
 ### `snapshot` names a variable to keep
 
@@ -214,7 +211,7 @@ A field and a member differ in when they are set. A field is given when the
 run is built and does not change. A member is assigned by a stage.
 
 The loaded run now has its job id, and asks the vendor. It snags one line
-later, on the other variable, the one the bench named:
+later, on the other variable:
 
 ```ruby
 run = Fulfillment.find(id)
@@ -223,7 +220,8 @@ run.traverse(wait: false)
 run.error  # => #<TypeError: can't convert NilClass into an exact number>
 ```
 
-The example on the bench still stops on the same complaint.
+The example on the bench stops again, and its complaint now names
+`@print_requested_at`.
 
 ### A member that is not JSON
 
@@ -306,9 +304,9 @@ suite reads:
 ```
 
 Twenty-three are bench examples, and each stops on the complaint about
-`@print_requested_at`. The other four go through the table: three in the
-model group and one request spec. With `print_job_id` alone taken out of the
-line, the bench is quiet, and those four are the only failures.
+`@print_job_id`. The other four go through the table: three in the model
+group and one request spec. With `print_job_id` alone taken out of the line,
+the same 27 fail.
 
 The migration adds a column for each member.
 
