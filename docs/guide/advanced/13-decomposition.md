@@ -469,6 +469,10 @@ Chapter 12's questions apply.
 
 A stage name left the class. A row stored on `check_quality` would be
 refused as an unknown stage, so the name stays as a diversion to `ship`.
+ADR-0045's own rule is to drain: the move deploys when no run is stored on a
+stage of the window, and no name is kept. The diversion stands in for the
+drain here. It can because this window has no product, and a run that enters
+`ship` is weighed by its shipment whatever it held before.
 
 A member left the class. `parcel_weight_grams` is not declared, its column
 is still in the table, and a run that had been weighed is weighed again by
@@ -604,7 +608,6 @@ chapter has inputs and at most one product, and a verb has `self`.
   has no member.
 - The order page has no line for the check of the parcel.
 - `spec/journeys/shipment_spec.rb` drives the child alone.
-- Six links in `docs/adr/` and `docs/glossary.md` point at this chapter.
 - Specs: 300 examples.
 
 ```mermaid

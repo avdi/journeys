@@ -552,11 +552,11 @@ to order. This is what it holds and where each part was written.
 | `Cancellation` | ends an order's runs, refunds, voids, tells the customer | [refactoring 8](../refactoring/08-cancellation.md), [from-scratch 9](../from-scratch/09-a-second-journey.md) |
 | `AccountClosure` | ends every run of a customer's orders | this chapter |
 | `Smallpress::Journeying`, `Smallpress::OrderJourney` | what every journey of the app has | [refactoring 9](../refactoring/09-tidying-up.md), [from-scratch 10](../from-scratch/10-the-apps-own-module.md); the charter, [chapter 10](10-guardrails-charter-and-sweep.md) |
-| The second vendor, and what `print` does with a child's trouble | `PerfectBoundPress`, `answer`, `send_elsewhere`, `sit_out` | [chapter 1](01-condition-handling.md) |
+| The second vendor, and what `print` does with a child's trouble | `PerfectBoundPress`, `answer`, `send_elsewhere`, `sit_out` | the vendor, a child's `Trouble` and `sit_out`, [chapter 1](01-condition-handling.md); `answer` and `send_elsewhere`, [chapter 3](03-detachments.md) |
 | `bin/fulfill` | an order fulfilled in one process, under another outfit | [chapter 4](04-outfits-and-concurrency.md) |
 | `StatusFeed`, `LogTelemetry` | listeners: the order's feed, and telemetry to the log | [chapter 7](07-listeners-and-telemetry.md) |
 | `.rubocop.yml` | the seven `Journey/*` cops | [chapter 8](08-guardrails-the-cops.md) |
-| `config/initializers/journeys.rb` | havens, the launch strategy, the posture, the job's retries | diagnostics, [chapter 9](09-guardrails-diagnostics.md); retries of a `StoreError`, [chapter 11](11-faults-and-crashes-in-specs.md) |
+| `config/initializers/journeys.rb` | havens, the launch strategy, the guide, the listeners, the posture, the job's retries | the guide, [chapter 2](02-guides.md); listeners, [chapter 7](07-listeners-and-telemetry.md); the posture, [chapter 9](09-guardrails-diagnostics.md); retries of a `StoreError`, [chapter 11](11-faults-and-crashes-in-specs.md) |
 | The specs' sweep | every stage walked, every edge opened | [chapter 10](10-guardrails-charter-and-sweep.md) |
 | Faults, crashes and refused writes in the specs | one charge and one label, whatever fails | [chapter 11](11-faults-and-crashes-in-specs.md) |
 | `spec/support/stored_runs.rb` | rows as earlier code wrote them | [chapter 12](12-changing-a-journey-with-runs-in-flight.md) |

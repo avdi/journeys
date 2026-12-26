@@ -122,9 +122,10 @@ does this:
 
 The specs at the end of this chapter pass with this `ship` as they do with
 the one the chapter arrives at. The loop works, and it is nine lines around
-the one that says what the stage does. The count and the reason are buried in a `rescue`. The next stage that
-wants a second try writes the loop again, with its own off-by-one. And no spec
-can reach the loop except through all of `ship`.
+the one that says what the stage does. The count and the reason are inside
+a `rescue`. The next stage that wants a second try writes the loop again,
+with its own off-by-one. No spec can reach the loop except through all of
+`ship`.
 
 ## What a guide is
 
@@ -147,7 +148,8 @@ can build one.
 
 `excurse` drives the guide, the guide drives each child, and the call returns
 the last child, not the guide. The parent's code reads as if no guide were
-there.
+there. The picture shows the guide this chapter ends with,
+`Smallpress::RetryOnGuide`, which is engaged by `retry_on:`.
 
 ```mermaid
 classDiagram

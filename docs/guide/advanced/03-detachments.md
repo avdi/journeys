@@ -268,9 +268,16 @@ with no `@print_runs` and detaches three new runs. Each submits again, is
 told by the vendor's idempotency key that its job exists, and waits 30
 seconds before its first question. So does the next three. Run that way for
 100 wakes, the order is still at `print`, waiting, with three jobs at the
-vendor long since done. No run ever lives to ask. The gem complains of an
-excursion that waits in a child its durable parent does not hold. It does not
-check a detachment, and nothing warns of this.
+vendor long since done. No run ever lives to ask. The running app says
+nothing of it. The bench does: with the member left out, 51 of the 74
+examples of `fulfillment_spec.rb` fail, most of them with
+
+```
+Fulfillment waits at :print with a detached PrintRun that no snapshot member holds, so a reload of this run detaches a fresh PrintRun, which starts from its first stage. Declare `snapshot children: [PrintRun]` and detach once: `@children ||= [detach(PrintRun, ...)]`
+```
+
+That is a diagnostic, and [chapter 9](09-guardrails-diagnostics.md) has the
+app wear it outside the specs too.
 
 ## One refusal
 
@@ -389,20 +396,15 @@ A parent that must act on the first refusal cannot do it with one `rejoin`
 over the whole party. It can rejoin each child alone, which brings back one
 after another.
 
-### Two repairs to the gem
+### What a reload keeps of the party
 
-Writing this chapter found two defects in holding a party across a reload.
-Both are fixed in the gem, each with a spec.
+The stage leans on two things a held party keeps across a reload.
 
-- A member declared `[ PrintRun ]` and never assigned came back from the row
-  as `[]`, so `@print_runs ||=` built nothing and the order "printed" at
-  once. An unassigned array member now comes back `nil`.
-- A child's reason came back from JSON as the String `"print_rejected"`, so
-  `reason: :print_rejected` stopped matching after a reload. A Symbol reason
-  now comes back a Symbol.
-
-A third change made the rule above true: a `rejoin` over a waiting member in
-a job used to snag the parent with a `TypeError`.
+- A member declared `[ PrintRun ]` and never assigned comes back from the
+  row as `nil`, not as `[]`, so `@print_runs ||=` builds the runs on the
+  first pass and only then.
+- A child's Symbol reason comes back from JSON a Symbol, so
+  `reason: :print_rejected` matches a restored run as it matches a new one.
 
 ## The specs
 
@@ -564,4 +566,3 @@ parent's examples provide the child's needs.
   `line_items.print_vendor` replaces `orders.print_vendor`.
 - The status page reads `at?(:print)` where it read `at?(:reprint)`.
 - Specs: 195 examples. `spec/models/line_item_spec.rb` is new.
-- The gem: three repairs, described above.

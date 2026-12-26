@@ -618,9 +618,25 @@ migration.
 
 **Why.** A load fills the members the class declares. The column holds `2`
 and goes on holding it after the run's next write, and no run reads it. A
-stage that still uses the variable starts its count again from nothing. No
-diagnostic fires: an instance variable the class does not declare is, to the
-gem, a variable that lives for one process.
+stage that still uses the variable starts its count again from nothing.
+Nothing is said at the load: an instance variable the class does not declare
+is, to the gem, a variable that lives for one process.
+
+The diagnostic `unheld_state` ([chapter 9](09-guardrails-diagnostics.md))
+reports the variable later, and only on some paths. It judges a stage that
+commits or waits, and the stage that counts an outage snags. The count is
+reported at the third outage, when `print` commits with it:
+
+```
+  2) Fulfillment printing snags twice while the first vendor is down, then turns to the second
+     Failure/Error: continue(expect: :print)
+
+     Journeys::Journey::Diagnostics::Complaint:
+       Fulfillment left :print holding @print_outages, which is no field and no snapshot member, so a reload of this run loses it. Declare `snapshot :print_outages`, or `snapshot print_outages: { persist: false }` for a value a stage can build again
+```
+
+That is one example of the 76 in `fulfillment_spec.rb`. One other fails, the
+one that takes the outages through the row.
 
 **The safe way.** Take out the code that reads the member and leave the
 declaration. Remove the declaration when no run in flight holds a value:

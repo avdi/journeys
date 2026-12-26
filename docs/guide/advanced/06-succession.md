@@ -300,6 +300,41 @@ print runs are driven abreast on fibers, as in
 [chapter 4](04-outfits-and-concurrency.md), under the outfit the checkout was
 driven with.
 
+### A nomination is not stored
+
+The successor is an object the relaying run holds in memory. When
+`hand_over` commits, the checkout's row is written with its cursor on
+`arrive`, and the row has no place for the nomination. The fulfillment's row
+is first written after the checkout has arrived and ended.
+
+Between those two writes there is a hole. If the process dies after
+`hand_over` has committed, or the store refuses the write that ends the
+checkout, the next job loads a checkout that stands on `arrive` and has no
+successor. It arrives and is finished. The order is paid and confirmed, no
+row of `fulfillments` exists for it, and no job is booked. Nothing is raised.
+[Chapter 11](11-faults-and-crashes-in-specs.md) shows it with a refused
+ending.
+
+The gem does not close this hole. The hand-written form of the last section
+has none of it: its enactment launches the fulfillment, which stores the row
+and enqueues the job, before the stage commits, and a stage that is run
+again does it again. That is the price of the single drive.
+
+An app that relays between durable journeys can look for the orders the hole
+leaves. A checkout that ended without failing has handed over, so an order
+with such a checkout and no fulfillment is stranded:
+
+```ruby
+handed_over = Checkout::Record.journey_ended.where(failed: false, ended_at: ...5.minutes.ago)
+stranded = Order.where(id: handed_over.select(:order_id)).where.not(id: Fulfillment::Record.select(:order_id))
+stranded.find_each { |order| Fulfillment.new(order_id: order.id).launch }
+```
+
+The five minutes keep the check off a checkout whose drive is between the
+two writes. Run after a refused ending, the three lines launch the
+fulfillment, and its job takes it to the printer. Smallpress does not have
+this check; it is not in the app at any tag.
+
 ## Who answers for the order
 
 A journey that relays is finished, and succeeded. What became of the work is
@@ -510,6 +545,9 @@ made.
   first stage, `end_checkout`, and the companion `checkouts`.
 - `PlaceOrder` launches a `Checkout`. A `Fulfillment` exists for an order
   only once its checkout has handed over.
+- A checkout whose process dies, or whose ending is refused, after
+  `hand_over` commits finishes with no fulfillment. Nothing in the app
+  finds such an order.
 - Tables: `checkouts` is new.
 - The status page and the cancel button use the fulfillment if there is one,
   and the checkout if not.

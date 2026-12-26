@@ -92,9 +92,20 @@ handle.
 sender holds a handle, not a promise. A letter carries no sender either: a
 journey that wants an answer puts its own handle in the letter.
 
-`@report_to` is not a snapshot member, and cannot be one. The writer beside
-the constructor keyword is there for that reason, and the section on the row
-comes back to it.
+A handle cannot be stored, so `@report_to` cannot be written to a row with
+the run's other members. The class says so.
+
+<!-- snippet: examples/smallpress/app/journeys/print_run.rb @ advanced-05 -->
+```ruby
+  snapshot report_to: { persist: false }
+```
+
+A member declared `persist: false` is kept while the run is in memory and is
+not written. The line says that the journey knows a restored run comes back
+without its handle, and is handed one again on each pass; the writer beside
+the constructor keyword is for that, and the section on the row comes back
+to it. Without the line the bench stops nearly every example of `PrintRun`
+([chapter 9](09-guardrails-diagnostics.md)).
 
 ## Receiving, in the stage
 
@@ -595,7 +606,8 @@ the vendors are on the line items while the third title is still out:
 - Journeys: `PrintTally` is new, with the one stage `hear`, the members
   `order_id` and `awaited`, and the enactment `record_printing`, which left
   `Fulfillment`. `PrintRun` has the letter `Printed`, the constructor keyword
-  and writer `report_to`, and a last stage `report`. `Fulfillment` detaches a
+  and writer `report_to`, the unstored member `report_to`, and a last stage
+  `report`. `Fulfillment` detaches a
   tally beside the print runs, holds it in the member `print_tally`, and has
   one more row in `answer`.
 - A fulfillment can now rest snagged on `:print_report_lost`. Nothing in the
