@@ -74,7 +74,7 @@ guards against, for slot children only:
   by-value snapshot is lodged under the key, idempotently, before the parent's members
   restore.
 
-Excursions with per-call arguments that aren't held, detachments and successions keep
+Excursions with per-call arguments that aren't held, detachments and relays keep
 assigned ids.
 
 `SlotKey` is a framework value (`lib/journeys/slot_key.rb`), not a GlobalID: a slot child

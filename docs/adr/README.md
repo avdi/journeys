@@ -29,7 +29,7 @@ naming its boundary are the two moves the rest build on, in that order. The
 | [0013](0013-outfits-are-derived-never-manufactured.md) | Outfits are derived, never manufactured |
 | [0014](0014-a-childs-trouble-is-the-owners-to-interpret.md) | A child's trouble is the owner's to interpret |
 | [0015](0015-guides.md) | Guides: middleware is a journey wrapping a journey |
-| [0016](0016-succession.md) | Relay: `relay` hands work on and does not return |
+| [0016](0016-relay.md) | Relay: `relay` hands work on and does not return |
 | [0017](0017-detachments.md) | Detachments: `detach` returns a handle, `rejoin` takes the outcome |
 | [0018](0018-the-tree-walk-belongs-to-the-outfit.md) | The tree walk belongs to the outfit |
 | [0019](0019-mail.md) | Mail: journeys talk to each other through a courier |

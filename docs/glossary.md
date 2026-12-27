@@ -339,7 +339,7 @@ Everything below rests on two decisions, in this order.
   the **next leg** and never return. Provisional until the stage commits; fresh log,
   ledger reachable through `journey_previous_leg`. A durable run stores the class and
   id of its next leg, so a run loaded after its relay stage finds the leg again.
-  A **leg** is one journey of a relay; `journey_last_leg` is the end of the chain. [ADR-0016](adr/0016-succession.md)
+  A **leg** is one journey of a relay; `journey_last_leg` is the end of the chain. [ADR-0016](adr/0016-relay.md)
 - **Journey tree / stack / `Children`** — a parent's children, recursively, are a
   tree (the live `Children` register records what exists); the chain currently being
   driven is only its rightmost path. [ADR-0018](adr/0018-the-tree-walk-belongs-to-the-outfit.md)
@@ -549,7 +549,7 @@ Everything below rests on two decisions, in this order.
   `Journeys.identity_of` reads it on a path that must not raise, and
   `Journeys.run_label` renders the same identity as `Klass#id` for a message.
   Identity without position: the cursor belongs to the reference below, since after
-  a commit it names the successor rather than the stage an event was about.
+  a commit it names the next stage rather than the stage an event was about.
   (Before 2026-09 the row id was `id:` in the reference hash, an event's only
   answer to "which run" was `source:`, `journey_class:` or `run_class:`, and
   `journey_reference` — not `journey_identity` — was the method a concretization

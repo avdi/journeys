@@ -40,8 +40,8 @@ framework already makes:
   ([ADR-0003](0003-terminality-is-declared.md)).
 - A listener describes an outcome; it does not decide to launch more work
   ([ADR-0011](0011-listeners-describe-never-decide.md)).
-- `relay` follows a cleanly committed stage. It does not create succession from a
-  failed run ([ADR-0016](0016-succession.md)).
+- `relay` follows a cleanly committed stage. It does not start a next leg from a
+  failed run ([ADR-0016](0016-relay.md)).
 - The `enacted` ledger records handover, not delivery, and holds identifiers rather
   than payloads ([ADR-0006](0006-enactments.md)). No reversal mechanism can infer
   stronger delivery guarantees from it.
@@ -49,7 +49,7 @@ framework already makes:
 The issue discussion produced two incompatible ways to supply a reversal with its
 durable input:
 
-1. **Read the predecessor's `enacted` ledger.** Add an entry reader and treat each
+1. **Read the forward run's `enacted` ledger.** Add an entry reader and treat each
    discriminator as the handle needed to counteract that effect.
 2. **Record reversal instructions as the forward run acts.** Add a fifth register
    (proposed as `cairns`) containing an inverse enactment name and scalar arguments;
@@ -63,7 +63,7 @@ questions unanswered.
 ## Working direction
 
 **The current direction is not to add a `compensate` hook, automatic
-reverse-on-failure or reverse-on-abandonment behavior, succession from failure, or
+reverse-on-failure or reverse-on-abandonment behavior, a relay from a failed run, or
 a generic reverser.**
 
 When the business requires counter-effects, they are modeled as a separate,
@@ -79,7 +79,7 @@ This proposal does **not** choose how a reversal receives its durable instructio
 No framework API or persistence change should land until a production reversal
 provides a concrete case and these questions are resolved:
 
-- **Source of truth:** predecessor ledger entries, or a distinct register written
+- **Source of truth:** the forward run's ledger entries, or a distinct register written
   by the forward run?
 - **Missing arguments:** if the inverse needs scalars beyond the discriminator,
   are they re-derived as needs, added as declared ledger scalars, or recorded in
@@ -104,7 +104,7 @@ provides a concrete case and these questions are resolved:
   is exhaustion counted, and which owner can observe the terminal result?
 - **Lifetime:** how long do reversal instructions survive before the existing purge
   requirements clear them? A later owner-driven reversal cannot depend on
-  Podhost retaining a predecessor-derived or user-linkable reference after
+  Podhost retaining a reference derived from the forward run, or a user-linkable one, after
   purge.
 - **Vocabulary and API:** if the distinct register wins, do `cairn`, `cairns`, and
   `retrace` describe the final interface without colliding with test-bench retrace?
