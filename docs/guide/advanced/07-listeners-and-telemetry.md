@@ -80,8 +80,8 @@ Checkout       stage_started        stage: :confirm
 Checkout       effect_enacted       effect: :send_confirmation
 Checkout       stage_committed      stage: :confirm
 Checkout       stage_started        stage: :hand_over
-Checkout       successor_nominated  child: "Fulfillment"
-Checkout       relayed_to         successor: "Fulfillment"
+Checkout       next_leg_nominated   child: "Fulfillment"
+Checkout       relayed_to           next_leg: "Fulfillment"
 Checkout       stage_committed      stage: :hand_over
 Checkout       stage_started        stage: :arrive
 Checkout       stage_committed      stage: :arrive
@@ -127,12 +127,12 @@ stateDiagram-v2
 ```
 
 The list given to the drive went on to the fulfillment. A drive keeps its
-terms across a relay ([chapter 6](06-succession.md)), and its listeners are
+terms across a relay ([chapter 6](06-relays.md)), and its listeners are
 among them.
 
 The print runs are missing. They ran, and fired events of their own, and the
 drive's listeners did not hear them: a drive's list belongs to the journey
-that is driven and its successors, and not to its children.
+that is driven and the legs after it, and not to its children.
 
 ## A listener of the app's own
 
@@ -182,7 +182,7 @@ drives each one; there is no call to hand a list to. A listener can stand in
 two other places.
 
 A journey has a list of its own, `journey_listeners`. A listener appended to
-it hears that one run and nothing else, not its successor and not its
+it hears that one run and nothing else, not its next leg and not its
 children.
 
 ```ruby
@@ -230,7 +230,7 @@ The print run and the tally are heard here.
 |-------|---------|-------|
 | the outfit | `outfit.with(listeners: [...])` | every journey driven under it, and their children |
 | one journey | `run.journey_listeners << listener` | that run |
-| one drive | `run.traverse(listeners: [...])` | the run driven, and its successors |
+| one drive | `run.traverse(listeners: [...])` | the run driven, and the legs after it |
 
 The three add up. A listener in one place never silences a listener in
 another, and all three lists are read at each event, so a listener appended
@@ -624,13 +624,13 @@ what it is given.
 | `excursion_rejoined` | a waiting child is driven again | `child:`, `address:` |
 | `child_detached` | `detach` hands a child over | `child:` |
 | `child_retried` | a `retries:` guide drives its child again | `child:`, `attempt:` |
-| `successor_nominated`, `relayed_to` | `relay` names a successor; the relay takes effect | `child:`; `successor:` |
+| `next_leg_nominated`, `relayed_to` | `relay` names a next leg; the relay takes effect | `child:`; `next_leg:` |
 | `mail_posted`, `mail_unclaimed` | a letter is posted; a letter has no receiver | `to:` or `handle:`, `mail_class:` |
 | `mail_awaited`, `mail_received` | a stage waits for a letter; a letter is claimed | `matching:`; `mail_class:`, `matching:` |
 
-`address:`, `args:`, `kwargs:` and `child:` are live objects of the run. A
-listener reads a name from one during the event. It does not keep, log or
-forward the object.
+`address:`, `args:`, `kwargs:`, `child:` and `next_leg:` are live objects of
+the run. A listener reads a name from one during the event. It does not keep,
+log or forward the object.
 
 ## State of the app
 

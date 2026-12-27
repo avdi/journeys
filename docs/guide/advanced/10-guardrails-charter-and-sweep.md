@@ -131,7 +131,7 @@ where a person would look for an input they had not provided, does not have
 ```
 32 examples, 16 failures
 
-  1) Checkout names a fulfillment of the same order as its successor, and drives none of it
+  1) Checkout names a fulfillment of the same order as its next leg, and drives none of it
      Failure/Error: return if need(:test_order) { orders.find(order_id).customer.email.end_with?("@smallpress.test") }
 
      Journeys::UndeclaredNeed:

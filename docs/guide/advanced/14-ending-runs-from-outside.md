@@ -241,7 +241,7 @@ class AccountClosure
     order_ids_in_flight.each do |order_id|
       end_checkout(order_id:)
       end_fulfillment(order_id:)
-    rescue FaultyRecordError
+    rescue Journeys::FaultyRecordError
       emit("account_closure.run_unloadable", order_id:)
     end
   end
@@ -542,7 +542,7 @@ to order. This is what it holds and where each part was written.
 
 | Part | What it is | Taught in |
 |---|---|---|
-| `Checkout` | charges the card, confirms, hands over | succession, [chapter 6](06-succession.md); the charge and its ledger, [refactoring 3](../refactoring/03-needs-enactments-and-the-bench.md), [from-scratch 4](../from-scratch/04-enactments-and-transacts.md) |
+| `Checkout` | charges the card, confirms, hands over | relays, [chapter 6](06-relays.md); the charge and its ledger, [refactoring 3](../refactoring/03-needs-enactments-and-the-bench.md), [from-scratch 4](../from-scratch/04-enactments-and-transacts.md) |
 | `Fulfillment` | prints, ships, sends the notice | stages and driving, [refactoring 1](../refactoring/01-name-the-process.md), [from-scratch 1](../from-scratch/01-a-journey-and-its-stages.md); durable, [refactoring 4](../refactoring/04-durable.md), [from-scratch 5](../from-scratch/05-durable-runs.md) |
 | `PrintRun` | one title at one vendor: submit, poll, report | waiting, [refactoring 5](../refactoring/05-waiting.md), [from-scratch 6](../from-scratch/06-waiting-and-snapshots.md); a held child, [refactoring 7](../refactoring/07-excursions.md), [from-scratch 8](../from-scratch/08-excursions.md); one a title, [chapter 3](03-detachments.md); its version and upcast, [chapter 12](12-changing-a-journey-with-runs-in-flight.md) |
 | `PrintTally` | counts the titles reported printed | mail, [chapter 5](05-mail.md) |
@@ -601,4 +601,4 @@ flowchart LR
   that ended before a time.
 - The order page reads the order when its runs' rows are gone, and the
   cancel action does nothing for such an order.
-- Specs: 333 examples.
+- Specs: 334 examples.

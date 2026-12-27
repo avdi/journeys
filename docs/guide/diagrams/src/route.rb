@@ -713,7 +713,7 @@ end
 
 # Three places a listener can stand, one inside another: the outfit, one drive,
 # one journey. An ear on each border says what is heard from there. The run
-# driven hands over to its successor, whose detached children stand outside the
+# driven hands over to its next leg, whose detached children stand outside the
 # drive.
 #
 # scopes: [[name, hears]], outermost first
@@ -725,15 +725,15 @@ class Scopes
   BOXES = [[20, 62, 820, 428, TRAIL], [50, 118, 680, 208, CAMP], [80, 176, 310, 130, PASSED]].freeze
   ROAD = 270
   DRIVEN = 235
-  SUCCESSOR = 590
+  NEXT_LEG = 590
   CHILDREN = 450
   CHILD_PACK = TRAIL
 
-  def initialize(title:, scopes:, driven:, successor:, handover:, children:, sent:)
+  def initialize(title:, scopes:, driven:, next_leg:, handover:, children:, sent:)
     @title = title
     @scopes = scopes
     @driven = driven
-    @successor = successor
+    @next_leg = next_leg
     @handover = handover
     @children = children
     @sent = sent
@@ -743,7 +743,7 @@ class Scopes
     Picture.document(width: WIDTH, height: HEIGHT, title: @title, description:, body: [
       ARROWHEAD, Picture.text(20, 28, @title, size: 15, anchor: "start", weight: "bold"),
       *BOXES.zip(@scopes).map { |box, scope| scope(*box, *scope) },
-      walker(DRIVEN, ROAD, @driven), walker(SUCCESSOR, ROAD, @successor), handover,
+      walker(DRIVEN, ROAD, @driven), walker(NEXT_LEG, ROAD, @next_leg), handover,
       *@children.each_with_index.map { |child, index| child(child, index) }
     ].join("\n"))
   end
@@ -764,25 +764,25 @@ class Scopes
   end
 
   def handover
-    [%(<line x1="#{DRIVEN + 40}" y1="#{ROAD - 30}" x2="#{SUCCESSOR - 42}" y2="#{ROAD - 30}" stroke="#{INK}" stroke-width="2" marker-end="url(#arrowhead)"/>),
-     Picture.text((BOXES[2][0] + BOXES[2][2] + SUCCESSOR - 42) / 2, ROAD - 38, @handover, weight: "bold")].join("\n")
+    [%(<line x1="#{DRIVEN + 40}" y1="#{ROAD - 30}" x2="#{NEXT_LEG - 42}" y2="#{ROAD - 30}" stroke="#{INK}" stroke-width="2" marker-end="url(#arrowhead)"/>),
+     Picture.text((BOXES[2][0] + BOXES[2][2] + NEXT_LEG - 42) / 2, ROAD - 38, @handover, weight: "bold")].join("\n")
   end
 
   def child(name, index)
     lean = index - (@children.length - 1) / 2.0
-    x = (SUCCESSOR + lean * 120).round
-    label_x = (SUCCESSOR + lean * 76 + (lean.negative? ? -16 : 16)).round
-    [%(<line x1="#{SUCCESSOR}" y1="#{ROAD + 28}" x2="#{x}" y2="#{CHILDREN - 78}" stroke="#{TRAIL}" stroke-width="2.5" stroke-dasharray="3 5"/>),
+    x = (NEXT_LEG + lean * 120).round
+    label_x = (NEXT_LEG + lean * 76 + (lean.negative? ? -16 : 16)).round
+    [%(<line x1="#{NEXT_LEG}" y1="#{ROAD + 28}" x2="#{x}" y2="#{CHILDREN - 78}" stroke="#{TRAIL}" stroke-width="2.5" stroke-dasharray="3 5"/>),
      Picture.text(label_x, ROAD + 28 + (lean.zero? ? 64 : 50), @sent, anchor: lean.negative? ? "end" : "start", style: "italic"),
      walker(x, CHILDREN, name, pack: CHILD_PACK)].join("\n")
   end
 
   def description
     (outfit, outfit_hears), (drive, drive_hears), (journey, journey_hears) = @scopes
-    "Three boxes, one inside another. The outermost, #{outfit}, holds #{[@driven, @successor, *@children].join(', ')}; a listener on it #{outfit_hears}. " \
-      "Inside it, #{drive} holds #{@driven} and #{@successor}, joined by an arrow marked #{@handover}; a listener on it #{drive_hears}. " \
+    "Three boxes, one inside another. The outermost, #{outfit}, holds #{[@driven, @next_leg, *@children].join(', ')}; a listener on it #{outfit_hears}. " \
+      "Inside it, #{drive} holds #{@driven} and #{@next_leg}, joined by an arrow marked #{@handover}; a listener on it #{drive_hears}. " \
       "Inside that, #{journey} holds #{@driven} alone; a listener on it #{journey_hears}. " \
-      "#{@children.join(', ')} hang below #{@successor} on lines marked #{@sent}, outside #{drive}."
+      "#{@children.join(', ')} hang below #{@next_leg} on lines marked #{@sent}, outside #{drive}."
   end
 end
 
@@ -1258,8 +1258,8 @@ PICTURES = {
   ),
   "scopes-advanced-07-listeners" => Scopes.new(
     title: "Three places to listen, and what is heard from each",
-    scopes: [["the outfit", "hears all of these"], ["one drive", "hears the run driven and its successors"], ["one journey", "hears this run"]],
-    driven: "Checkout", successor: "Fulfillment", handover: "relay",
+    scopes: [["the outfit", "hears all of these"], ["one drive", "hears the run driven and the legs after it"], ["one journey", "hears this run"]],
+    driven: "Checkout", next_leg: "Fulfillment", handover: "relay",
     children: %w[PrintRun PrintRun PrintTally], sent: "detach"
   ),
   "timeline-advanced-11-crash-points" => CrashPoints.new(

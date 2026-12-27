@@ -851,4 +851,4 @@ rows whose logs hold the earlier names.
   a run is on `check_quality`, and names a missing copy when one fails there.
 - `spec/support/stored_runs.rb` builds rows as chapter 11's app wrote them,
   and `spec/journeys/stored_runs_spec.rb` wakes them with the code of today.
-- Specs: 293 examples.
+- Specs: 294 examples.

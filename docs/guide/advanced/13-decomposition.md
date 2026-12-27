@@ -329,7 +329,7 @@ The retry does not weigh the parcel again.
 
 ### The parent's specs
 
-The suite, run after the move and before any spec was edited: 293 examples,
+The suite, run after the move and before any spec was edited: 294 examples,
 13 failures. Every failure is a line that names a stage that moved, or
 compares a list of stage names.
 
@@ -608,7 +608,7 @@ chapter has inputs and at most one product, and a verb has `self`.
   has no member.
 - The order page has no line for the check of the parcel.
 - `spec/journeys/shipment_spec.rb` drives the child alone.
-- Specs: 300 examples.
+- Specs: 301 examples.
 
 ```mermaid
 classDiagram

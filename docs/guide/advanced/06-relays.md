@@ -1,10 +1,10 @@
-# 6. Succession
+# 6. Relays
 
 This chapter splits `Fulfillment` in two. A new journey, `Checkout`, charges
 the card and confirms the order, then hands the order on to `Fulfillment`,
 which prints and ships it. The handing on is first written by hand, as an
 enactment that launches the second journey, and then as `relay`, which names
-a successor and lets the drive that ran the first journey carry on into the
+the next leg and lets the drive that ran the first journey carry on into the
 second.
 
 ## Where the app stands
@@ -144,12 +144,13 @@ this journey runs.
 ```
 
 `relay(Fulfillment, order_id:)` builds `Fulfillment.new(order_id:)` and
-nominates it. Nothing else happens in the stage. The nomination is
-provisional in the way a `stage :name` redirect is: it takes effect when the
-stage commits, and a stage that snags or fails after calling `relay` leaves no
-successor. When `hand_over` commits, the checkout arrives, and the drive that
-was running it goes on with the fulfillment. No job is enqueued in between,
-and the fulfillment's row is first written by that same drive.
+nominates it as the next leg. The journeys of a relay are its legs. Nothing
+else happens in the stage. The nomination is provisional in the way a
+`stage :name` redirect is: it takes effect when the stage commits, and a
+stage that snags or fails after calling `relay` leaves no next leg. When
+`hand_over` commits, the checkout arrives, and the drive that was running it
+goes on with the fulfillment. No job is enqueued in between, and the
+fulfillment's row is first written by that same drive.
 
 ```mermaid
 sequenceDiagram
@@ -219,13 +220,15 @@ end
 ```
 
 It is stored in a table of its own, registered beside the others, and
-`PlaceOrder` starts it in place of the fulfillment.
+`PlaceOrder` starts it in place of the fulfillment. The table has one column
+beside the haven's, `next_leg`, which the relay fills.
 
 <!-- snippet: examples/smallpress/db/migrate/20261001000001_create_checkouts.rb @ advanced-06 -->
 ```ruby
     create_table :checkouts do |t|
       t.references :order, null: false, foreign_key: true, index: { unique: true }
       Journeys::ActiveRecordHaven.columns(t)
+      t.text :next_leg
       t.timestamps
     end
 ```
@@ -280,7 +283,7 @@ The job was enqueued for `"Checkout"`. The wake it books is for
 name. The drive also keeps its terms across the relay. `JourneyJob` drives
 with `wait: false`, so the fulfillment parks at the printer and the job
 returns; it does not sleep through the print run because the journey it was
-given had no waits. The outfit in force for the drive holds for the successor
+given had no waits. The outfit in force for the drive holds for the next leg
 too, which is how `bin/fulfill` goes on working. Its one change is the name
 of a block parameter.
 
@@ -300,40 +303,99 @@ print runs are driven abreast on fibers, as in
 [chapter 4](04-outfits-and-concurrency.md), under the outfit the checkout was
 driven with.
 
-### A nomination is not stored
+### The row names the next leg
 
-The successor is an object the relaying run holds in memory. When
-`hand_over` commits, the checkout's row is written with its cursor on
-`arrive`, and the row has no place for the nomination. The fulfillment's row
-is first written after the checkout has arrived and ended.
+The hand-written form stored the fulfillment from an enactment, before its
+stage committed. `relay` stores it at the same point. When `hand_over`
+returns, two rows are written in one transaction: the fulfillment's, new and
+on `embark`, and the checkout's, with the class and id of the fulfillment in
+`next_leg`. The write that moves the checkout to `arrive` comes after them.
 
-Between those two writes there is a hole. If the process dies after
-`hand_over` has committed, or the store refuses the write that ends the
-checkout, the next job loads a checkout that stands on `arrive` and has no
-successor. It arrives and is finished. The order is paid and confirmed, no
-row of `fulfillments` exists for it, and no job is booked. Nothing is raised.
-[Chapter 11](11-faults-and-crashes-in-specs.md) shows it with a refused
-ending.
-
-The gem does not close this hole. The hand-written form of the last section
-has none of it: its enactment launches the fulfillment, which stores the row
-and enqueues the job, before the stage commits, and a stage that is run
-again does it again. That is the price of the single drive.
-
-An app that relays between durable journeys can look for the orders the hole
-leaves. A checkout that ended without failing has handed over, so an order
-with such a checkout and no fulfillment is stranded:
-
-```ruby
-handed_over = Checkout::Record.journey_ended.where(failed: false, ended_at: ...5.minutes.ago)
-stranded = Order.where(id: handed_over.select(:order_id)).where.not(id: Fulfillment::Record.select(:order_id))
-stranded.find_each { |order| Fulfillment.new(order_id: order.id).launch }
+```mermaid
+sequenceDiagram
+    participant C as Checkout
+    participant S as the store
+    Note over C: hand_over returns
+    rect rgb(238, 238, 232)
+        Note over C,S: one transaction
+        C->>S: fulfillments, a new row on embark
+        C->>S: checkouts, next_leg
+    end
+    C->>S: checkouts, stage arrive
+    C->>S: checkouts, stage finished
+    Note over C: the drive goes on with the fulfillment
+    C->>S: fulfillments, stage print and a wake
+    Note over C: the job books the wake
 ```
 
-The five minutes keep the check off a checkout whose drive is between the
-two writes. Run after a refused ending, the three lines launch the
-fulfillment, and its job takes it to the printer. Smallpress does not have
-this check; it is not in the app at any tag.
+`next_leg` is a text column. The haven's columns do not include it; the table
+of a journey that relays adds it.
+
+<!-- snippet: examples/smallpress/db/migrate/20261001000001_create_checkouts.rb @ advanced-06 -->
+```ruby
+      t.text :next_leg
+```
+
+Without the column the relay is refused, and neither row is written:
+
+```
+Journeys::ConfigurationError:
+  Checkout relays to Fulfillment, and checkouts has no next_leg column to name it in; add a text column of that name
+```
+
+These are the rows of the twelfth order, after the job that charged its
+card:
+
+```ruby
+Checkout::Record.find_by!(order_id: order.id).slice(:id, :stage, :next_leg)
+# => {"id" => 12, "stage" => "finished", "next_leg" => "[\"Fulfillment\",12]"}
+Fulfillment::Record.find_by!(order_id: order.id).slice(:id, :stage)
+# => {"id" => 12, "stage" => "print"}
+```
+
+A checkout loaded from its row finds the leg by that name:
+
+```ruby
+checkout = Checkout.for_order(order)
+checkout.journey_next_leg
+# => #<Fulfillment id: 12, stage: :print>
+checkout.journey_last_leg
+# => #<Fulfillment id: 12, stage: :print>
+```
+
+A job can die between any two of the writes. If it dies after the two rows
+are written and before `hand_over` commits, the checkout stands on
+`hand_over` with the fulfillment named. The next job runs the stage again.
+`relay` finds the name and keeps the fulfillment it names, so one relay
+stores one fulfillment.
+
+If the job dies after `hand_over` commits, or the store refuses the write
+that ends the checkout, the checkout stands on `arrive`. The next job ends
+it and goes on to the fulfillment its row names.
+[Chapter 11](11-faults-and-crashes-in-specs.md) has an example of the
+refused ending.
+
+One interval is left. After the checkout has ended, the drive takes the
+fulfillment to the printer, and the job books a wake for it. A job that dies
+in that interval leaves a finished checkout and a fulfillment in flight with
+no job booked. The checkout's job, delivered again, finds the checkout over
+and returns.
+
+An app can look for such a fulfillment. It is in flight, it stands on
+`embark` or its wake is past, and its row has not been written for five
+minutes:
+
+```ruby
+idle = Fulfillment::Record.journey_in_flight.where(updated_at: ...5.minutes.ago)
+stranded = idle.where(stage: "embark").or(idle.where(wake_at: ..Time.current))
+stranded.find_each { |row| Fulfillment.find(row.id).launch }
+```
+
+`launch` enqueues a job for a run that is already stored. The five minutes
+keep the check off a run that a job is driving. Run after a job has died in
+the interval, the three lines enqueue a job for the fulfillment, and the job
+drives it on from where it stood. Smallpress does not have this check; it is
+not in the app at any tag.
 
 ## Who answers for the order
 
@@ -367,7 +429,7 @@ in hand. A journey that relays has nothing left to do, and nobody waits.
 
 ## A fresh log
 
-The successor starts with an empty log. Each run's log holds the stages that
+The next leg starts with an empty log. Each run's log holds the stages that
 run completed.
 
 <!-- snippet: examples/smallpress/spec/journeys/checkout_spec.rb @ advanced-06 -->
@@ -408,10 +470,11 @@ It now asks each run about its own stages.
 
 ## A linked ledger, while both are in hand
 
-The ledger of enactments is not copied to the successor. It is reached
-through the link: `enacted?` on a successor looks in its own ledger and then
-in its predecessor's. The link is an object reference. It exists in the
-process that made the relay and is not stored.
+The ledger of enactments is not copied to the next leg. It is reached
+through the link back: `enacted?` on a leg looks in its own ledger and then
+in the previous leg's. The link back is an object reference. It exists in
+the process that made the relay and is not stored. A row names the leg after
+it and not the leg before.
 
 <!-- snippet: examples/smallpress/spec/journeys/checkout_spec.rb @ advanced-06 -->
 ```ruby
@@ -432,13 +495,14 @@ this app the linked ledger answers `true` only in the drive that made the
 relay. A stage of `Fulfillment` that had to know the card was charged would
 read the order, which has `paid_at`, and not ask `enacted?`. None does. The
 enactments keyed by `unique_by` in the two journeys do not overlap, so the
-lost link costs Smallpress nothing; in an app where the successor repeats an
-effect of its predecessor it would.
+lost link costs Smallpress nothing; in an app where a leg repeats an effect
+of the leg before it, it would.
 
 ## Two runs for one order
 
-The split has a price, and `relay` does not pay it. One order now has two
-rows, in two tables, joined by nothing but `order_id`.
+The split has a price, and `relay` does not pay it. One order has two rows,
+in two tables. The checkout's row names the fulfillment's; a lookup that
+starts from the order finds each by `order_id`.
 
 The status page and the cancel button look for the fulfillment and fall back
 to the checkout. Between `launch` and the commit of `hand_over` there is no
@@ -504,11 +568,11 @@ stateDiagram-v2
 ## On the bench
 
 The bench drives the journey under test and no other. Walking `hand_over`
-makes the nomination, which can be read; the successor is not driven.
+makes the nomination, which can be read; the next leg is not driven.
 
 <!-- snippet: examples/smallpress/spec/journeys/checkout_spec.rb @ advanced-06 -->
 ```ruby
-  it "names a fulfillment of the same order as its successor, and drives none of it" do
+  it "names a fulfillment of the same order as its next leg, and drives none of it" do
     run = walk(:hand_over, expect: :arrive)
 
     expect(run.journey_next_leg).to have_attributes(class: Fulfillment, order_id: order.id)
@@ -545,10 +609,11 @@ made.
   first stage, `end_checkout`, and the companion `checkouts`.
 - `PlaceOrder` launches a `Checkout`. A `Fulfillment` exists for an order
   only once its checkout has handed over.
-- A checkout whose process dies, or whose ending is refused, after
-  `hand_over` commits finishes with no fulfillment. Nothing in the app
-  finds such an order.
-- Tables: `checkouts` is new.
+- A checkout's row names its fulfillment in `next_leg` from the commit of
+  `hand_over`. A job that dies after the checkout has ended and before the
+  fulfillment's job is booked leaves a fulfillment that no job wakes. Nothing
+  in the app finds such a run.
+- Tables: `checkouts` is new, with a `next_leg` column beside the haven's.
 - The status page and the cancel button use the fulfillment if there is one,
   and the checkout if not.
 - Specs: 241 examples. `checkout_spec.rb` is new.

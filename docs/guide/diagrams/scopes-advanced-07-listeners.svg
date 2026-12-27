@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 510" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
 <title id="title">Three places to listen, and what is heard from each</title>
-<desc id="desc">Three boxes, one inside another. The outermost, the outfit, holds Checkout, Fulfillment, PrintRun, PrintRun, PrintTally; a listener on it hears all of these. Inside it, one drive holds Checkout and Fulfillment, joined by an arrow marked relay; a listener on it hears the run driven and its successors. Inside that, one journey holds Checkout alone; a listener on it hears this run. PrintRun, PrintRun, PrintTally hang below Fulfillment on lines marked detach, outside one drive.</desc>
+<desc id="desc">Three boxes, one inside another. The outermost, the outfit, holds Checkout, Fulfillment, PrintRun, PrintRun, PrintTally; a listener on it hears all of these. Inside it, one drive holds Checkout and Fulfillment, joined by an arrow marked relay; a listener on it hears the run driven and the legs after it. Inside that, one journey holds Checkout alone; a listener on it hears this run. PrintRun, PrintRun, PrintTally hang below Fulfillment on lines marked detach, outside one drive.</desc>
 <rect width="860" height="510" fill="#fbfbf8"/>
 <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#222222"/></marker></defs>
 <text x="20" y="28" text-anchor="start" font-size="15" fill="#222222" font-weight="bold" font-style="normal">Three places to listen, and what is heard from each</text>
@@ -11,11 +11,11 @@
 <path d="M 143 61 C 142 55, 151 54, 151 60 C 151 63, 147 63, 147 66" fill="none" stroke="#8a6d3b" stroke-width="1.6" stroke-linecap="round"/>
 <text x="165" y="67" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">hears all of these</text>
 <rect x="50" y="118" width="680" height="208" rx="14" fill="none" stroke="#2f6f9f" stroke-width="2.5"/>
-<rect x="70" y="105" width="363" height="26" fill="#fbfbf8"/>
+<rect x="70" y="105" width="381" height="26" fill="#fbfbf8"/>
 <text x="80" y="123" text-anchor="start" font-size="15" fill="#2f6f9f" font-weight="bold" font-style="normal">one drive</text>
 <path d="M 167 129 C 159 122, 159 107, 169 107 C 178 107, 179 117, 174 121 C 171 124, 173 129, 167 129 z" fill="#ffffff" stroke="#2f6f9f" stroke-width="2" stroke-linejoin="round"/>
 <path d="M 165 117 C 164 111, 173 110, 173 116 C 173 119, 169 119, 169 122" fill="none" stroke="#2f6f9f" stroke-width="1.6" stroke-linecap="round"/>
-<text x="187" y="123" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">hears the run driven and its successors</text>
+<text x="187" y="123" text-anchor="start" font-size="13" fill="#222222" font-weight="normal" font-style="italic">hears the run driven and the legs after it</text>
 <rect x="80" y="176" width="310" height="130" rx="14" fill="none" stroke="#4f8a4b" stroke-width="2.5"/>
 <rect x="100" y="163" width="229" height="26" fill="#fbfbf8"/>
 <text x="110" y="181" text-anchor="start" font-size="15" fill="#4f8a4b" font-weight="bold" font-style="normal">one journey</text>
