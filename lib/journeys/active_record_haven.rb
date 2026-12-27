@@ -270,7 +270,7 @@ module Journeys
 
       def stored_wait
         key = @row.wake_key.presence
-        key && Wait.restore(wake_key: key, wake_at: @row.wake_at, description: @row.wake_description)
+        key && Journey::Wait.restore(wake_key: key, wake_at: @row.wake_at, description: @row.wake_description)
       end
 
       def stored_next_leg = (parsed(@row[NEXT_LEG_COLUMN]) if @row.has_attribute?(NEXT_LEG_COLUMN))

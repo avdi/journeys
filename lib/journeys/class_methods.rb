@@ -543,7 +543,7 @@ module Journeys
         members:   (data["members"] || {}).transform_keys(&:to_sym),
         version:   data.fetch("version", 1),
         enacted: EnactedLedger.from_data(data["enacted"]),
-        wait:   Wait.from_data(data["wait"])
+        wait:   Journey::Wait.from_data(data["wait"])
       ))
     end
 

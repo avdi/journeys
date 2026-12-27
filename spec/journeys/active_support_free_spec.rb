@@ -125,11 +125,11 @@ RSpec.describe "lib/journey without ActiveSupport" do
 
       # Wait.from_data: the round trip through plain ISO-8601 strings.
       wake_at = Time.now.round
-      wait = Journeys::Wait.restore(wake_key: "k", wake_at:, description: "d")
-      restored = Journeys::Wait.from_data(wait.to_data)
+      wait = Journeys::Journey::Wait.restore(wake_key: "k", wake_at:, description: "d")
+      restored = Journeys::Journey::Wait.from_data(wait.to_data)
       raise "Wait round trip lost its wake_at" unless restored.wake_at == wake_at
-      raise "Wait.from_data(nil) should answer nil" unless Journeys::Wait.from_data(nil).nil?
-      raise "Wait.from_data({}) should answer nil" unless Journeys::Wait.from_data({}).nil?
+      raise "Wait.from_data(nil) should answer nil" unless Journeys::Journey::Wait.from_data(nil).nil?
+      raise "Wait.from_data({}) should answer nil" unless Journeys::Journey::Wait.from_data({}).nil?
 
       # EnactedLedger: blank-data handling and cross-type equality.
       ledger = Journeys::EnactedLedger.from_data(nil)

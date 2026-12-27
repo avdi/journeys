@@ -79,7 +79,7 @@ RSpec.describe Journeys::FiberConveyance do
     case value
     when nil, Symbol, String, Integer, true, false then value
     when Exception then "#{value.class}: #{value.message}"
-    when Journeys::Wait then value.description
+    when Journeys::Journey::Wait then value.description
     when Journeys::Journey then name_of(value)
     when Module then value.name
     when Array then value.map {|element| reduce(element) }

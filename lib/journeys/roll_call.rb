@@ -43,7 +43,7 @@ module Journeys
       parked = round(parked) until parked.empty? || @stuck
       @awaited = earliest_wait(parked)
       @troubled.concat(parked.map {|child| stuck(child) }) unless @awaited
-      Muster.new(arrived: @arrived, troubled: @troubled)
+      Journey::Muster.new(arrived: @arrived, troubled: @troubled)
     end
 
     private

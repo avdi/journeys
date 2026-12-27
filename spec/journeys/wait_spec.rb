@@ -6,7 +6,7 @@ require "spec_helper"
 # ADR-0020.
 #
 # The instance variables below belong to the fixture journeys.
-RSpec.describe Journeys::Wait do
+RSpec.describe Journeys::Journey::Wait do
   let(:concierge) do
     clock = Journeys::VirtualClock.new(now: Time.zone.local(2026, 7, 26, 12))
     Journeys::TestConcierge.new(clock:)

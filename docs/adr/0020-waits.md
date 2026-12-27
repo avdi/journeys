@@ -18,7 +18,7 @@ run is waiting for 3:48 PM.
 **A journey parks declaring a wake, and the outfit decides how to wait.**
 
 - **The outcome set gains a fourth member**: completed, errored, failed, and
-  **waiting** — carrying a `Journeys::Wait`. `error?`/`failed?`/`snagged?` are
+  **waiting** — carrying a `Journeys::Journey::Wait`. `error?`/`failed?`/`snagged?` are
   false; `waiting?` is true; `halted?` gains its third reason; `over?` is
   untouched. Snagged and on-wait are siblings — *snagged because something
   went wrong, on wait because something has not happened yet* — not one state
