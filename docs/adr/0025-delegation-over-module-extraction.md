@@ -34,14 +34,14 @@ than relocating lines:
   answers questions, serializes itself — the pattern to copy).
 - **`Attempt`** — one stage's crossing, `Handover`'s twin on the traversal side:
   resolve, run, classify, apply. One object because the outcome decides mail
-  settlement, cursor, succession, and event together.
+  settlement, cursor, relay, and event together.
 - **`Drive`** — the terms one drive runs under (conveyance, outfit, wait policy,
   listeners, stopping point), which a drive settles together and in an order that
   matters.
 - **`Postbox`** — a journey's seat at the courier: the handle, and everything it
   is party to. Taking the seat is the state, which is what collapses a
   `return unless @journey_handle` repeated at four rules into one.
-- **`Succession`** — predecessor, successor, and the provisional one, under the
+- **`Relay`** — previous leg, next leg, and the provisional one, under the
   rule that commits the third only when the stage that named it completes.
 - **`Fabricator`** — what a declaration authors on the declaring class, and the
   one rule every generated name answers to: generation never clobbers.

@@ -40,7 +40,7 @@ it does `journey:`.
   copy shares the one cell. A guest fiber minted inside a stage inherits the root while the
   stage runs. A thread or fiber that outlives the stage finds the cell cleared: it names no
   root, its `root_in_flight` is nil, and it does not hold the run in memory.
-- A journey driven outside any stage, such as a relay's successor, starts a flight of its
+- A journey driven outside any stage, such as a relay's next leg, starts a flight of its
   own.
 - A cleared cell counts as no drive, so a straggler that drives a journey of its own after
   the stage exits starts a flight of its own and names that journey as root. An unawaited
