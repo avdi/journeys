@@ -47,4 +47,5 @@ module Journeys
             "queries:/commands:/transactions:; an entry point is one kind of thing"
     end
   end
+  private_constant :CompanionSurface
 end

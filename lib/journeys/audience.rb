@@ -95,4 +95,5 @@ module Journeys
     # notification found rather than one the audience remembers.
     def listening(ambient, per_drive) = ambient + @own + Array(per_drive)
   end
+  private_constant :Audience
 end

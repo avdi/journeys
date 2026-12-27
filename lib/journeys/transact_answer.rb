@@ -113,4 +113,5 @@ module Journeys
       def scalar?(member) = [true, false, nil].include?(member) || TransactAnswer.integer?(member)
     end
   end
+  private_constant :TransactAnswer
 end

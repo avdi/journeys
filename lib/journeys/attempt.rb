@@ -175,4 +175,5 @@ module Journeys
       journey.journey_declarations.assert_promises_kept(journey.journey_enacted)
     end
   end
+  private_constant :Attempt
 end

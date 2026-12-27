@@ -64,4 +64,5 @@ module Journeys
       }.freeze
     end
   end
+  private_constant :CompanionGuard
 end

@@ -58,6 +58,7 @@ module Journeys
 
     def handles(interest) = @ios.select {|_io, offered| offered == interest }.map(&:first)
   end
+  private_constant :WakeDesk
 
   # The Outfit's waiting component (ADR-0020) — the figure the metaphor was
   # missing, as the Courier is for mail. It takes a wake-up call, holds many

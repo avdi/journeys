@@ -17,4 +17,5 @@ module Journeys
       raise reason
     end
   end
+  private_constant :PropagateStrategy
 end

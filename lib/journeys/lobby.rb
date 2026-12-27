@@ -55,4 +55,5 @@ module Journeys
       @current = nil
     end
   end
+  private_constant :Lobby
 end

@@ -33,4 +33,5 @@ module Journeys
       resolve(handler || on_error || journey.journey_on_error)
     end
   end
+  private_constant :ConditionStrategy
 end

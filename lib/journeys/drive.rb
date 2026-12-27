@@ -145,4 +145,5 @@ module Journeys
       end
     end
   end
+  private_constant :Drive
 end

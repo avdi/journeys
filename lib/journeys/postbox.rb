@@ -135,4 +135,5 @@ module Journeys
             "#{mail.class} is not Ractor.shareable? and cannot be posted; mail is a value"
     end
   end
+  private_constant :Postbox
 end

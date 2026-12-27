@@ -149,4 +149,5 @@ module Journeys
       name
     end
   end
+  private_constant :Fabricator
 end

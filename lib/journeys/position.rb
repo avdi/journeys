@@ -99,4 +99,5 @@ module Journeys
       plan[plan.index(last_on_itinerary) + 1] || FINISHED
     end
   end
+  private_constant :Position
 end

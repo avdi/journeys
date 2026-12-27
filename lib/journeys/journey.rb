@@ -79,22 +79,26 @@ module Journeys
   # A snapshot predating the enacted register (ADR-0006), or one hand-built by
   # a test helper, restores as a journey that has handed nothing over.
   EMPTY_ENACTED = EnactedLedger.new.freeze
+  private_constant :EMPTY_ENACTED
 
   # The reserved keywords the driving verbs peel and forward to
   # `journey_outfit.with` (ADR-0013). The call site names only what it wants
   # changed; deriving from the outfit in hand is what the verb does with that.
   OUTFIT_KEYWORDS = %i[conveyance provisioner enactor launch_strategy on_error concierge
                        courier minter].freeze
+  private_constant :OUTFIT_KEYWORDS
 
   # How `Method#parameters` spells the keyword slots a `given:` annotation
   # may name, required and optional.
   KEYWORD_PARAMETERS = %i[keyreq key].freeze
+  private_constant :KEYWORD_PARAMETERS
 
   # The parameter slots a promoted body's arguments cross into a generated
   # journey through (ADR-0012). Stages are zero-arity, so an argument cannot be a
   # stage parameter — it becomes a constructor keyword and an ivar the sole
   # stage reads. A splat has no name to become one, and is left out.
   PROMOTABLE_PARAMETERS = %i[req opt keyreq key].freeze
+  private_constant :PROMOTABLE_PARAMETERS
 
   # An omitted `matching:` matches any mail — Erlang's catch-all receive, and
   # the right default for a journey whose whole job is its mail loop.

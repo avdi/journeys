@@ -37,4 +37,5 @@ module Journeys
                         "its default takes an instance; ask need(#{quoted_name}, id)"
     end
   end
+  private_constant :NeedDefault
 end

@@ -61,10 +61,12 @@ module Journeys
   # the same exception is terminal in one journey and a retryable snag in
   # another, and only the journey that declares the ending knows which.
   FAMILIES = %i[client transient defect cancelled].freeze
+  private_constant :FAMILIES
 
   # What an ending nobody registered a family for is: an exception register, or
   # a Symbol the application does not vouch for, is a fault nobody classified.
   DEFECT = :defect
+  private_constant :DEFECT
 
   # Which family a reason answers to, or nil for anything the application has
   # not registered. With nothing installed, none: the framework knows the
@@ -246,6 +248,7 @@ module Journeys
     FrozenError, NameError, KeyError, NoMatchingPatternError, JSON::ParserError, JSON::GeneratorError,
     Encoding::UndefinedConversionError, Encoding::InvalidByteSequenceError
   ].freeze
+  private_constant :INTERPRETER_QUOTED_ERRORS
 
   # `Kernel#Integer`/`Kernel#Float` raise a plain `ArgumentError` — built by
   # the interpreter, not authored by a stage — quoting the exact string
@@ -504,6 +507,7 @@ module Journeys
       FAMILIES.any? {|family| family === trouble } && !(StageError === trouble)
     end
   end
+  private_constant :Quarantinable
 
   # A store refused a boundary write, or a read of a run (ADR-0004).
   # Infrastructure, not a business outcome — so it is in the StageError

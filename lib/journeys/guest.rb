@@ -61,4 +61,5 @@ module Journeys
     # :reek:NilCheck — a guest that sent nobody ahead waits on nobody.
     def arrivals_in? = @awaited.nil? || @awaited.all?(&:done?)
   end
+  private_constant :Guest
 end

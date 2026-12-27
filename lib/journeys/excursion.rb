@@ -347,4 +347,5 @@ module Journeys
       child.enactor = enactor if enactor && !child.journey_own_enactor
     end
   end
+  private_constant :Excursion
 end

@@ -7,4 +7,5 @@ module Journeys
   module ReturnStrategy
     def self.call(subject) = subject
   end
+  private_constant :ReturnStrategy
 end

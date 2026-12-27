@@ -121,4 +121,5 @@ module Journeys
                            "action (it takes #{declared.inspect})"
     end
   end
+  private_constant :EnactmentOptions
 end

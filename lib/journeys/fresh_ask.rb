@@ -80,4 +80,5 @@ module Journeys
 
     def minter_label = Journeys.class_label(@minter.class)
   end
+  private_constant :FreshAsk
 end

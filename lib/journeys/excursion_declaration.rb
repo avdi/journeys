@@ -59,6 +59,7 @@ module Journeys
       @promotion.constructor_keywords(args, merged, promoter:)
     end
   end
+  private_constant :ExcursionDeclaration
 
   # A body promoted into its own one-stage journey (ADR-0012) — the rung between
   # a method and a class, where only the declaration changes and the call site
@@ -106,4 +107,5 @@ module Journeys
 
     def names_of(kinds) = @parameters.filter_map {|kind, param| param if kinds.include?(kind) }
   end
+  private_constant :Promotion
 end

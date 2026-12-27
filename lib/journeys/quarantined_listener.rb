@@ -35,6 +35,7 @@ module Journeys
       Journeys.class_label(listener.class)
     end
   end
+  private_constant :Occurrence
 
   # Keeps a misbehaving listener from interrupting the work it is watching
   # (ADR-0011).

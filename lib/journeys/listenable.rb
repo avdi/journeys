@@ -31,4 +31,5 @@ module Journeys
                                          per_drive: @journey_drive_listeners)
     end
   end
+  private_constant :Listenable
 end

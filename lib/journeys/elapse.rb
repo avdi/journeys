@@ -16,4 +16,5 @@ module Journeys
 
     def from(now) = to || (now + seconds)
   end
+  private_constant :Elapse
 end

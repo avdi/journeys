@@ -57,4 +57,5 @@ module Journeys
       self
     end
   end
+  private_constant :Snapshottable
 end

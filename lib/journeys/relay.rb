@@ -82,4 +82,5 @@ module Journeys
       name && Object.const_get(name).find(id)
     end
   end
+  private_constant :Relay
 end

@@ -24,4 +24,5 @@ module Journeys
 
     def interval(attempt) = @schedule.call(@wait, attempt)
   end
+  private_constant :Backoff
 end

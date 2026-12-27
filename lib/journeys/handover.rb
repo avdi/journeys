@@ -257,4 +257,5 @@ module Journeys
 
     def refusal = "enact #{@key.inspect} for #{@journey.class}"
   end
+  private_constant :Handover
 end

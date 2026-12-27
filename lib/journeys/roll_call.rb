@@ -123,4 +123,5 @@ module Journeys
     # :reek:UtilityFunction — a mark is about the member, not the roll.
     def marks(party) = party.map {|child| child.journey_log.length }
   end
+  private_constant :RollCall
 end
