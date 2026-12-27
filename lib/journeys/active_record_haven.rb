@@ -45,7 +45,6 @@ module Journeys
       table.text     :wake_key
       table.datetime :wake_at
       table.text     :wake_description
-      table.text     :next_leg
     end
 
     # Needed only by a journey that relays to another durable journey: where

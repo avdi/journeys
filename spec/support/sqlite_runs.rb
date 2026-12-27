@@ -40,6 +40,7 @@ RSpec.shared_context "with a table of runs" do
         t.string :scratch
         t.text :tally
         Journeys::ActiveRecordHaven.columns(t)
+        t.text :next_leg
         t.timestamps
       end
     end
