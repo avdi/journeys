@@ -88,3 +88,14 @@ script/check-doc-snippets            # the guide's code samples match the exampl
 script/check-doc-diagrams            # every Mermaid diagram in the guide renders
 script/exec script/site build        # the website, into tmp/site
 ```
+
+To release, run one of these on the host, not through `script/exec`, because
+the devcontainer has no git credentials. Each one bumps the version, commits,
+tags `vX.Y.Z` and pushes. The tag push makes GitHub Actions publish the gem.
+
+```sh
+rake cut:patch                       # 0.1.0 -> 0.1.1
+rake cut:minor                       # 0.1.0 -> 0.2.0
+rake cut:major                       # 0.1.0 -> 1.0.0
+rake 'cut[0.2.0.rc1]'                # any version newer than the current one
+```
