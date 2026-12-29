@@ -15,5 +15,5 @@ Gem::Specification.new do |spec|
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*", "docs/**/*", "README.md"] }
+  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*", "docs/**/*", "README.md", "LICENSE"] }
 end
