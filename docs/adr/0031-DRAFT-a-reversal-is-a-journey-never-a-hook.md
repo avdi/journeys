@@ -126,12 +126,15 @@ around each run. For that case only, it answered:
   refused run is lodged before it is over, so a field given at the start would meet the
   index before a stage could refuse.
 - **Unknown outcomes and partial reversal:** the transaction leaves all of it or none.
-- **Payload checking:** the reversal's first stages compare each record with the "after"
-  values, and `fail!` before the first effect if one differs.
+- **Records changed since:** the reversal's first stages compare each record with the
+  "after" values, and `fail!` before the first effect if one differs. Payload checking was
+  not addressed: nothing checks the instructions when the forward run records them.
 - **Durability:** a reversal is durable, with a haven of its own. Undo and redo share
   their stages through an abstract journey that is not durable, and each declares its
   own fields. A durable parent would have made both one family, stored as one kind.
-- **Reversing a reversal:** redo reverses the run of the undo. It needs no rule of its own.
+- **Reversing a reversal:** redo reverses the run of the undo. Putting the values back
+  needs no rule of its own. Which undo may still be redone does: only one newer than the
+  last forward change.
 
 None of this settles the case the draft is about: effects in systems that cannot join
 the transaction. The questions above stay open for it.
