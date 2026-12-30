@@ -111,6 +111,31 @@ provides a concrete case and these questions are resolved:
 - **Storage cost:** is duplicating one scalar instruction per effect justified for
   runs with hundreds of discriminated handovers?
 
+### A first case, where every effect is in one database
+
+An application built undo and redo of a user's own edits as reversals, on the released
+gem and with no change to it. Every effect of the forward run and of the reversal was a
+write to the database that also stores the runs, so the caller opened one transaction
+around each run. For that case only, it answered:
+
+- **Source of truth and missing arguments:** a field of the forward run, holding each
+  changed record as it was before and after. The ledger was not enough: it names what
+  was handed over, not the values to put back.
+- **Idempotency across reversal instances:** the reversal's row references the run it
+  reverses, under a unique index. The reversal sets that field in its last stage. A
+  refused run is lodged before it is over, so a field given at the start would meet the
+  index before a stage could refuse.
+- **Unknown outcomes and partial reversal:** the transaction leaves all of it or none.
+- **Payload checking:** the reversal's first stages compare each record with the "after"
+  values, and `fail!` before the first effect if one differs.
+- **Durability:** a reversal is durable, with a haven of its own. Undo and redo share
+  their stages through an abstract journey that is not durable, and each declares its
+  own fields. A durable parent would have made both one family, stored as one kind.
+- **Reversing a reversal:** redo reverses the run of the undo. It needs no rule of its own.
+
+None of this settles the case the draft is about: effects in systems that cannot join
+the transaction. The questions above stay open for it.
+
 ## Expected consequences if adopted
 
 - A failed or abandoned journey remains over and disposable. Reversal never means
