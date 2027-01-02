@@ -27,6 +27,14 @@ RSpec.describe Journeys::Declarations do
       expect(subclass.journey_declarations.stages).to eq([:only])
     end
 
+    it "walks the parent's stages before the subclass's own" do
+      subclass = Class.new(base) do
+        def self.name = "SubclassProbe"
+        stage def after = nil
+      end
+      expect(subclass.journey_declarations.stages).to eq(%i[only after])
+    end
+
     it "keeps a subclass's own declarations out of the parent" do
       Class.new(base) do
         def self.name = "SubclassProbe"

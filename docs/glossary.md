@@ -32,7 +32,8 @@ Everything below rests on two decisions, in this order.
   completed by subclasses rather than walked on the class's own account; a concrete
   descendant answers for the itinerary instead, and the sweep skips a class that
   declares it. Not inherited: a subclass is concrete unless it declares `abstract`
-  again.
+  again. A subclass's itinerary is its parent's stages, then its own, so a check that
+  every subclass shares goes in the parent and runs first.
 - **Stage** — one step of the process; declared with `stage def name … end` (or
   `stage :a, :b` over existing methods). Stage bodies are private. Inside a body,
   `stage :other` provisionally redirects the cursor, committing only if the stage
